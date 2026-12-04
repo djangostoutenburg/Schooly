@@ -1,0 +1,11 @@
+Onderdelen in js/vendor/piper/ (de natuurlijke voorleesstem van Schooly):
+
+- onnxruntime-web 1.31.1 (ort.wasm.min.js, ort-wasm-simd-threaded.*) - (c) Microsoft - MIT-licentie
+  https://github.com/microsoft/onnxruntime
+- piper-phonemize (WebAssembly-build, npm @diffusionstudio/piper-wasm 1.0.0) - MIT-licentie
+  https://github.com/rhasspy/piper-phonemize / https://github.com/wide-video/piper-wasm
+  Bevat espeak-ng en espeak-ng-data (GPL-3.0); voor Schooly ingekort tot Nederlands en Engels.
+  https://github.com/espeak-ng/espeak-ng
+- Stemmodel nl_NL-pim-medium (Piper, rhasspy/piper-voices) - dataset-licentie CC0
+  https://huggingface.co/rhasspy/piper-voices
+  Opgesplitst in stem.onnx.part* zodat de bestanden klein genoeg zijn; de app plakt ze weer aan elkaar.

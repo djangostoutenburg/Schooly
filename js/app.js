@@ -51,7 +51,7 @@ const App = {
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.body.classList.add('standalone');
     this.swipeBack();
     /* heeft dit apparaat geen (werkende) stem? laad de Schooly-stem alvast op de achtergrond */
-    setTimeout(() => { if (Speech.mode !== 'device' && (Speech.useBuiltin() || (Speech.ok && Speech.voices.length === 0))) BuiltinVoice.load().catch(() => { }); }, 3500);
+    setTimeout(() => { if (Speech.mode !== 'device' && (Speech.useBuiltin() || (Speech.ok && Speech.voices.length === 0))) (BuiltinVoice.natural ? PiperVoice.load().catch(() => { }) : BuiltinVoice.load().catch(() => { })); }, 3500);
     this.route();
     this.splash();
     try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
@@ -114,7 +114,7 @@ const App = {
     }
     const r4 = row('<b>4. Schooly-stem</b> (ingebouwd): wordt zo afgespeeld...');
     setTimeout(() => { BuiltinVoice.speak('Hallo! Ik ben de Schooly-stem. Hoor je mij?', 'nl-NL', .9, btn);
-      const t0 = Date.now(), iv = setInterval(() => { if (BuiltinVoice.ready && AudioFix.el && !AudioFix.el.paused) { r4.innerHTML = '<b>4. Schooly-stem</b> (ingebouwd): spreekt nu'; r4.className = 'ok'; clearInterval(iv); } else if (Date.now() - t0 > 15000) { r4.innerHTML = '<b>4. Schooly-stem</b>: lukte niet'; r4.className = 'nok'; clearInterval(iv); } }, 300); }, 5200);
+      const t0 = Date.now(), iv = setInterval(() => { if (AudioFix.el && AudioFix.el.src.startsWith('blob:') && !AudioFix.el.paused) { r4.innerHTML = '<b>4. Schooly-stem</b> (ingebouwd): spreekt nu'; r4.className = 'ok'; clearInterval(iv); } else if (Date.now() - t0 > 120000) { r4.innerHTML = '<b>4. Schooly-stem</b>: lukte niet'; r4.className = 'nok'; clearInterval(iv); } }, 300); }, 5200);
     row('<small>Hoor je 1 en 2 niet? Dan staat het geluid van het apparaat uit of zacht (iPhone/iPad: ook de stille modus). Hoor je 3 niet maar 4 wel? Kies dan hieronder de Schooly-stem (of laat hem op Automatisch).</small>');
     const ua = navigator.userAgent, where = /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'onbekend';
     row(`<small>Apparaat: ${where} · ${/CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : 'andere browser'}${window.top !== window ? ' · binnen een app/venster' : ''}</small>`);
@@ -527,7 +527,7 @@ const App = {
         <div class="chips" id="svoicemode">${[['auto', 'Automatisch'], ['device', 'Stem van dit apparaat'], ['builtin', 'Schooly-stem (werkt altijd)']].map(([v, l]) => `<button data-v="${v}" class="chipbtn ${Speech.mode === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <p class="muted">De Schooly-stem zit in de app zelf en werkt ook zonder internet of als dit apparaat geen voorleesstem heeft.</p>
         <label class="lbl">Welke Schooly-stem? <small class="muted">(tik om te horen)</small></label>
-        <div class="chips" id="sbvoice">${BuiltinVoice.VOICES.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.builtinVoice ?? 'schooly-vrolijk') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="chips" id="sbvoice">${BuiltinVoice.VOICES.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.builtinVoice ?? 'natuurlijk') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <label class="lbl">Tempo</label>
         <div class="chips" id="stempo">${BuiltinVoice.TEMPO.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.voiceTempo || 'normaal') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <label class="lbl" for="spin">Pincode ouderportaal (4 cijfers)</label>

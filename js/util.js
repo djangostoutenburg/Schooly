@@ -175,20 +175,50 @@ const BuiltinVoice = {
     t.split(/(?<=[.!?])\s+/).forEach(sn => { if ((cur + ' ' + sn).length > 220 && cur) { out.push(cur); cur = sn; } else cur = cur ? cur + ' ' + sn : sn; });
     if (cur) out.push(cur); return out;
   },
-  VOICES: [['schooly-vrolijk', 'Vrolijk'], ['schooly-juf', 'Juf'], ['schooly-meester', 'Meester'], ['schooly-kind', 'Kind'], ['', 'Robot']],
+  VOICES: [['natuurlijk', 'Natuurlijk (Pim)'], ['schooly-vrolijk', 'Vrolijk'], ['schooly-juf', 'Juf'], ['schooly-meester', 'Meester'], ['schooly-kind', 'Kind'], ['', 'Robot']],
   TEMPO: [['rustig', 'Rustig', 140], ['normaal', 'Normaal', 160], ['vlot', 'Vlot', 180]],
   wav(text, lang, rate) {
     const en = /^en/i.test(lang), st = Store.data?.settings || {};
-    const variant = st.builtinVoice ?? 'schooly-vrolijk', base = (this.TEMPO.find(x => x[0] === (st.voiceTempo || 'normaal')) || this.TEMPO[1])[2];
+    let variant = st.builtinVoice ?? 'natuurlijk'; if (variant === 'natuurlijk') variant = 'schooly-vrolijk';
+    const base = (this.TEMPO.find(x => x[0] === (st.voiceTempo || 'normaal')) || this.TEMPO[1])[2];
     const opts = { rawdata: 'array', voice: en ? 'en/en' : 'nl', speed: Math.round(base * rate / .9), pitch: variant ? 50 : 58, amplitude: 120, wordgap: 0 };
     if (variant) opts.variant = variant;
     const arr = window.meSpeak.speak(text, opts);
     return arr ? URL.createObjectURL(new Blob([new Uint8Array(arr)], { type: 'audio/wav' })) : null;
   },
+  get natural() { return (Store.data?.settings?.builtinVoice ?? 'natuurlijk') === 'natuurlijk' && typeof PiperVoice !== 'undefined'; },
+  tempo() { const t = Store.data?.settings?.voiceTempo || 'normaal'; return t === 'rustig' ? 1.15 : t === 'vlot' ? .88 : 1; },
+  /* Natuurlijke stem (Piper): zin voor zin maken en afspelen; de volgende zin wordt al gemaakt terwijl de vorige klinkt */
+  speakNatural(text, btn, quiet, g) {
+    const el = AudioFix.player();
+    if (!PiperVoice.ready) { if (quiet) { Speech.on(false); return; } VoiceLoad.show(); }
+    PiperVoice.load(p => VoiceLoad.set(p)).then(async () => {
+      VoiceLoad.hide();
+      if (g !== this.gen) return;
+      const parts = this.chunks(text), ls = this.tempo();
+      const make = k => k < parts.length ? PiperVoice.synth(parts[k], ls).then(pcm => PiperVoice.wavUrl(pcm)) : Promise.resolve(null);
+      let i = 0, next = make(0);
+      const step = async () => {
+        const url = await next; if (g !== this.gen) { if (url) URL.revokeObjectURL(url); return; }
+        if (!url) { Speech.on(false); return; }
+        i++; next = make(i);
+        el.onended = () => { URL.revokeObjectURL(url); step(); };
+        el.onerror = () => Speech.on(false);
+        el.src = url; el.volume = 1;
+        const pr = el.play(); if (pr && pr.catch) pr.catch(() => { Speech.on(false); if (!quiet) toast('Tik nog een keer op de luidspreker om voor te lezen.'); });
+      };
+      step().catch(e => { console.warn(e); if (g === this.gen) this.speakRobot(text, 'nl-NL', .9, btn, quiet, g); });
+    }).catch(() => { VoiceLoad.hide(); if (g === this.gen) { if (!quiet) toast('De natuurlijke stem kon niet geladen worden; ik gebruik de gewone Schooly-stem.', 3500); this.speakRobot(text, 'nl-NL', .9, btn, quiet, g); } });
+  },
   speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false) {
     const g = ++this.gen, el = AudioFix.player();
     try { el.pause(); } catch (e) { }
     Speech.on(true, btn); /* meteen laten zien dat er iets gebeurt */
+    if (this.natural && !/^en/i.test(lang)) return this.speakNatural(text, btn, quiet, g);
+    this.speakRobot(text, lang, rate, btn, quiet, g);
+  },
+  speakRobot(text, lang, rate, btn, quiet, g) {
+    const el = AudioFix.player();
     if (!this.ready && !quiet) toast('De Schooly-stem wordt geladen…', 1800);
     this.load().then(() => {
       if (g !== this.gen) return;
@@ -207,6 +237,17 @@ const BuiltinVoice = {
     }).catch(() => { if (g === this.gen) { Speech.on(false); if (!quiet) toast('De Schooly-stem kon niet geladen worden.'); } });
   },
   stop() { this.gen++; if (AudioFix.el) { try { AudioFix.el.pause(); } catch (e) { } } }
+};
+
+/* Voortgangsbalkje terwijl de natuurlijke stem (eenmalig ±80 MB) wordt geladen */
+const VoiceLoad = {
+  el: null,
+  show() {
+    if (!this.el) { this.el = h(`<div class="vload" role="status"><b>Olli's stem wordt geladen…</b><span class="vl-bar"><i></i></span><small>Alleen de eerste keer. Even geduld!</small></div>`); document.body.appendChild(this.el); }
+    this.el.classList.add('show'); this.set(PiperVoice.progress);
+  },
+  set(p) { if (this.el) this.el.querySelector('i').style.width = Math.round(p * 100) + '%'; },
+  hide() { if (this.el) this.el.classList.remove('show'); }
 };
 
 /* Moment van de dag (voor Olli de uil) */

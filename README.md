@@ -30,7 +30,7 @@ Geen installatie of build nodig:
 
 **Motivatie & beloning:** munten, XP en levels, 1–3 sterren per onderwerp, 19 badges, dagstreak 🔥, dagdoel, dagopdracht met bonus, 'Mijn figuur' met hoedjes, brillen, shirts en huisdieren, 50/50-joker.
 
-**Slim leren:** adaptief niveau (3 goed op rij = moeilijker, 2 fout = makkelijker), uitleg bij fouten, "Fouten oefenen" herhaalt gemiste vragen, voorleesknop 🔊: de luidspreker bovenin en bij elke vraag leest de vraag en de antwoorden voor met een Nederlandse stem. Heeft het apparaat geen (werkende) voorleesstem, dan schakelt Schooly automatisch over op de ingebouwde Schooly-stem (eSpeak), die altijd en offline werkt. Keuze in het ouderportaal, met een geluidstest.
+**Slim leren:** adaptief niveau (3 goed op rij = moeilijker, 2 fout = makkelijker), uitleg bij fouten, "Fouten oefenen" herhaalt gemiste vragen, voorleesknop 🔊: de luidspreker bovenin en bij elke vraag leest de vraag en de antwoorden voor met een Nederlandse stem. Heeft het apparaat geen (werkende) voorleesstem, dan schakelt Schooly automatisch over op de ingebouwde Schooly-stem. Standaard is dat de **natuurlijke stem** (Piper, neuraal, stem 'Pim'), die helemaal op het apparaat draait; de eerste keer wordt hij eenmalig gedownload (±77 MB) met een voortgangsbalk. Voor Engelse tekst en als reserve is er de eSpeak-stem, die altijd en offline werkt. Keuze in het ouderportaal, met een geluidstest.
 
 **Ouderportaal** (beveiligd met een pincode, standaard 0000, te wijzigen in de instellingen): activiteit per dag, score per vak en onderwerp, automatische aandachtspunten, groep/naam aanpassen, export van voortgang. Meerdere kinderprofielen per apparaat.
 
@@ -47,10 +47,12 @@ js/topics.js        vakken + vraaggeneratoren per onderwerp (groep & niveau)
 js/quiz.js          oefen-engine (adaptief, feedback, beloningen)
 js/games.js         de 10 leerspellen
 js/app.js           schermen, winkel, badges, ouderportaal
+js/piper-voice.js     natuurlijke voorleesstem (Piper via onnxruntime-web), laadt js/vendor/piper/ pas als nodig
+js/vendor/piper/      Piper-bestanden: onnxruntime-web (MIT), piper-phonemize (MIT, met espeak-ng-data GPL-3), stemmodel nl_NL-pim-medium (CC0), zie LICENTIES.txt
 js/vendor/mespeak.js  ingebouwde voorleesstem (meSpeak/eSpeak met 4 eigen stemmen: vrolijk, juf, meester, kind; GPL – zie js/vendor/MESPEAK-LICENTIE.txt), alleen geladen als nodig
 sw.js, manifest.json  offline & installeerbaar (PWA)
 ```
 Nieuw onderwerp toevoegen? Voeg een object toe aan `TOPICS` in `js/topics.js` met een `gen(groep, niveau)`-functie.
 
 ## Licentie van onderdelen
-De ingebouwde voorleesstem (`js/vendor/mespeak.js`) is meSpeak/eSpeak en valt onder de GNU GPL. Wie Schooly met dit bestand verspreidt, moet de broncode beschikbaar maken onder dezelfde licentie. Zie `js/vendor/MESPEAK-LICENTIE.txt`.
+De ingebouwde voorleesstem (`js/vendor/mespeak.js`) is meSpeak/eSpeak en valt onder de GNU GPL. Wie Schooly met dit bestand verspreidt, moet de broncode beschikbaar maken onder dezelfde licentie. Zie `js/vendor/MESPEAK-LICENTIE.txt`. De natuurlijke stem gebruikt onnxruntime-web (MIT), piper-phonemize (MIT) met espeak-ng-data (GPL-3) en een Piper-stemmodel (CC0); zie `js/vendor/piper/LICENTIES.txt`. Een andere stem kiezen: vervang `stem.onnx.part*` en `stem.json` door een ander Piper-model uit rhasspy/piper-voices (opgesplitst in delen kleiner dan 30 MB).
