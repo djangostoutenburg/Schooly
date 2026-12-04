@@ -83,6 +83,37 @@ const App = {
       else { m.style.transform = ''; m.style.opacity = ''; }
     });
   },
+  /* Geluidstest in het ouderportaal: laat zien wat werkt en wat niet */
+  soundTest(btn, box) {
+    box.hidden = false; box.innerHTML = '';
+    const row = (txt, ok) => { const li = document.createElement('li'); li.className = ok === true ? 'ok' : ok === false ? 'nok' : ''; li.innerHTML = txt; box.appendChild(li); return li; };
+    // alles hieronder start direct in de tik
+    Sound.init(); AudioFix.unlock();
+    const st = Sound.ctx ? Sound.ctx.state : 'geen';
+    const on = Store.data.settings.sound !== false;
+    Sound.ctx && on ? (Sound.tone(523, .25, 'sine', .2), Sound.tone(784, .35, 'sine', .2, .25)) : 0;
+    row(`<b>1. Piepjes</b> (spelgeluiden): ${on ? (Sound.ctx ? 'afgespeeld' : 'niet ondersteund') : 'staan UIT bij Geluidjes'} <small>(audio: ${st})</small>`, on && !!Sound.ctx);
+    const r2 = row('<b>2. Geluidsbestand</b>: bezig...');
+    setTimeout(() => AudioFix.beepFile().then(() => { r2.innerHTML = '<b>2. Geluidsbestand</b>: afgespeeld'; r2.className = 'ok'; }).catch(err => { r2.innerHTML = `<b>2. Geluidsbestand</b>: geblokkeerd (${esc(err && err.name || 'fout')})`; r2.className = 'nok'; }), 900);
+    if (!Speech.ok) { row('<b>3. Voorleesstem</b>: deze browser heeft geen voorleesstem', false); }
+    else {
+      Speech.load();
+      const all = Speech.voices.length, nl = Speech.voices.filter(v => /^nl/i.test(v.lang)).length;
+      const r3 = row(`<b>3. Voorleesstem</b>: ${all} stemmen gevonden, waarvan ${nl} Nederlands. Bezig...`);
+      const u = new SpeechSynthesisUtterance('Hallo! Ik ben Olli de uil. Hoor je mij?');
+      u.lang = 'nl-NL'; u.rate = .9; u.volume = 1; const v = Speech.pick('nl-NL'); if (v) u.voice = v;
+      let started = false;
+      u.onstart = () => { started = true; r3.innerHTML = `<b>3. Voorleesstem</b>: spreekt nu${v ? ' (' + esc(v.name) + ')' : ''}. ${all} stemmen, ${nl} Nederlands.`; r3.className = 'ok'; btn.classList.add('talking-btn'); };
+      u.onend = () => btn.classList.remove('talking-btn');
+      u.onerror = ev => { r3.innerHTML = `<b>3. Voorleesstem</b>: fout "${esc(ev.error || '?')}". ${all} stemmen, ${nl} Nederlands.`; r3.className = 'nok'; btn.classList.remove('talking-btn'); };
+      Speech.cur = u;
+      try { speechSynthesis.cancel(); speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) { r3.innerHTML = '<b>3. Voorleesstem</b>: kon niet starten'; r3.className = 'nok'; }
+      setTimeout(() => { if (!started && r3.className !== 'nok') { r3.innerHTML = `<b>3. Voorleesstem</b>: start niet (${all} stemmen, ${nl} Nederlands).`; r3.className = 'nok'; } }, 4000);
+    }
+    row('<small>Hoor je 1 en 2 niet? Dan staat het geluid van het apparaat uit of zacht (iPhone/iPad: ook de stille modus). Hoor je alleen 3 niet? Dan heeft dit apparaat geen werkende voorleesstem.</small>');
+    const ua = navigator.userAgent, where = /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'onbekend';
+    row(`<small>Apparaat: ${where} · ${/CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : 'andere browser'}${window.top !== window ? ' · binnen een app/venster' : ''}</small>`);
+  },
   /* Richting van de schermovergang */
   direction(view) {
     const depth = { profiles: 0, home: 1, games: 1, shop: 1, badges: 1, parents: 1, subject: 2, play: 3, daily: 3, review: 3, game: 3 };
@@ -485,14 +516,15 @@ const App = {
         <label class="lbl" for="sname">Naam</label><input class="field" id="sname" value="${esc(p.name)}" maxlength="16">
         <label class="lbl">Groep</label><div class="chips" id="sgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === p.group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>
         <label class="lbl">Geluid en voorlezen</label>
-        <div class="row" style="margin-top:0"><label class="toggle"><input type="checkbox" id="ssound" ${Store.data.settings.sound !== false ? 'checked' : ''}> Geluidjes en trillen aan</label><button class="btn" id="svoice">${Art.icons.speaker.replaceAll('#fff', '#6c4ef2')} Test de voorleesstem</button></div>
+        <div class="row" style="margin-top:0"><label class="toggle"><input type="checkbox" id="ssound" ${Store.data.settings.sound !== false ? 'checked' : ''}> Geluidjes en trillen aan</label><button class="btn" id="svoice">${Art.icons.speaker.replaceAll('#fff', '#6c4ef2')} Geluidstest</button></div>
+        <ol class="sndtest" id="sndtest" hidden></ol>
         <label class="lbl" for="spin">Pincode ouderportaal (4 cijfers)</label>
         <div class="row" style="margin-top:0"><input class="field" id="spin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Nieuwe pincode" style="max-width:220px"><button class="btn" id="spinsave">Pincode wijzigen</button></div>
         <div class="row"><button class="btn primary" id="ssave">Opslaan</button><button class="btn" id="sexport">Kopieer voortgang</button><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button><a class="btn" href="#/profiles">Andere speler</a><button class="btn" id="slock">${Art.icons.slot} Vergrendelen</button></div>
         <p class="muted">Alle gegevens blijven alleen op dit apparaat. Er wordt niets verstuurd.</p></div>`;
     let g = p.group;
     $('#ssound', m).onchange = e => { Store.data.settings.sound = e.target.checked; Store.data.settings.haptic = e.target.checked; Store.save(); if (e.target.checked) Sound.good(); };
-    $('#svoice', m).onclick = e => Speech.speak(`Hallo! Ik ben Olli de uil. Zo klinkt de voorleesstem van Schooly.`, 'nl-NL', .9, e.currentTarget);
+    $('#svoice', m).onclick = e => this.soundTest(e.currentTarget, $('#sndtest', m));
     $('#spinsave', m).onclick = () => { const v = $('#spin', m).value.trim(); if (!/^\d{4}$/.test(v)) { $('#spin', m).classList.add('shake'); toast('Kies een pincode van precies 4 cijfers.'); return; } Store.data.settings.pin = v; Store.save(); $('#spin', m).value = ''; toast('Nieuwe pincode opgeslagen'); };
     $('#slock', m).onclick = () => { this.parentOk = false; this.go('#/home'); };
     $$('#sgroup button', m).forEach(b => b.onclick = () => { g = +b.dataset.g; $$('#sgroup button', m).forEach(x => x.classList.toggle('on', x === b)); });

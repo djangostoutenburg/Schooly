@@ -35,6 +35,7 @@ const Sound = {
   init() {
     if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } }
     try { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); } catch (e) { }
+    AudioFix.unlock();
   },
   tone(freq, dur = .15, type = 'sine', vol = .12, delay = 0) {
     if (!this.on) return; this.init(); if (!this.ctx) return;
@@ -104,6 +105,7 @@ const Speech = {
   },
   /* Eerste tik: stem en geluid 'ontgrendelen' (nodig op iPhone/iPad) */
   unlock() {
+    AudioFix.unlock();
     if (this.unlocked || !this.ok) return; this.unlocked = true;
     try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { }
   },
@@ -111,6 +113,26 @@ const Speech = {
   stop() { try { if (this.ok) speechSynthesis.cancel(); } catch (e) { } document.body.classList.remove('talking'); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); }
 };
 if (Speech.ok) { Speech.load(); try { speechSynthesis.addEventListener('voiceschanged', () => Speech.load()); } catch (e) { } }
+
+/* iPhone/iPad: zonder dit blijft geluid stil als de stille modus aan staat.
+   Een (stil) audio-element afspelen zet de app in 'afspeel'-modus, net als een video. */
+const AudioFix = {
+  done: false,
+  wav(freq = 0, secs = .25, vol = .3) {
+    const rate = 22050, n = Math.floor(rate * secs), b = new DataView(new ArrayBuffer(44 + n * 2));
+    const w = (o, str) => { for (let i = 0; i < str.length; i++) b.setUint8(o + i, str.charCodeAt(i)); };
+    w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) { const env = Math.min(1, i / 400, (n - i) / 400); b.setInt16(44 + i * 2, freq ? Math.sin(2 * Math.PI * freq * i / rate) * vol * env * 32767 : 0, true); }
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  },
+  unlock() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+    if (this.done) return; this.done = true;
+    try { const a = new Audio(this.wav(0, .2)); a.setAttribute('playsinline', ''); a.volume = 0.01; const pr = a.play(); if (pr && pr.catch) pr.catch(() => { this.done = false; }); } catch (e) { this.done = false; }
+  },
+  beepFile() { try { const a = new Audio(this.wav(660, .5, .4)); a.setAttribute('playsinline', ''); return a.play(); } catch (e) { return Promise.reject(e); } }
+};
 
 /* Moment van de dag (voor Olli de uil) */
 function dayPart(d = new Date()) {
