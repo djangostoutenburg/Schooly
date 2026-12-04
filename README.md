@@ -7,6 +7,13 @@ Geen installatie of build nodig:
 - Open `index.html` direct in de browser, **of**
 - start een lokale server (nodig voor offline/installeren): `python3 -m http.server` en ga naar http://localhost:8000
 
+## Hoe het eruitziet
+- **Eilandenkaart:** elk vak is een eiland op een getekende wereldkaart; een bootje met je eigen figuur vaart erheen.
+- **Eigen figuur:** kies huidskleur, haar en shirt; koop met munten petjes, kronen, brillen, capes en huisdieren.
+- **Olli de uil** helpt, juicht bij goede antwoorden en troost bij fouten.
+- **Levelpad per eiland** met sterren per onderwerp, **gekleurde A/B/C/D-knoppen**, voortgangsbolletjes en een **schatkist** met munten aan het eind.
+- Alle plaatjes zijn eigen SVG-tekeningen (`js/art.js`), lettertype Fredoka.
+
 ## Wat zit erin?
 **5 vakken, 60+ onderwerpen** – vragen worden steeds opnieuw gegenereerd, dus nooit hetzelfde rijtje:
 
@@ -20,7 +27,7 @@ Geen installatie of build nodig:
 
 **10 leerspellen:** Tafelrace 🏎️, Ballonnen knallen 🎈, Memory 🃏, Woordzoeker 🔎, Woord raden 🎈, Rekenslang 🐍, Vangbal 🧺, Zinnenbouwer 🧱, Klokzetter ⏰ en Flitsquiz ⚡ – allemaal afgestemd op de groep.
 
-**Motivatie & beloning:** munten, XP en levels, 1–3 sterren per onderwerp, 19 badges, dagstreak 🔥, dagdoel, dagopdracht met bonus, winkel met figuurtjes, hoedjes, huisdieren en thema's, 50/50-joker.
+**Motivatie & beloning:** munten, XP en levels, 1–3 sterren per onderwerp, 19 badges, dagstreak 🔥, dagdoel, dagopdracht met bonus, 'Mijn figuur' met hoedjes, brillen, shirts en huisdieren, 50/50-joker.
 
 **Slim leren:** adaptief niveau (3 goed op rij = moeilijker, 2 fout = makkelijker), uitleg bij fouten, "Fouten oefenen" herhaalt gemiste vragen, voorleesknop 🔊.
 
@@ -31,9 +38,10 @@ Privacy: alle gegevens blijven lokaal op het apparaat (localStorage); er wordt n
 ## Structuur
 ```
 index.html          app-shell
-css/style.css       vormgeving en thema's
+css/style.css       vormgeving
 js/util.js          hulpfuncties, geluid (WebAudio), spraak, opslag, plaatjes (klok, breuken, munten)
 js/content.js       woordenlijsten, teksten en feiten
+js/art.js           tekeningen: uil, figuur, eilandenkaart, iconen, schatkist
 js/topics.js        vakken + vraaggeneratoren per onderwerp (groep & niveau)
 js/quiz.js          oefen-engine (adaptief, feedback, beloningen)
 js/games.js         de 10 leerspellen

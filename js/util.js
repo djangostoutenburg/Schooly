@@ -182,7 +182,7 @@ function toRoman(n) {
 /* In-page bevestigingsvenster (vervangt confirm(), werkt ook in ingesloten frames) */
 function ask(msg, yes = 'Ja', no = 'Nee') {
   return new Promise(res => {
-    const d = h(`<div class="dialog-bg"><div class="card dialog pop-in"><div class="mascot-big">🦉</div><p>${msg}</p><div class="row center"><button class="btn" data-r="0">${no}</button><button class="btn primary" data-r="1">${yes}</button></div></div></div>`);
+    const d = h(`<div class="dialog-bg"><div class="panel dialog pop-in"><div class="mascot-big">${Art.owl("think", 90)}</div><p>${msg}</p><div class="row center"><button class="btn" data-r="0">${no}</button><button class="btn primary" data-r="1">${yes}</button></div></div></div>`);
     document.body.appendChild(d);
     d.querySelectorAll('button').forEach(b => b.onclick = () => { d.parentNode.removeChild(d); res(b.dataset.r === '1'); });
   });

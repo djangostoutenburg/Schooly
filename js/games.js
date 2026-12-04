@@ -11,9 +11,10 @@ function mathQ(g) {
 }
 function fitCanvas(cv, w, h) { const d = devicePixelRatio || 1; cv.width = w * d; cv.height = h * d; cv.style.width = w + 'px'; cv.style.height = h + 'px'; const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); return c; }
 function keyListen(fn) { document.addEventListener('keydown', fn); return () => document.removeEventListener('keydown', fn); }
-function startScreen(stage, icon, title, text, btn = 'Start! ▶') {
+function startScreen(stage, icon, title, text, btn = 'Start!') {
   return new Promise(res => {
-    stage.innerHTML = `<div class="card center pop-in game-intro"><div class="mascot-big">${icon}</div><h2>${title}</h2><p>${text}</p><div id="gopts"></div><button class="btn primary big" id="gstart">${btn}</button></div>`;
+    const g = GAMES.find(x => x.name === title);
+    stage.innerHTML = `<div class="panel center pop-in game-intro"><div class="intro-art">${Art.owl('happy', 96)}<i class="intro-ic">${g ? Art.game[g.id] : ''}</i></div><h2>${title}</h2><p>${text}</p><div id="gopts"></div><button class="btn primary big" id="gstart">${btn}</button></div>`;
     $('#gstart', stage).onclick = () => { Sound.click(); res(); };
   });
 }
@@ -24,7 +25,7 @@ const GAMES = [
   { id: 'tafelrace', name: 'Tafelrace', icon: '🏎️', color: '#ff7a59', subjects: ['rekenen'], desc: 'Race tegen de klok met de tafels!', coinRate: .8,
     start(stage, ctx) {
       let timer, raf, unkey; const max = ctx.group >= 6 ? 12 : 10;
-      stage.innerHTML = `<div class="card center pop-in game-intro"><div class="mascot-big">🏎️</div><h2>Tafelrace</h2><p>Beantwoord in 60 seconden zoveel mogelijk keersommen. Elke goede som laat je auto harder rijden!</p>
+      stage.innerHTML = `<div class="panel center pop-in game-intro"><div class="intro-art">${Art.owl('happy', 96)}<i class="intro-ic">${Art.game.tafelrace}</i></div><h2>Tafelrace</h2><p>Beantwoord in 60 seconden zoveel mogelijk keersommen. Elke goede som laat je auto harder rijden!</p>
         <h3>Kies je tafel</h3><div class="seg wrap" id="tsel"><button data-t="0" class="on">🔀 Alles door elkaar</button>${Array.from({ length: max }, (_, i) => `<button data-t="${i + 1}">Tafel van ${i + 1}</button>`).join('')}</div>
         <button class="btn primary big" id="tgo">Start de race! 🏁</button></div>`;
       let table = 0;
@@ -32,7 +33,7 @@ const GAMES = [
       $('#tgo', stage).onclick = () => go();
       function go() {
         let score = 0, time = 60, q, input = '', ghost = 0; const target = 30, ghostRate = Math.max(10, ctx.p.gameBest.tafelrace || 12) / 60;
-        stage.innerHTML = `<div class="race"><div class="track"><div class="lane"><span class="car" id="car">🏎️</span></div><div class="lane"><span class="car ghost" id="ghost">🚙</span></div><span class="finish">🏁</span></div>
+        stage.innerHTML = `<div class="race"><div class="track"><div class="lane"><span class="car" id="car">${Art.game.tafelrace}</span></div><div class="lane"><span class="car ghost" id="ghost">${Art.game.tafelrace}</span></div><span class="finish"></span></div>
           <div class="hud"><span>⏱️ <b id="tt">60</b></span><span>✅ <b id="ts">0</b></span></div>
           <div class="race-q card"><span id="rq"></span> = <span class="race-in" id="ri">?</span></div>
           <div class="keypad big">${['7', '8', '9', '4', '5', '6', '1', '2', '3', 'del', '0', 'ok'].map(k => `<button data-k="${k}" class="${k === 'ok' ? 'ok' : k === 'del' ? 'del' : ''}">${k === 'del' ? '⌫' : k === 'ok' ? '✔' : k}</button>`).join('')}</div></div>`;
@@ -208,7 +209,7 @@ const GAMES = [
         const render = () => {
           const shown = [...word].map(c => guessed.has(c) ? c : '_');
           stage.innerHTML = `<div class="hud"><span>Woord ${round}/5</span><span>⭐ <b>${score}</b></span></div>
-            <div class="card center"><p>Hint: het is <b>${cat}</b></p><div class="balloons-left">${'🎈'.repeat(lives)}<span class="gone-b">${'·'.repeat(7 - lives)}</span></div>
+            <div class="panel center"><p>Hint: het is <b>${cat}</b></p><div class="balloons-left">${Array.from({ length: 7 }, (_, k) => `<span class="bl ${k < lives ? '' : 'flown'}" style="--bc:${['#ff6b6b', '#ffb020', '#ffe066', '#2ecc71', '#4c9aff', '#a259ff', '#ff8fc7'][k]}"></span>`).join('')}</div>
             <div class="secret">${shown.map(c => `<span>${c.toUpperCase()}</span>`).join('')}</div>
             <div class="kb">${'abcdefghijklmnopqrstuvwxyz'.split('').map(c => `<button data-c="${c}" ${guessed.has(c) ? 'disabled' : ''} class="${guessed.has(c) ? (word.includes(c) ? 'hit' : 'miss') : ''}">${c.toUpperCase()}</button>`).join('')}</div></div>`;
           $$('.kb button', stage).forEach(b => b.onclick = () => guess(b.dataset.c));
@@ -332,7 +333,7 @@ const GAMES = [
           while (pool.map(x => x.w).join(' ') === target.join(' ') && target.length > 1) pool = shuffle(pool);
           const render = () => {
             stage.innerHTML = `<div class="hud"><span>Zin ${i + 1}/${rounds.length}</span><span>⭐ <b>${score}</b></span></div>
-              <div class="card"><div class="built" id="zb">${built.map((x, k) => `<button class="chip in" data-k="${k}">${x.w}</button>`).join('') || '<span class="ph">Tik de woorden in de goede volgorde…</span>'}</div>
+              <div class="panel"><div class="built" id="zb">${built.map((x, k) => `<button class="chip in" data-k="${k}">${x.w}</button>`).join('') || '<span class="ph">Tik de woorden in de goede volgorde…</span>'}</div>
               <div class="pool">${pool.map((x, k) => `<button class="chip" data-k="${k}">${x.w}</button>`).join('')}</div>
               <div class="row center"><button class="btn primary" id="zc" ${pool.length ? 'disabled' : ''}>Check ✔</button>${lang === 'en' ? '<button class="btn" id="zs">🔊</button>' : ''}</div></div>`;
             $$('.pool .chip', stage).forEach(b => b.onclick = () => { Sound.click(); built.push(pool.splice(+b.dataset.k, 1)[0]); render(); });
@@ -355,7 +356,7 @@ const GAMES = [
   { id: 'klokzetter', name: 'Klokzetter', icon: '⏰', color: '#a29bfe', subjects: ['rekenen'], desc: 'Zet de wijzers op de goede tijd.',
     start(stage, ctx) {
       const g = ctx.group;
-      startScreen(stage, '⏰', 'Klokzetter', 'Zet de klok op de goede tijd. Sleep de grote wijzer rond of gebruik de knoppen. Klaar? Druk op ✔!').then(play);
+      startScreen(stage, '⏰', 'Klokzetter', 'Zet de klok op de goede tijd. Sleep de grote wijzer rond of gebruik de knoppen. Klaar? Druk op Klaar!').then(play);
       function play() {
         let i = 0, score = 0; const R = 8;
         const next = () => {
@@ -365,9 +366,9 @@ const GAMES = [
           const label = g >= 6 && Math.random() < .6 ? `${h24}:${pad2(tm)}` : timeWords(th, tm);
           let t = rnd(0, 11) * 60; // minuten sinds 12:00
           stage.innerHTML = `<div class="hud"><span>Klok ${i + 1}/${R}</span><span>⭐ <b>${score}</b></span></div>
-            <div class="card center"><p>Zet de klok op:</p><div class="big-eq">${label}</div><div id="ck" class="clock-wrap"></div>
+            <div class="panel center"><p>Zet de klok op:</p><div class="big-eq">${label}</div><div id="ck" class="clock-wrap"></div>
             <div class="row center"><button class="btn" data-a="-60">−1 uur</button><button class="btn" data-a="-5">−5 min</button><button class="btn" data-a="5">+5 min</button><button class="btn" data-a="60">+1 uur</button></div>
-            <button class="btn primary big" id="kc">✔ Klaar</button></div>`;
+            <button class="btn primary big" id="kc">Klaar</button></div>`;
           const draw = () => { $('#ck', stage).innerHTML = clockSVG(Math.floor(t / 60), t % 60, 230, 'kk'); bindDrag(); };
           const bindDrag = () => {
             const svg = $('#kk', stage); let drag = false;
@@ -410,8 +411,8 @@ const GAMES = [
         stage.innerHTML = `<div class="hud"><span>⏱️ <b id="ft">60</b></span><span>🔥 combo <b id="fc">0</b></span><span>⭐ <b id="fs">0</b></span></div><div id="fq"></div>`;
         const show = () => {
           q = getQ(); lock = false;
-          $('#fq', stage).innerHTML = `<div class="card qcard pop-in"><div class="qtext">${q.q}</div>${q.visual ? `<div class="qvisual">${q.visual}</div>` : ''}
-            <div class="answers mc ${q.options.length === 2 ? 'two' : ''} ${q.options.some(o => o.length > 22) ? 'long' : ''}">${q.options.map((o, k) => `<button class="opt" data-v="${esc(o)}"><span class="k">${k + 1}</span>${renderOpt(o)}</button>`).join('')}</div></div>`;
+          $('#fq', stage).innerHTML = `<div class="board pop-in"><div class="qtext">${q.q}</div>${q.visual ? `<div class="qvisual">${q.visual}</div>` : ''}
+            <div class="answers mc ${q.options.length === 2 ? 'two' : ''} ${q.options.some(o => o.length > 22) ? 'long' : ''}">${q.options.map((o, k) => `<button class="opt" data-v="${esc(o)}" style="--oc:${ANS_COL[k % 4]}"><span class="k">${'ABCD'[k]}</span><span class="ot">${renderOpt(o)}</span></button>`).join('')}</div></div>`;
           $$('.opt', stage).forEach(b => b.onclick = () => ans(b));
         };
         const ans = b => {

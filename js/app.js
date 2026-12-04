@@ -1,10 +1,9 @@
 /* Schooly – app, schermen en beloningssysteem */
-const FREE_AVATARS = ['🦊', '🐼', '🐸', '🐱', '🐶', '🐰'];
 const SHOP = {
-  avatar: { name: 'Figuurtjes', items: [['🦁', 50], ['🐯', 50], ['🐨', 75], ['🐧', 75], ['🐵', 75], ['🐙', 100], ['🦉', 100], ['🦄', 150], ['🤖', 150], ['👽', 150], ['🐲', 200], ['🦖', 250], ['🧙', 300], ['🦸', 350]] },
-  hat: { name: 'Hoedjes', items: [['🧢', 40], ['🎀', 40], ['🎩', 60], ['⛑️', 80], ['🎓', 120], ['🪖', 120], ['👑', 300]] },
-  pet: { name: 'Huisdieren', items: [['🐥', 60], ['🐠', 70], ['🐹', 80], ['🐢', 90], ['🐕', 100], ['🦜', 120], ['🐈', 120], ['🦔', 150], ['🐉', 400]] },
-  theme: { name: "Thema's", items: [['oceaan', 100, '🌊 Oceaan'], ['jungle', 120, '🌴 Jungle'], ['snoep', 120, '🍭 Snoepland'], ['ruimte', 150, '🚀 Ruimte'], ['nacht', 150, '🌙 Nacht'], ['herfst', 100, '🍂 Herfst']] }
+  hat: { name: 'Hoedjes', items: [['pet', 40, 'Pet'], ['muts', 40, 'Muts'], ['strik', 40, 'Strik'], ['feest', 60, 'Feesthoed'], ['helm', 80, 'Bouwhelm'], ['koptelefoon', 120, 'Koptelefoon'], ['tovenaar', 200, 'Tovenaarshoed'], ['kroon', 300, 'Kroon']] },
+  glasses: { name: 'Brillen', items: [['rond', 60, 'Ronde bril'], ['zon', 90, 'Zonnebril'], ['ster', 120, 'Sterrenbril']] },
+  pattern: { name: 'Shirts', items: [['streep', 50, 'Strepen'], ['ster', 80, 'Ster'], ['voetbal', 80, 'Voetbalshirt'], ['regenboog', 150, 'Regenboog'], ['cape', 250, 'Superheld'], ['goud', 400, 'Goud']] },
+  pet: { name: 'Huisdieren', items: [['🐥', 60, 'Kuiken'], ['🐹', 80, 'Hamster'], ['🐢', 90, 'Schildpad'], ['🐕', 100, 'Hond'], ['🐈', 120, 'Kat'], ['🦜', 120, 'Papegaai'], ['🦔', 150, 'Egel'], ['🐉', 400, 'Draakje']] }
 };
 const BADGES = [
   ['first', '🎯', 'Eerste stap', 'Maak je eerste oefening', p => sumStat(p, 'n') >= 1],
@@ -17,72 +16,87 @@ const BADGES = [
   ['star10', '🌟', 'Sterrenregen', 'Haal 3 sterren bij 10 onderwerpen', p => Object.values(p.stars).filter(s => s === 3).length >= 10],
   ['streak3', '🔥', 'Op dreef', '3 dagen achter elkaar geoefend', p => p.streak.count >= 3],
   ['streak7', '🚀', 'Weekheld', '7 dagen achter elkaar geoefend', p => p.streak.count >= 7],
-  ['allsub', '🌈', 'Alleskunner', 'Oefen bij alle 5 vakken', p => SUBJECTS.every(s => TOPICS.some(t => t.s === s.id && p.stats[t.id]))],
+  ['allsub', '🌈', 'Wereldreiziger', 'Bezoek alle 5 eilanden', p => SUBJECTS.every(s => TOPICS.some(t => t.s === s.id && p.stats[t.id]))],
   ['games3', '🎮', 'Speler', 'Speel 3 verschillende spellen', p => Object.keys(p.gamesPlayed || {}).length >= 3],
   ['gamesall', '🕹️', 'Spelletjesmeester', 'Speel alle spellen', p => Object.keys(p.gamesPlayed || {}).length >= GAMES.length],
-  ['shop', '🛍️', 'Shopper', 'Koop iets in de winkel', p => p.owned.length > 1],
+  ['shop', '🛍️', 'Shopper', 'Koop iets voor je figuur', p => p.owned.some(x => String(x).includes(':'))],
   ['level5', '🎖️', 'Level 5', 'Bereik level 5', p => levelInfo(p.xp).level >= 5],
   ['level10', '🥇', 'Level 10', 'Bereik level 10', p => levelInfo(p.xp).level >= 10],
   ['daily', '📅', 'Dagtaak', 'Voltooi een dagopdracht', p => !!p.daily],
   ['review', '🔁', 'Foutenjager', 'Oefen je fouten', p => !!p.reviewed],
   ['rich', '💰', 'Spaarpot', 'Heb 500 munten', p => p.coins >= 500]
 ];
-const TIPS = ['Elke dag een beetje oefenen werkt beter dan heel lang in één keer!', 'Fouten maken mag, daar leer je juist van.', 'Wist je dat je met munten nieuwe figuurtjes kunt kopen?', 'Probeer vandaag eens een spel bij een vak dat je moeilijk vindt.', 'Lees de uitleg goed als je een fout maakt. 💡', 'Kun je 3 sterren halen bij al je onderwerpen?', 'Druk op 🔊 om een vraag te laten voorlezen.', 'Bij 3 goed op een rij wordt het niveau moeilijker!', 'Je dagopdracht geeft extra veel munten!'];
+const TIPS = ['Elke dag een beetje oefenen werkt het best!', 'Fouten maken mag, daar leer je juist van.', 'Met munten koop je nieuwe spullen voor je figuur.', 'Speel eens een spel op een eiland dat je moeilijk vindt.', 'Bij een fout krijg je uitleg. Lees die goed!', 'Kun jij overal 3 sterren halen?', 'Druk op de luidspreker om een vraag te laten voorlezen.', '3 goed op een rij? Dan wordt het iets moeilijker!', 'Je dagopdracht geeft extra veel munten!'];
 
 function sumStat(p, k) { return Object.values(p.stats).reduce((a, s) => a + (s[k] || 0), 0); }
 function levelInfo(xp) { let level = 1, need = 100; while (xp >= need) { xp -= need; level++; need = 100 + (level - 1) * 50; } return { level, cur: xp, need }; }
-function avatarHTML(p, size = '') { return `<span class="avatar ${size}"><span class="av">${p.equip.avatar}</span>${p.equip.hat ? `<span class="hat">${p.equip.hat}</span>` : ''}</span>`; }
+function totalStars(p) { return Object.values(p.stars).reduce((a, b) => a + b, 0); }
+function head(title, sub, icon, color, back = '#/home') {
+  return `<div class="band-head" style="--c:${color}"><a href="${back}" class="round-btn back" aria-label="Terug">${Art.icons.terug}</a>
+    <span class="bh-ic">${icon}</span><div class="bh-txt"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
+}
 
 const App = {
-  view: null, cleanup: null,
+  cleanup: null, sceneKey: null,
   init() {
     Store.load();
+    Store.data.profiles.forEach(p => { if (!p.look) p.look = Art.defaultLook(); if (!p.equip) p.equip = {}; });
+    Store.save();
     addEventListener('hashchange', () => this.route());
     document.addEventListener('pointerdown', () => Sound.init(), { once: true });
     this.route();
     try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
   },
   go(h) { location.hash = h; },
-  route(force) {
+  scene(key) { if (this.sceneKey !== key) { this.sceneKey = key; $('#scene').innerHTML = Art.scene(key); } },
+  route() {
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
     const p = Store.profile, [view, a, b] = (location.hash.slice(2) || 'home').split('/');
     if (!p && view !== 'profiles') return this.go('#/profiles');
-    if (p) { document.body.className = 'theme-' + (p.equip.theme || 'zon'); this.touchStreak(); }
-    else document.body.className = 'theme-zon';
-    const app = $('#app');
+    if (p) this.touchStreak();
+    const focus = ['play', 'daily', 'review', 'game'].includes(view);
     const fn = { profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, badges: this.vBadges, parents: this.vParents }[view] || this.vHome;
-    app.innerHTML = (p && view !== 'profiles' ? this.topbar(p) : '') + '<main id="main" class="container"></main>';
-    if (p && view !== 'profiles') this.bindTop();
+    document.body.dataset.view = view;
+    $('#app').innerHTML = (p && view !== 'profiles' ? this.hud(p) : '') + '<main id="main" class="container"></main>' + (p && view !== 'profiles' && !focus ? this.nav(view) : '');
+    if (p && view !== 'profiles') this.bindHud();
+    this.scene(view === 'subject' ? a : view === 'play' && TOPIC[a] ? TOPIC[a].s : view === 'games' || view === 'game' ? 'spellen' : view === 'parents' ? 'ouders' : 'kaart');
     scrollTo(0, 0);
     fn.call(this, $('#main'), a, b);
   },
 
-  /* ---------- Topbar ---------- */
-  topbar(p) {
+  /* ---------- HUD & navigatie ---------- */
+  hud(p) {
     const L = levelInfo(p.xp);
-    return `<header class="topbar">
-      <a href="#/home" class="brand" title="Home">🦉 <span>Schooly</span></a>
-      <a href="#/shop" class="me">${avatarHTML(p, 'sm')}<span class="me-info"><b>${esc(p.name)}</b><span class="xpbar" title="${L.cur}/${L.need} XP"><span style="width:${L.cur / L.need * 100}%"></span></span></span><span class="lvl-badge">Lv ${L.level}</span></a>
-      <div class="stats-pill"><span title="Munten" id="tcoins">🪙 ${p.coins}</span><span title="Dagen op rij">🔥 ${p.streak.count}</span></div>
-      <button class="icon-btn" id="snd" title="Geluid aan/uit">${Store.data.settings.sound ? '🔊' : '🔇'}</button>
-    </header>`;
+    return `<header class="hud-top">
+      <a href="#/shop" class="me" aria-label="Mijn figuur">${Art.kidHead(p.look, 46)}
+        <span class="me-info"><b>${esc(p.name)}</b><span class="xpbar" title="${L.cur}/${L.need} XP"><span style="width:${L.cur / L.need * 100}%"></span></span></span>
+        <span class="lvl-badge" title="Level">${L.level}</span></a>
+      <div class="pills">
+        <span class="pill" title="Munten"><i>${Art.icons.munt}</i><b id="tcoins">${p.coins}</b></span>
+        <span class="pill" title="Sterren"><i>${Art.icons.ster}</i><b>${totalStars(p)}</b></span>
+        <span class="pill hide-s" title="Dagen op rij"><i>${Art.icons.vuur}</i><b>${p.streak.count}</b></span>
+        <button class="round-btn" id="snd" aria-label="Geluid aan of uit">${Store.data.settings.sound ? Art.icons.geluid : Art.icons.stil}</button>
+      </div></header>`;
   },
-  bindTop() { $('#snd').onclick = () => { Store.data.settings.sound = !Store.data.settings.sound; Store.save(); $('#snd').textContent = Store.data.settings.sound ? '🔊' : '🔇'; }; },
+  nav(view) {
+    const items = [['home', 'Kaart', 'kaart', '#/home'], ['games', 'Spellen', 'spellen', '#/games'], ['shop', 'Mijn figuur', 'figuur', '#/shop'], ['badges', 'Prijzen', 'prijzen', '#/badges'], ['parents', 'Ouders', 'ouders', '#/parents']];
+    const act = view === 'subject' ? 'home' : view;
+    return `<nav class="bottomnav">${items.map(([v, l, ic, h]) => `<a href="${h}" class="${act === v ? 'on' : ''}"><i>${Art.icons[ic]}</i><span>${l}</span></a>`).join('')}</nav>`;
+  },
+  bindHud() { $('#snd').onclick = () => { Store.data.settings.sound = !Store.data.settings.sound; Store.save(); $('#snd').innerHTML = Store.data.settings.sound ? Art.icons.geluid : Art.icons.stil; }; },
   updateTop() {
-    const p = Store.profile; if (!p || !$('.topbar')) return;
-    const L = levelInfo(p.xp);
-    $('#tcoins').textContent = '🪙 ' + p.coins;
+    const p = Store.profile; if (!p || !$('.hud-top')) return;
+    const L = levelInfo(p.xp), c = $('#tcoins');
+    if (c && +c.textContent !== p.coins) { c.textContent = p.coins; c.parentNode.classList.remove('bump'); void c.offsetWidth; c.parentNode.classList.add('bump'); }
     $('.xpbar span').style.width = (L.cur / L.need * 100) + '%';
-    $('.lvl-badge').textContent = 'Lv ' + L.level;
+    $('.lvl-badge').textContent = L.level;
   },
 
-  /* ---------- Data helpers ---------- */
+  /* ---------- Data ---------- */
   day() { const p = Store.profile, d = today(); return p.days[d] || (p.days[d] = { q: 0, r: 0, t: 0 }); },
   touchStreak() {
-    const p = Store.profile, d = today();
-    if (p.streak.last === d) return;
-    const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
-    if (p.streak.last !== y && p.streak.last !== d) { if (p.streak.last) p.streak.count = 0; }
+    const p = Store.profile, d = today(), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    if (p.streak.last && p.streak.last !== d && p.streak.last !== y) p.streak.count = 0;
   },
   recordAnswer(tid, ok, q) {
     const p = Store.profile, d = today();
@@ -93,10 +107,7 @@ const App = {
     }
     const day = this.day(); day.q++; if (ok) day.r++;
     if (tid) { const st = p.stats[tid] || (p.stats[tid] = { r: 0, w: 0, n: 0, t: 0 }); ok ? st.r++ : st.w++; }
-    if (!ok && tid && !q._review) {
-      const { _topic, ...clean } = q;
-      p.mistakes.unshift({ tid, q: clean }); p.mistakes = p.mistakes.slice(0, 40);
-    }
+    if (!ok && tid && !q._review) { const { _topic, ...clean } = q; p.mistakes.unshift({ tid, q: clean }); p.mistakes = p.mistakes.slice(0, 40); }
     if (ok && q._review) p.mistakes = p.mistakes.filter(m => m.q.q !== q.q || m.q.answer !== q.answer);
     Store.save();
   },
@@ -104,152 +115,151 @@ const App = {
     const p = Store.profile, before = levelInfo(p.xp).level;
     p.coins += coins; p.xp += xp;
     const after = levelInfo(p.xp).level;
-    if (after > before) { setTimeout(() => { toast(`🎖️ Level omhoog! Je bent nu level ${after}! +20 🪙`); Sound.win(); }, 900); p.coins += 20; }
+    if (after > before) { p.coins += 20; setTimeout(() => { toast(`🎖️ Level ${after}! Je krijgt 20 munten extra!`); Sound.win(); }, 900); }
     Store.save();
   },
   checkBadges() {
     const p = Store.profile; let delay = 1500;
     BADGES.forEach(([id, ic, name, , test]) => {
-      if (!p.badges.includes(id) && test(p)) { p.badges.push(id); setTimeout(() => { toast(`🏅 Nieuwe badge: ${ic} <b>${name}</b>`); Sound.coin(); }, delay); delay += 2800; }
+      if (!p.badges.includes(id) && test(p)) { p.badges.push(id); setTimeout(() => { toast(`🏅 Nieuwe prijs: <b>${name}</b>`); Sound.coin(); }, delay); delay += 2800; }
     });
     Store.save();
   },
 
-  /* ---------- Profielen ---------- */
+  /* ---------- Profielen & figuur maken ---------- */
   vProfiles(m) {
     const ps = Store.data.profiles;
     m.innerHTML = `
-      <div class="hero-logo pop-in"><div class="logo-owl">🦉</div><h1>Schooly</h1><p>Spelend leren voor groep 3 t/m 8</p></div>
-      <div class="card">
-        <h2>Wie gaat er oefenen?</h2>
+      <div class="logo-wrap pop-in">${Art.owl('cheer', 120)}<h1 class="logo">Schooly</h1><p class="logo-sub">Spelend leren voor groep 3 t/m 8</p></div>
+      <div class="panel">
+        <h2>Wie gaat er spelen?</h2>
         <div class="profile-grid">
-          ${ps.map(p => `<button class="profile-card" data-id="${p.id}">${avatarHTML(p, 'lg')}<b>${esc(p.name)}</b><small>Groep ${p.group} · Lv ${levelInfo(p.xp).level}</small></button>`).join('')}
-          <button class="profile-card add" id="add"><span class="avatar lg"><span class="av">➕</span></span><b>Nieuw profiel</b><small>Voor elk kind één</small></button>
+          ${ps.map(p => `<button class="profile-card" data-id="${p.id}"><span class="pc-av">${Art.kid(p.look, 92)}</span><b>${esc(p.name)}</b><small>Groep ${p.group} · Level ${levelInfo(p.xp).level}</small></button>`).join('')}
+          <button class="profile-card add" id="add"><span class="plus">+</span><b>Nieuwe speler</b><small>Maak je eigen figuur</small></button>
         </div>
-      </div>
-      <div id="newp"></div>`;
+      </div><div id="newp"></div>`;
     $$('.profile-card[data-id]', m).forEach(b => b.onclick = () => { Store.data.current = b.dataset.id; Store.save(); this.go('#/home'); });
-    $('#add', m).onclick = () => this.newProfileForm($('#newp', m));
-    if (!ps.length) this.newProfileForm($('#newp', m));
+    $('#add', m).onclick = () => this.creator($('#newp', m));
+    if (!ps.length) this.creator($('#newp', m));
   },
-  newProfileForm(el) {
-    let group = 5, av = FREE_AVATARS[0];
-    el.innerHTML = `<div class="card pop-in">
-      <h2>Nieuw profiel maken</h2>
-      <label class="lbl">Hoe heet je?</label>
-      <input id="pname" class="field" maxlength="16" placeholder="Je voornaam">
-      <label class="lbl">In welke groep zit je?</label>
-      <div class="seg" id="pgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="${g === group ? 'on' : ''}">Groep ${g}<small>${g + 3}-${g + 4} jaar</small></button>`).join('')}</div>
-      <label class="lbl">Kies je figuurtje</label>
-      <div class="seg av-pick" id="pav">${FREE_AVATARS.map(a => `<button data-a="${a}" class="${a === av ? 'on' : ''}">${a}</button>`).join('')}</div>
-      <button class="btn primary big" id="pmake">Start met leren! 🚀</button></div>`;
+  creator(el) {
+    const L = Art.defaultLook(); let group = 5;
+    const sw = (key, list) => `<div class="swatches" data-k="${key}">${list.map(c => `<button class="sw ${L[key] === c ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="kleur"></button>`).join('')}</div>`;
+    el.innerHTML = `<div class="panel creator pop-in">
+      <div class="cr-preview"><div id="crk">${Art.kid(L, 190)}</div></div>
+      <div class="cr-form">
+        <h2>Maak je eigen figuur</h2>
+        <label class="lbl" for="pname">Hoe heet je?</label><input id="pname" class="field" maxlength="16" placeholder="Je voornaam" autocomplete="off">
+        <label class="lbl">In welke groep zit je?</label>
+        <div class="chips" id="pgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>
+        <label class="lbl">Huidskleur</label>${sw('skin', Art.SKIN)}
+        <label class="lbl">Haar</label><div class="chips" id="phair">${Art.HAIR.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${L.hair === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <label class="lbl">Haarkleur</label>${sw('hairColor', Art.HAIRC)}
+        <label class="lbl">Shirt</label>${sw('shirt', Art.SHIRT)}
+        <button class="btn primary big" id="pmake">Klaar, op avontuur!</button>
+      </div></div>`;
+    const redraw = () => { $('#crk', el).innerHTML = Art.kid(L, 190); };
+    $$('.swatches', el).forEach(w => $$('.sw', w).forEach(b => b.onclick = () => { L[w.dataset.k] = b.dataset.v; $$('.sw', w).forEach(x => x.classList.toggle('on', x === b)); Sound.click(); redraw(); }));
+    $$('#phair button', el).forEach(b => b.onclick = () => { L.hair = b.dataset.v; $$('#phair button', el).forEach(x => x.classList.toggle('on', x === b)); Sound.click(); redraw(); });
     $$('#pgroup button', el).forEach(b => b.onclick = () => { group = +b.dataset.g; $$('#pgroup button', el).forEach(x => x.classList.toggle('on', x === b)); });
-    $$('#pav button', el).forEach(b => b.onclick = () => { av = b.dataset.a; $$('#pav button', el).forEach(x => x.classList.toggle('on', x === b)); });
     $('#pmake', el).onclick = () => {
       const name = $('#pname', el).value.trim();
-      if (!name) { $('#pname', el).classList.add('shake'); setTimeout(() => $('#pname', el).classList.remove('shake'), 500); return; }
-      Store.newProfile(name, group, av); this.go('#/home'); toast('Welkom bij Schooly! Je krijgt 25 🪙 cadeau!');
+      if (!name) { const f = $('#pname', el); f.classList.add('shake'); f.focus(); setTimeout(() => f.classList.remove('shake'), 500); return; }
+      const p = Store.newProfile(name, group, ''); p.look = { ...L }; p.owned = []; Store.save();
+      this.go('#/home'); toast('Welkom! Je krijgt 25 munten cadeau!');
     };
     el.scrollIntoView({ behavior: 'smooth' });
   },
 
-  /* ---------- Home ---------- */
+  /* ---------- Kaart (home) ---------- */
   vHome(m) {
     const p = Store.profile, d = p.days[today()] || { q: 0, r: 0 }, goal = 30, hr = new Date().getHours();
-    const greet = hr < 12 ? 'Goedemorgen' : hr < 18 ? 'Goedemiddag' : 'Goedenavond';
+    const greet = hr < 12 ? 'Goedemorgen' : hr < 18 ? 'Hoi' : 'Goedenavond';
     const dailyDone = p.daily === today();
-    const pct = Math.min(1, d.q / goal);
+    const stars = Object.fromEntries(SUBJECTS.map(s => { const ts = topicsFor(s.id, p.group); return [s.id, [ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0), ts.length * 3]]; }));
     m.innerHTML = `
-      <section class="hero card">
-        <div class="hero-left">
-          <div class="hero-av">${avatarHTML(p, 'xl')}${p.equip.pet ? `<span class="pet">${p.equip.pet}</span>` : ''}</div>
-          <div><h1>${greet}, ${esc(p.name)}! 👋</h1>
-          <div class="bubble">🦉 ${pick(TIPS)}</div></div>
-        </div>
-        <div class="goal">
-          <svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="50" class="bg"/><circle cx="60" cy="60" r="50" class="fg" style="stroke-dasharray:${314 * pct} 314"/></svg>
-          <div class="goal-txt"><b>${d.q}/${goal}</b><small>dagdoel</small></div>
-        </div>
-      </section>
-      <section class="daily card ${dailyDone ? 'done' : ''}" id="daily">
-        <div class="daily-ic">${dailyDone ? '✅' : '🎁'}</div>
-        <div><h3>Dagopdracht</h3><p>${dailyDone ? 'Klaar voor vandaag! Morgen staat er weer een nieuwe klaar.' : '8 vragen uit al je vakken. Bonus: <b>+30 🪙</b> en <b>+50 XP</b>!'}</p></div>
-        ${dailyDone ? '' : '<button class="btn primary">Start ➜</button>'}
-      </section>
-      <h2 class="sec-title">📚 Vakken</h2>
-      <div class="subject-grid">
-        ${SUBJECTS.map(s => { const ts = topicsFor(s.id, p.group), st = ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0);
-          return `<a class="subject-tile" href="#/subject/${s.id}" style="--c:${s.color}"><span class="s-ic">${s.icon}</span><b>${s.name}</b><small>${ts.length} onderwerpen</small><span class="s-stars">★ ${st}/${ts.length * 3}</span></a>`; }).join('')}
-        <a class="subject-tile games" href="#/games" style="--c:#e84393"><span class="s-ic">🎮</span><b>Spellen</b><small>${GAMES.length} leerspellen</small><span class="s-stars">Speel & leer!</span></a>
+      <div class="home">
+        <aside class="home-side">
+          <div class="owl-talk">${Art.owl('happy', 96)}<div class="speech"><b>${greet} ${esc(p.name)}!</b><br>${pick(TIPS)}</div></div>
+          <button class="quest ${dailyDone ? 'done' : ''}" id="daily" ${dailyDone ? 'disabled' : ''}>
+            <span class="q-ic">${dailyDone ? Art.icons.ster : Art.icons.cadeau}</span>
+            <span class="q-txt"><b>${dailyDone ? 'Dagopdracht klaar!' : 'Dagopdracht'}</b><small>${dailyDone ? 'Morgen wacht er een nieuwe.' : '8 vragen · +30 munten · +50 XP'}</small></span>
+            ${dailyDone ? '' : '<span class="go">Start</span>'}</button>
+          <div class="goal-card"><div class="goal-top"><b>Dagdoel</b><span>${Math.min(d.q, goal)}/${goal} vragen</span></div><div class="goalbar"><span style="width:${Math.min(100, d.q / goal * 100)}%"></span></div></div>
+          <a class="quest small" href="#/review"><span class="q-ic">${Art.icons.ster}</span><span class="q-txt"><b>Fouten oefenen</b><small>${p.mistakes.length ? p.mistakes.length + ' vragen om nog eens te proberen' : 'Nog geen fouten. Knap!'}</small></span></a>
+        </aside>
+        <section class="map-wrap">${Art.map(stars, p.look)}</section>
       </div>
-      <div class="quick-grid">
-        <a class="quick" href="#/review"><span>🔁</span><b>Fouten oefenen</b><small>${p.mistakes.length} vragen</small></a>
-        <a class="quick" href="#/shop"><span>🛍️</span><b>Winkel</b><small>${p.coins} munten</small></a>
-        <a class="quick" href="#/badges"><span>🏅</span><b>Badges</b><small>${p.badges.length}/${BADGES.length}</small></a>
-        <a class="quick" href="#/parents"><span>👪</span><b>Ouders</b><small>Voortgang</small></a>
-        <a class="quick" href="#/profiles"><span>🔄</span><b>Wissel</b><small>profiel</small></a>
-      </div>`;
+      <div class="island-btns">${SUBJECTS.map(s => `<a href="#/subject/${s.id}" class="isl-btn" style="--c:${s.color}"><i>${Art.icons[s.id]}</i><b>${s.name}</b><small>★ ${stars[s.id][0]}/${stars[s.id][1]}</small></a>`).join('')}
+        <a href="#/games" class="isl-btn" style="--c:#e84393"><i>${Art.icons.spellen}</i><b>Spellen</b><small>${GAMES.length} spellen</small></a></div>`;
     if (!dailyDone) $('#daily', m).onclick = () => this.go('#/daily');
+    $$('.isl', m).forEach(g => { g.onclick = () => { Sound.click(); this.go(g.dataset.go); }; g.onkeydown = e => { if (e.key === 'Enter') this.go(g.dataset.go); }; });
   },
 
-  /* ---------- Vak ---------- */
+  /* ---------- Eiland: levelpad ---------- */
   vSubject(m, sid) {
     const p = Store.profile, s = SUBJECTS.find(x => x.id === sid); if (!s) return this.go('#/home');
     const showAll = SS.get('showAll') === '1';
     const ts = topicsFor(sid, p.group, showAll);
-    m.innerHTML = `
-      <div class="subject-head" style="--c:${s.color}"><a href="#/home" class="back">⬅</a><span class="s-ic">${s.icon}</span><div><h1>${s.name}</h1><p>${s.desc}</p></div></div>
-      <label class="toggle"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> Toon ook onderwerpen van andere groepen</label>
-      <div class="topic-grid">
-        ${ts.map(t => { const st = p.stats[t.id], acc = st && st.r + st.w ? Math.round(st.r / (st.r + st.w) * 100) : null, stars = p.stars[t.id] || 0;
-          const out = p.group < t.g[0] || p.group > t.g[1];
-          return `<a class="topic-card ${out ? 'out' : ''}" href="#/play/${t.id}" style="--c:${s.color}">
-            <span class="t-ic">${t.icon}</span><div class="t-body"><b>${t.name}</b>
-            <small>Groep ${t.g[0]}${t.g[1] !== t.g[0] ? '–' + t.g[1] : ''}${acc !== null ? ` · ${acc}% goed` : ''}</small></div>
-            <span class="t-stars">${[1, 2, 3].map(i => `<i class="${i <= stars ? 'on' : ''}">★</i>`).join('')}</span></a>`; }).join('')}
+    const got = ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0);
+    const next = ts.find(t => (p.stars[t.id] || 0) < 3 && p.group >= t.g[0] && p.group <= t.g[1]) || ts[0];
+    const gap = 215, H = ts.length * gap + 60;
+    const pts = ts.map((_, i) => [50 + 28 * Math.sin(i * 1.15), 110 + i * gap]);
+    const path = pts.map(([x, y], i) => i ? `C ${pts[i - 1][0]} ${pts[i - 1][1] + gap / 2} ${x} ${y - gap / 2} ${x} ${y}` : `M ${x} ${y}`).join(' ');
+    m.innerHTML = `${head(s.name + '-eiland', `★ ${got} van de ${ts.length * 3} sterren verzameld`, Art.icons[sid], s.color)}
+      <label class="toggle"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> Laat ook oefeningen van andere groepen zien</label>
+      <div class="levelpath" style="height:${H}px;--c:${s.color}">
+        <svg class="lp-line" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path d="${path}" vector-effect="non-scaling-stroke"/></svg>
+        ${ts.map((t, i) => { const st = p.stars[t.id] || 0, [x, y] = pts[i], out = p.group < t.g[0] || p.group > t.g[1];
+          return `<a class="lvl-node ${st === 3 ? 'gold' : ''} ${out ? 'out' : ''}" href="#/play/${t.id}" style="left:${x}%;top:${y}px">
+            ${t === next ? `<span class="here">${Art.kidHead(p.look, 52)}</span>` : ''}
+            <span class="ln-btn"><span class="ln-ic">${t.icon}</span></span>
+            <span class="ln-stars">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}">${Art.icons.ster}</i>`).join('')}</span>
+            <span class="ln-name">${t.name}</span></a>`; }).join('')}
       </div>
-      <div class="card subject-games"><h3>🎮 Spellen bij ${s.name}</h3><div class="row">${GAMES.filter(gm => gm.subjects.includes(sid)).map(gm => `<a class="btn" href="#/game/${gm.id}">${gm.icon} ${gm.name}</a>`).join('')}</div></div>`;
+      <div class="panel island-games"><h3>Spellen op dit eiland</h3><div class="mini-games">${GAMES.filter(gm => gm.subjects.includes(sid)).map(gm => `<a class="mini-game" href="#/game/${gm.id}" style="--c:${gm.color}"><i>${Art.game[gm.id]}</i><b>${gm.name}</b></a>`).join('')}</div></div>`;
     $('#all', m).onchange = e => { SS.set('showAll', e.target.checked ? '1' : '0'); this.route(); };
+    setTimeout(() => { const h = $('.here', m); if (h && h.getBoundingClientRect().top > innerHeight * .7) h.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300);
   },
   vPlay(m, tid) {
     const t = TOPIC[tid], p = Store.profile; if (!t) return this.go('#/home');
-    const s = SUBJECTS.find(x => x.id === t.s);
-    const g = clamp(p.group, t.g[0], t.g[1]);
-    const q = new Quiz(m, { title: `${t.icon} ${t.name}`, color: s.color, topicId: tid, count: p.group <= 3 ? 8 : 10, gen: (i, lvl) => t.gen(g, lvl), onQuit: () => this.go('#/subject/' + t.s) });
+    const s = SUBJECTS.find(x => x.id === t.s), g = clamp(p.group, t.g[0], t.g[1]);
+    const q = new Quiz(m, { title: t.name, icon: t.icon, color: s.color, topicId: tid, count: p.group <= 3 ? 8 : 10, gen: (i, lvl) => t.gen(g, lvl), onQuit: () => this.go('#/subject/' + t.s) });
     this.cleanup = () => q.destroy();
   },
   vDaily(m) {
     const p = Store.profile;
     if (p.daily === today()) return this.go('#/home');
     const ts = shuffle(TOPICS.filter(t => p.group >= t.g[0] && p.group <= t.g[1]));
-    const qs = Array.from({ length: 8 }, (_, i) => { const t = ts[i % ts.length]; const q = t.gen(p.group, 2); q._topic = t.id; q.q = `<small class="tag">${t.icon} ${t.name}</small><br>` + q.q; return q; });
-    const qz = new Quiz(m, { title: '🎁 Dagopdracht', questions: qs, mode: 'daily', again: false, onQuit: () => this.go('#/home') });
+    const qs = Array.from({ length: 8 }, (_, i) => { const t = ts[i % ts.length], q = t.gen(p.group, 2); q._topic = t.id; q.q = `<small class="tag">${t.name}</small><br>` + q.q; return q; });
+    const qz = new Quiz(m, { title: 'Dagopdracht', icon: '🎁', color: '#e84393', questions: qs, mode: 'daily', again: false, onQuit: () => this.go('#/home') });
     this.cleanup = () => qz.destroy();
   },
   vReview(m) {
     const p = Store.profile;
     if (!p.mistakes.length) {
-      m.innerHTML = `<div class="card center pop-in"><div class="mascot-big">🦉✨</div><h2>Geen fouten om te oefenen!</h2><p>Knap hoor. Fouten die je maakt bij het oefenen verschijnen hier, zodat je ze nog eens kunt proberen.</p><a class="btn primary" href="#/home">Naar home</a></div>`;
+      m.innerHTML = `<div class="panel center pop-in narrow">${Art.owl('cheer', 120)}<h2>Geen fouten om te oefenen!</h2><p>Fouten die je maakt komen hier terecht, zodat je ze nog een keer kunt proberen.</p><a class="btn primary" href="#/home">Terug naar de kaart</a></div>`;
       return;
     }
     p.reviewed = true; Store.save();
     const qs = p.mistakes.slice(0, 10).map(x => ({ ...x.q, _topic: x.tid, _review: true, options: x.q.options ? shuffle(x.q.options) : undefined }));
-    const qz = new Quiz(m, { title: '🔁 Fouten oefenen', questions: qs, mode: 'review', onQuit: () => this.go('#/home') });
+    const qz = new Quiz(m, { title: 'Fouten oefenen', icon: '🔁', color: '#6c5ce7', questions: qs, mode: 'review', onQuit: () => this.go('#/home') });
     this.cleanup = () => qz.destroy();
   },
 
   /* ---------- Spellen ---------- */
   vGames(m) {
     const p = Store.profile;
-    m.innerHTML = `<div class="subject-head" style="--c:#e84393"><a href="#/home" class="back">⬅</a><span class="s-ic">🎮</span><div><h1>Spellen</h1><p>Spelend leren: verdien munten met elk spel!</p></div></div>
+    m.innerHTML = `${head('Spellenpark', 'Speel, leer en verdien munten!', Art.icons.spellen, '#e84393')}
       <div class="game-grid">${GAMES.map(g => `<a class="game-card" href="#/game/${g.id}" style="--c:${g.color}">
-        <span class="g-ic">${g.icon}</span><b>${g.name}</b><small>${g.desc}</small>
-        <span class="g-meta">${g.subjects.map(s => SUBJECTS.find(x => x.id === s).icon).join(' ')} ${p.gameBest[g.id] ? `· 🏆 ${p.gameBest[g.id]}` : ''}</span></a>`).join('')}</div>`;
+        <span class="gc-top"><i>${Art.game[g.id]}</i></span>
+        <span class="gc-body"><b>${g.name}</b><small>${g.desc}</small>
+        <span class="gc-meta">${g.subjects.map(s => `<i title="${SUBJECTS.find(x => x.id === s).name}">${Art.icons[s]}</i>`).join('')}${p.gameBest[g.id] ? `<em>Record ${p.gameBest[g.id]}</em>` : ''}</span></span></a>`).join('')}</div>`;
   },
   vGame(m, gid) {
     const g = GAMES.find(x => x.id === gid); if (!g) return this.go('#/games');
     const p = Store.profile;
-    m.innerHTML = `<div class="game-wrap" style="--c:${g.color}"><div class="game-head"><a href="#/games" class="back">⬅</a><h2>${g.icon} ${g.name}</h2><span class="best">🏆 ${p.gameBest[gid] || 0}</span></div><div id="stage" class="stage"></div></div>`;
+    m.innerHTML = `<div class="game-wrap" style="--c:${g.color}"><div class="game-head"><a href="#/games" class="round-btn back" aria-label="Terug">${Art.icons.terug}</a><i class="gh-ic">${Art.game[g.id]}</i><h2>${g.name}</h2><span class="best">Record ${p.gameBest[gid] || 0}</span></div><div id="stage" class="stage"></div></div>`;
     const stage = $('#stage', m);
     const end = (score, label = 'punten') => {
       const best = p.gameBest[gid] || 0, rec = score > best;
@@ -259,55 +269,72 @@ const App = {
       this.addReward(coins, Math.min(80, score * 3));
       Store.save(); this.updateTop(); this.checkBadges();
       if (score > 0) { confetti(1800); Sound.win(); } else Sound.lose();
-      stage.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="card center pop-in">
-        <div class="mascot-big">${rec ? '🏆' : '🦉'}</div><h2>${rec ? 'Nieuw record!' : 'Goed gespeeld!'}</h2>
-        <p class="score">${score} ${label}</p><div class="rewards"><div>🪙 +${coins}</div><div>🏆 Record: ${Math.max(best, score)}</div></div>
-        <div class="row center"><button class="btn primary" id="gagain">🔁 Opnieuw</button><a class="btn" href="#/games">Andere spellen</a></div></div></div>`);
-      $('#gagain', stage).onclick = () => this.route(true);
+      stage.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="panel center pop-in">
+        ${Art.owl(rec ? 'cheer' : score > 0 ? 'happy' : 'sad', 110)}<h2>${rec ? 'Nieuw record!' : score > 0 ? 'Goed gespeeld!' : 'Volgende keer beter!'}</h2>
+        <p class="score">${score} ${label}</p><div class="rewards"><span class="pill big"><i>${Art.icons.munt}</i><b>+${coins}</b></span><span class="pill big"><i>${Art.icons.prijzen}</i><b>${Math.max(best, score)}</b></span></div>
+        <div class="row center"><button class="btn primary" id="gagain">Nog een keer</button><a class="btn" href="#/games">Andere spellen</a></div></div></div>`);
+      $('#gagain', stage).onclick = () => this.route();
     };
     const stop = g.start(stage, { p, group: p.group, end });
     this.cleanup = () => { if (typeof stop === 'function') stop(); };
   },
 
-  /* ---------- Winkel ---------- */
-  vShop(m, tab = 'avatar') {
-    const p = Store.profile, cat = SHOP[tab];
-    const items = tab === 'avatar' ? FREE_AVATARS.map(a => [a, 0]).concat(cat.items) : tab === 'theme' ? [['zon', 0, '☀️ Zonnig']].concat(cat.items) : cat.items;
-    m.innerHTML = `
-      <div class="subject-head" style="--c:#00b894"><a href="#/home" class="back">⬅</a><span class="s-ic">🛍️</span><div><h1>Winkel</h1><p>Je hebt <b>🪙 ${p.coins}</b> munten. Verdien meer door te oefenen en te spelen!</p></div></div>
-      <div class="shop-preview card">${avatarHTML(p, 'xl')}${p.equip.pet ? `<span class="pet">${p.equip.pet}</span>` : ''}<div><b>${esc(p.name)}</b><br><small>Zo zie jij eruit!</small></div></div>
-      <div class="tabs">${Object.entries(SHOP).map(([k, c]) => `<a href="#/shop/${k}" class="${k === tab ? 'on' : ''}">${c.name}</a>`).join('')}</div>
-      <div class="shop-grid">${items.map(([id, price, label]) => {
-        const owned = price === 0 || p.owned.includes(id), on = p.equip[tab] === id || (tab === 'theme' && (p.equip.theme || 'zon') === id);
-        return `<button class="shop-item ${on ? 'on' : ''} ${owned ? 'owned' : ''}" data-id="${id}" data-price="${price}">
-          <span class="si-ic ${tab === 'theme' ? 'theme-swatch theme-' + id : ''}">${tab === 'theme' ? (label || '☀️').split(' ')[0] : id}</span>
-          <small>${label ? label.split(' ').slice(1).join(' ') : ''}</small>
-          <span class="si-price">${on ? '✔ Aan' : owned ? 'Gebruik' : `🪙 ${price}`}</span></button>`; }).join('')}</div>`;
+  /* ---------- Mijn figuur / winkel ---------- */
+  vShop(m, tab = 'basis') {
+    if (tab !== 'basis' && !SHOP[tab]) tab = 'basis';
+    const p = Store.profile, L = p.look;
+    const tabs = [['basis', 'Uiterlijk'], ...Object.entries(SHOP).map(([k, c]) => [k, c.name])];
+    let grid = '';
+    if (tab === 'basis') {
+      const sw = (key, list) => `<div class="swatches" data-k="${key}">${list.map(c => `<button class="sw ${L[key] === c ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="kleur"></button>`).join('')}</div>`;
+      grid = `<div class="panel basis"><label class="lbl">Huidskleur</label>${sw('skin', Art.SKIN)}
+        <label class="lbl">Haar</label><div class="chips" id="phair">${Art.HAIR.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${L.hair === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <label class="lbl">Haarkleur</label>${sw('hairColor', Art.HAIRC)}<label class="lbl">Shirtkleur</label>${sw('shirt', Art.SHIRT)}
+        <p class="muted">Uiterlijk aanpassen is gratis. Spullen koop je met munten in de andere tabbladen.</p></div>`;
+    } else {
+      grid = `<div class="shop-grid">${SHOP[tab].items.map(([id, price, label]) => {
+        const key = tab + ':' + id, owned = p.owned.includes(key), on = tab === 'pet' ? p.equip.pet === id : L[tab] === id;
+        const prev = tab === 'pet' ? `<span class="pet-prev">${id}</span>` : Art.kid({ ...L, [tab]: id }, 84);
+        return `<button class="shop-item ${on ? 'on' : ''} ${owned ? 'owned' : ''} ${!owned && p.coins < price ? 'poor' : ''}" data-id="${id}" data-price="${price}">
+          <span class="si-prev">${prev}</span><b>${label}</b>
+          <span class="si-price">${on ? 'Aan' : owned ? 'Gebruiken' : `<i>${Art.icons.munt}</i>${price}`}</span></button>`; }).join('')}</div>`;
+    }
+    m.innerHTML = `${head('Mijn figuur', `Je hebt ${p.coins} munten. Verdien meer door te oefenen en te spelen!`, Art.icons.figuur, '#a259ff')}
+      <div class="shop">
+        <div class="panel dressing"><div class="stage-podium" id="me">${Art.kid(L, 200)}${p.equip.pet ? `<span class="pet">${p.equip.pet}</span>` : ''}</div><b class="me-name">${esc(p.name)}</b></div>
+        <div class="shop-main"><div class="tabs">${tabs.map(([k, l]) => `<a href="#/shop/${k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</div>${grid}</div>
+      </div>`;
+    if (tab === 'basis') {
+      $$('.swatches', m).forEach(w => $$('.sw', w).forEach(b => b.onclick = () => { L[w.dataset.k] = b.dataset.v; Store.save(); Sound.click(); this.route(); }));
+      $$('#phair button', m).forEach(b => b.onclick = () => { L.hair = b.dataset.v; Store.save(); Sound.click(); this.route(); });
+      return;
+    }
     $$('.shop-item', m).forEach(b => b.onclick = async () => {
-      const id = b.dataset.id, price = +b.dataset.price, owned = price === 0 || p.owned.includes(id);
-      if (!owned) {
-        if (p.coins < price) { toast(`Je hebt nog ${price - p.coins} munten tekort. Oefen nog even! 💪`); Sound.bad(); return; }
-        if (!(await ask(`Wil je dit kopen voor <b>${price} 🪙</b>?`, 'Kopen!', 'Nee'))) return;
-        p.coins -= price; p.owned.push(id); Sound.coin(); toast('🛍️ Gekocht!');
+      const id = b.dataset.id, price = +b.dataset.price, key = tab + ':' + id;
+      if (!p.owned.includes(key)) {
+        if (p.coins < price) { toast(`Je hebt nog ${price - p.coins} munten tekort. Oefen nog even!`); Sound.bad(); return; }
+        if (!(await ask(`Wil je dit kopen voor <b>${price} munten</b>?`, 'Kopen!', 'Nee'))) return;
+        p.coins -= price; p.owned.push(key); Sound.coin(); confetti(1200); toast('Gekocht!');
       }
-      if (tab !== 'avatar' && tab !== 'theme' && p.equip[tab] === id) p.equip[tab] = null; else p.equip[tab] = id;
+      if (tab === 'pet') p.equip.pet = p.equip.pet === id ? null : id;
+      else L[tab] = L[tab] === id ? null : id;
       Store.save(); this.checkBadges(); this.route();
     });
   },
 
-  /* ---------- Badges ---------- */
+  /* ---------- Prijzen ---------- */
   vBadges(m) {
-    const p = Store.profile;
-    m.innerHTML = `<div class="subject-head" style="--c:#fdcb6e"><a href="#/home" class="back">⬅</a><span class="s-ic">🏅</span><div><h1>Badges</h1><p>${p.badges.length} van de ${BADGES.length} verdiend</p></div></div>
-      <div class="badge-grid">${BADGES.map(([id, ic, name, desc]) => `<div class="badge ${p.badges.includes(id) ? 'got' : ''}"><span>${ic}</span><b>${name}</b><small>${desc}</small></div>`).join('')}</div>`;
+    const p = Store.profile, cols = ['#ffd32a', '#7fdbff', '#ff9ccf', '#b8f28c'];
+    m.innerHTML = `${head('Prijzenkast', `${p.badges.length} van de ${BADGES.length} prijzen gewonnen`, Art.icons.prijzen, '#f0a92a')}
+      <div class="badge-grid">${BADGES.map(([id, ic, name, desc], i) => `<div class="badge ${p.badges.includes(id) ? 'got' : ''}">${Art.medal(p.badges.includes(id), ic, cols[i % 4])}<b>${name}</b><small>${desc}</small></div>`).join('')}</div>`;
   },
 
   /* ---------- Ouders ---------- */
   vParents(m) {
     if (SS.get('parentOk') !== '1') {
       const a = rnd(6, 9), b = rnd(6, 9), c = rnd(11, 29);
-      m.innerHTML = `<div class="card center pop-in narrow"><div class="mascot-big">👪</div><h2>Ouderportaal</h2><p>Alleen voor ouders/verzorgers. Los deze som op:</p>
-        <div class="big-eq">${a} × ${b} + ${c} = ?</div><form id="pf"><input class="field" id="pa" inputmode="numeric"><button class="btn primary">Open</button></form><p><a href="#/home">⬅ Terug</a></p></div>`;
+      m.innerHTML = `<div class="panel center pop-in narrow">${Art.owl('think', 100)}<h2>Ouderportaal</h2><p>Alleen voor ouders en verzorgers. Los deze som op:</p>
+        <div class="big-eq">${a} × ${b} + ${c} = ?</div><form id="pf" class="row center"><input class="field" id="pa" inputmode="numeric" style="max-width:160px" aria-label="Antwoord"><button class="btn primary">Open</button></form></div>`;
       $('#pf', m).onsubmit = e => { e.preventDefault(); if (+$('#pa', m).value === a * b + c) { SS.set('parentOk', '1'); this.route(); } else { $('#pa', m).classList.add('shake'); toast('Helaas, dat klopt niet.'); } };
       return;
     }
@@ -315,34 +342,32 @@ const App = {
     const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5).toISOString().slice(0, 10); return [d, p.days[d] || { q: 0, r: 0, t: 0 }]; });
     const maxQ = Math.max(10, ...days.map(([, d]) => d.q));
     const subj = SUBJECTS.map(s => { const ts = TOPICS.filter(t => t.s === s.id); const r = ts.reduce((a, t) => a + (p.stats[t.id]?.r || 0), 0), w = ts.reduce((a, t) => a + (p.stats[t.id]?.w || 0), 0); return { s, r, w, acc: r + w ? Math.round(r / (r + w) * 100) : null }; });
-    const topicRows = TOPICS.filter(t => p.stats[t.id]).map(t => { const st = p.stats[t.id]; return { t, st, acc: st.r + st.w ? Math.round(st.r / (st.r + st.w) * 100) : 0 }; }).sort((a, b) => a.acc - b.acc);
-    const weak = topicRows.filter(x => x.st.r + x.st.w >= 8 && x.acc < 65);
-    const mins = Math.round((p.totalTime || 0) / 60);
-    m.innerHTML = `
-      <div class="subject-head" style="--c:#636e72"><a href="#/home" class="back">⬅</a><span class="s-ic">👪</span><div><h1>Ouderportaal</h1><p>Voortgang van ${esc(p.name)} (groep ${p.group})</p></div></div>
+    const rows = TOPICS.filter(t => p.stats[t.id]).map(t => { const st = p.stats[t.id]; return { t, st, acc: st.r + st.w ? Math.round(st.r / (st.r + st.w) * 100) : 0 }; }).sort((a, b) => a.acc - b.acc);
+    const weak = rows.filter(x => x.st.r + x.st.w >= 8 && x.acc < 65);
+    m.innerHTML = `${head('Ouderportaal', `Voortgang van ${esc(p.name)}, groep ${p.group}`, Art.icons.ouders, '#607d8b')}
       <div class="kpi-row">
-        <div class="kpi card"><b>${totR + totW}</b><small>vragen gemaakt</small></div>
-        <div class="kpi card"><b>${acc}%</b><small>goed beantwoord</small></div>
-        <div class="kpi card"><b>${mins} min</b><small>totale oefentijd</small></div>
-        <div class="kpi card"><b>${p.streak.count}</b><small>dagen op rij</small></div>
+        <div class="kpi panel"><b>${totR + totW}</b><small>vragen gemaakt</small></div>
+        <div class="kpi panel"><b>${acc}%</b><small>goed beantwoord</small></div>
+        <div class="kpi panel"><b>${Math.round((p.totalTime || 0) / 60)} min</b><small>totale oefentijd</small></div>
+        <div class="kpi panel"><b>${p.streak.count}</b><small>dagen op rij</small></div>
       </div>
-      <div class="card"><h3>Activiteit afgelopen 14 dagen</h3>
+      <div class="panel"><h3>Activiteit afgelopen 14 dagen</h3>
         <div class="bars">${days.map(([d, x]) => `<div class="bar-col" title="${d}: ${x.q} vragen, ${x.r} goed"><div class="bar" style="height:${x.q / maxQ * 100}%"><div class="bar-r" style="height:${x.q ? x.r / x.q * 100 : 0}%"></div></div><small>${d.slice(8)}</small></div>`).join('')}</div>
         <p class="legend"><span class="lg-r"></span> goed <span class="lg-w"></span> fout</p></div>
-      <div class="card"><h3>Per vak</h3>${subj.map(x => `<div class="hbar"><span>${x.s.icon} ${x.s.name}</span><div class="track"><div style="width:${x.acc || 0}%;background:${x.s.color}"></div></div><b>${x.acc === null ? '–' : x.acc + '%'}</b><small>${x.r + x.w} vragen</small></div>`).join('')}</div>
-      ${weak.length ? `<div class="card warnbox"><h3>💡 Aandachtspunten</h3><p>Bij deze onderwerpen gaat het nog wat moeizaam. Extra oefenen helpt!</p><ul>${weak.map(x => `<li>${x.t.icon} <b>${x.t.name}</b> – ${x.acc}% goed (${x.st.r + x.st.w} vragen)</li>`).join('')}</ul></div>` : ''}
-      <div class="card"><h3>Alle onderwerpen</h3>${topicRows.length ? `<table class="tbl"><tr><th>Onderwerp</th><th>Vragen</th><th>Goed</th><th>Niveau</th><th>Sterren</th></tr>
-        ${topicRows.map(x => `<tr><td>${x.t.icon} ${x.t.name}</td><td>${x.st.r + x.st.w}</td><td>${x.acc}%</td><td>${p.levels[x.t.id] || 1}/3</td><td>${'★'.repeat(p.stars[x.t.id] || 0)}</td></tr>`).join('')}</table>` : '<p>Nog niets geoefend.</p>'}</div>
-      <div class="card"><h3>⚙️ Instellingen</h3>
-        <label class="lbl">Naam</label><input class="field" id="sname" value="${esc(p.name)}" maxlength="16">
-        <label class="lbl">Groep</label><div class="seg" id="sgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="${g === p.group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>
-        <div class="row"><button class="btn primary" id="ssave">Opslaan</button><button class="btn" id="sexport">⬇ Kopieer voortgang</button><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button></div>
-        <p class="muted">Alle gegevens worden alleen op dit apparaat bewaard (localStorage). Er wordt niets verstuurd.</p></div>`;
+      <div class="panel"><h3>Per vak</h3>${subj.map(x => `<div class="hbar"><span>${x.s.name}</span><div class="track"><div style="width:${x.acc || 0}%;background:${x.s.color}"></div></div><b>${x.acc === null ? '–' : x.acc + '%'}</b><small>${x.r + x.w} vragen</small></div>`).join('')}</div>
+      ${weak.length ? `<div class="panel warnbox"><h3>Aandachtspunten</h3><p>Bij deze onderwerpen gaat het nog wat moeizaam. Extra oefenen helpt.</p><ul>${weak.map(x => `<li><b>${x.t.name}</b>: ${x.acc}% goed (${x.st.r + x.st.w} vragen)</li>`).join('')}</ul></div>` : ''}
+      <div class="panel"><h3>Alle onderwerpen</h3>${rows.length ? `<div class="scroll"><table class="tbl"><tr><th>Onderwerp</th><th>Vragen</th><th>Goed</th><th>Niveau</th><th>Sterren</th></tr>
+        ${rows.map(x => `<tr><td>${x.t.name}</td><td>${x.st.r + x.st.w}</td><td>${x.acc}%</td><td>${p.levels[x.t.id] || 1}/3</td><td>${'★'.repeat(p.stars[x.t.id] || 0)}</td></tr>`).join('')}</table></div>` : '<p>Nog niets geoefend.</p>'}</div>
+      <div class="panel"><h3>Instellingen</h3>
+        <label class="lbl" for="sname">Naam</label><input class="field" id="sname" value="${esc(p.name)}" maxlength="16">
+        <label class="lbl">Groep</label><div class="chips" id="sgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === p.group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>
+        <div class="row"><button class="btn primary" id="ssave">Opslaan</button><button class="btn" id="sexport">Kopieer voortgang</button><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button><a class="btn" href="#/profiles">Andere speler</a></div>
+        <p class="muted">Alle gegevens blijven alleen op dit apparaat. Er wordt niets verstuurd.</p></div>`;
     let g = p.group;
     $$('#sgroup button', m).forEach(b => b.onclick = () => { g = +b.dataset.g; $$('#sgroup button', m).forEach(x => x.classList.toggle('on', x === b)); });
-    $('#ssave', m).onclick = () => { p.name = $('#sname', m).value.trim() || p.name; p.group = g; Store.save(); toast('Opgeslagen ✔'); this.route(); };
-    $('#sexport', m).onclick = async () => { const txt = JSON.stringify(p, null, 2); try { await navigator.clipboard.writeText(txt); toast('📋 Voortgang gekopieerd naar het klembord'); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `schooly-${p.name}.json`; a.click(); } };
-    $('#sreset', m).onclick = async () => { if (await ask('Weet je zeker dat je alle voortgang wilt wissen? Munten en spullen blijven bewaard.')) { Object.assign(p, { stars: {}, levels: {}, stats: {}, mistakes: [], days: {}, xp: 0, badges: [], streak: { last: null, count: 0 }, gameBest: {}, gamesPlayed: {}, totalTime: 0 }); Store.save(); this.route(); } };
-    $('#sdel', m).onclick = async () => { if (await ask(`Profiel van ${p.name} definitief verwijderen?`)) { Store.data.profiles = Store.data.profiles.filter(x => x.id !== p.id); Store.data.current = null; Store.save(); this.go('#/profiles'); } };
+    $('#ssave', m).onclick = () => { p.name = $('#sname', m).value.trim() || p.name; p.group = g; Store.save(); toast('Opgeslagen'); this.route(); };
+    $('#sexport', m).onclick = async () => { const txt = JSON.stringify(p, null, 2); try { await navigator.clipboard.writeText(txt); toast('Voortgang gekopieerd naar het klembord'); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `schooly-${p.name}.json`; a.click(); } };
+    $('#sreset', m).onclick = async () => { if (await ask('Alle voortgang wissen? Munten en spullen blijven bewaard.', 'Wissen', 'Annuleren')) { Object.assign(p, { stars: {}, levels: {}, stats: {}, mistakes: [], days: {}, xp: 0, badges: [], streak: { last: null, count: 0 }, gameBest: {}, gamesPlayed: {}, totalTime: 0 }); Store.save(); this.route(); } };
+    $('#sdel', m).onclick = async () => { if (await ask(`Profiel van ${esc(p.name)} definitief verwijderen?`, 'Verwijderen', 'Annuleren')) { Store.data.profiles = Store.data.profiles.filter(x => x.id !== p.id); Store.data.current = null; Store.save(); this.go('#/profiles'); } };
   }
 };
