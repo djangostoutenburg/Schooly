@@ -4,8 +4,10 @@
   "description": "Oefenen en spelend leren voor groep 3 t/m 8",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#ffeaa7",
-  "theme_color": "#6c5ce7",
+  "orientation": "any",
+  "scope": "./",
+  "background_color": "#6c4ef2",
+  "theme_color": "#6c4ef2",
   "lang": "nl",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

@@ -12,6 +12,7 @@ Geen installatie of build nodig:
 - **Eigen figuur:** kies huidskleur, haar en shirt; koop met munten petjes, kronen, brillen, capes en huisdieren.
 - **Olli de uil** helpt, juicht bij goede antwoorden en troost bij fouten.
 - **Levelpad per eiland** met sterren per onderwerp, **gekleurde A/B/C/D-knoppen**, voortgangsbolletjes en een **schatkist** met munten aan het eind.
+- **Echt app-gevoel:** opstartscherm, schuivende schermovergangen (vooruit/terug/omhoog), vaste tabbalk met meebewegend bolletje en rode meldingsstipjes, vegen vanaf de linkerrand = terug, vragen als bottom sheet, trillen bij tikken (telefoon), installeerbaar op het beginscherm.
 - Alle plaatjes zijn eigen SVG-tekeningen (`js/art.js`), lettertype Fredoka.
 
 ## Wat zit erin?

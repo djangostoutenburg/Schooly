@@ -49,6 +49,12 @@ const Sound = {
   lose() { [400, 330, 260].forEach((f, i) => this.tone(f, .3, 'triangle', .12, i * .15)); }
 };
 
+/* Trillen bij tikken (op telefoons die het ondersteunen) */
+const Haptic = { go(pat) { try { if (Store.data?.settings?.haptic !== false && navigator.vibrate) navigator.vibrate(pat); } catch (e) { } } };
+[['good', 18], ['bad', [40, 50, 40]], ['click', 8], ['coin', 12], ['pop', 10], ['win', [20, 60, 20, 60, 80]], ['lose', [60, 40, 60]]].forEach(([k, pat]) => {
+  const f = Sound[k]; Sound[k] = function () { Haptic.go(pat); return f.apply(this, arguments); };
+});
+
 /* ---------- Voorlezen (Web Speech API) ---------- */
 const Speech = {
   ok: 'speechSynthesis' in window,
@@ -182,9 +188,12 @@ function toRoman(n) {
 /* In-page bevestigingsvenster (vervangt confirm(), werkt ook in ingesloten frames) */
 function ask(msg, yes = 'Ja', no = 'Nee') {
   return new Promise(res => {
-    const d = h(`<div class="dialog-bg"><div class="panel dialog pop-in"><div class="mascot-big">${Art.owl("think", 90)}</div><p>${msg}</p><div class="row center"><button class="btn" data-r="0">${no}</button><button class="btn primary" data-r="1">${yes}</button></div></div></div>`);
+    Haptic.go(10);
+    const d = h(`<div class="dialog-bg"><div class="panel dialog sheet"><div class="mascot-big">${Art.owl("think", 90)}</div><p>${msg}</p><div class="row center"><button class="btn" data-r="0">${no}</button><button class="btn primary" data-r="1">${yes}</button></div></div></div>`);
     document.body.appendChild(d);
-    d.querySelectorAll('button').forEach(b => b.onclick = () => { d.parentNode.removeChild(d); res(b.dataset.r === '1'); });
+    const close = r => { d.classList.add('out'); setTimeout(() => d.parentNode && d.parentNode.removeChild(d), 220); res(r); };
+    d.querySelectorAll('button').forEach(b => b.onclick = () => close(b.dataset.r === '1'));
+    d.addEventListener('click', e => { if (e.target === d) close(false); });
   });
 }
 const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return SS['_' + k] || null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { SS['_' + k] = v; } } };

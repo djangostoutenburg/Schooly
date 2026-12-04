@@ -44,11 +44,56 @@ const App = {
     Store.save();
     addEventListener('hashchange', () => this.route());
     document.addEventListener('pointerdown', () => Sound.init(), { once: true });
+    document.addEventListener('click', e => { if (e.target.closest('.bottomnav a, .band-head .back, .tabs a')) Sound.click(); });
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.installEvt = e; if (document.body.dataset.view === 'home') this.route(); });
+    addEventListener('scroll', () => { const w = $('#hudwrap'); if (w) w.classList.toggle('scrolled', scrollY > 8); }, { passive: true });
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.body.classList.add('standalone');
+    this.swipeBack();
     this.route();
+    this.splash();
     try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
   },
   go(h) { location.hash = h; },
   scene(key) { if (this.sceneKey !== key) { this.sceneKey = key; $('#scene').innerHTML = Art.scene(key); } },
+  /* Opstartscherm */
+  splash() {
+    const sp = $('#splash'); if (!sp) return;
+    $('.sp-owl', sp).innerHTML = Art.owl('happy', 150);
+    sp.classList.add('go');
+    setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.parentNode && sp.parentNode.removeChild(sp), 600); }, 1300);
+  },
+  /* Vanaf de linkerrand vegen = terug (zoals in een app) */
+  swipeBack() {
+    let sx = null, sy = 0, dx = 0, back = null;
+    const main = () => $('#main');
+    addEventListener('touchstart', e => {
+      const t = e.touches[0]; back = $('.band-head .back');
+      if (t.clientX < 30 && back && e.touches.length === 1) { sx = t.clientX; sy = t.clientY; dx = 0; } else sx = null;
+    }, { passive: true });
+    addEventListener('touchmove', e => {
+      if (sx === null) return; const t = e.touches[0]; dx = t.clientX - sx;
+      if (Math.abs(t.clientY - sy) > Math.abs(dx) && dx < 20) { sx = null; main().style.transform = ''; return; }
+      if (dx > 0) { main().style.transition = 'none'; main().style.transform = `translateX(${dx * .85}px)`; main().style.opacity = 1 - dx / 700; }
+    }, { passive: true });
+    addEventListener('touchend', () => {
+      if (sx === null) return; sx = null; const m = main();
+      m.style.transition = 'transform .2s, opacity .2s';
+      if (dx > 90 && back) { m.style.transform = 'translateX(100%)'; m.style.opacity = 0; Sound.click(); setTimeout(() => { m.style.transition = 'none'; m.style.transform = ''; m.style.opacity = ''; this.go(back.getAttribute('href')); }, 160); }
+      else { m.style.transform = ''; m.style.opacity = ''; }
+    });
+  },
+  /* Richting van de schermovergang */
+  direction(view) {
+    const depth = { profiles: 0, home: 1, games: 1, shop: 1, badges: 1, parents: 1, subject: 2, play: 3, daily: 3, review: 3, game: 3 };
+    const tabs = ['home', 'games', 'shop', 'badges', 'parents'];
+    const prev = this.prevView; if (!prev) return 'fade';
+    const d0 = depth[prev] ?? 1, d1 = depth[view] ?? 1;
+    if (prev === view) return 'fade';
+    if (d0 === 1 && d1 === 1) return tabs.indexOf(view) > tabs.indexOf(prev) ? 'fwd' : 'back';
+    if (d1 > d0) return d1 === 3 ? 'up' : 'fwd';
+    if (d1 < d0) return d0 === 3 ? 'down' : 'back';
+    return 'fade';
+  },
   route() {
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
     const p = Store.profile, [view, a, b] = (location.hash.slice(2) || 'home').split('/');
@@ -56,12 +101,46 @@ const App = {
     if (p) this.touchStreak();
     const focus = ['play', 'daily', 'review', 'game'].includes(view);
     const fn = { profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, badges: this.vBadges, parents: this.vParents }[view] || this.vHome;
-    document.body.dataset.view = view;
-    $('#app').innerHTML = (p && view !== 'profiles' ? this.hud(p) : '') + '<main id="main" class="container"></main>' + (p && view !== 'profiles' && !focus ? this.nav(view) : '');
-    if (p && view !== 'profiles') this.bindHud();
-    this.scene(view === 'subject' ? a : view === 'play' && TOPIC[a] ? TOPIC[a].s : view === 'games' || view === 'game' ? 'spellen' : view === 'parents' ? 'ouders' : 'kaart');
-    scrollTo(0, 0);
-    fn.call(this, $('#main'), a, b);
+    const dir = this.direction(view);
+    this.prevView = view;
+    const render = () => {
+      document.body.dataset.view = view;
+      const showHud = p && view !== 'profiles', showNav = showHud && !focus;
+      $('#hudwrap').innerHTML = showHud ? this.hud(p) : '';
+      if (showHud) this.bindHud();
+      if (showNav) this.setNav(view); else $('#navwrap').innerHTML = '';
+      const sk = view === 'subject' ? a : view === 'play' && TOPIC[a] ? TOPIC[a].s : view === 'games' || view === 'game' ? 'spellen' : view === 'parents' ? 'ouders' : 'kaart';
+      this.scene(sk);
+      const tc = $('meta[name=theme-color]'); if (tc && Art.SCENES[sk]) tc.content = Art.SCENES[sk][0];
+      const m = $('#main'); m.innerHTML = ''; m.style.transform = ''; m.style.opacity = '';
+      scrollTo(0, 0);
+      fn.call(this, m, a, b);
+    };
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (this.started && !calm && document.startViewTransition) {
+      document.documentElement.dataset.dir = dir;
+      try { document.startViewTransition(render); } catch (e) { render(); }
+    } else {
+      render();
+      if (this.started && !calm) { const m = $('#main'); m.classList.remove('enter-fwd', 'enter-back', 'enter-up', 'enter-down', 'enter-fade'); void m.offsetWidth; m.classList.add('enter-' + dir); }
+    }
+    this.started = true;
+  },
+  setNav(view) {
+    const items = [['home', 'Kaart', 'kaart', '#/home'], ['games', 'Spellen', 'spellen', '#/games'], ['shop', 'Mijn figuur', 'figuur', '#/shop'], ['badges', 'Prijzen', 'prijzen', '#/badges'], ['parents', 'Ouders', 'ouders', '#/parents']];
+    const act = view === 'subject' ? 'home' : view, i = items.findIndex(x => x[0] === act), p = Store.profile;
+    const cheap = Math.min(...Object.entries(SHOP).flatMap(([k, c]) => c.items.filter(([id]) => !p.owned.includes(k + ':' + id)).map(x => x[1])));
+    if (act === 'badges') p.badgesSeen = p.badges.length;
+    if (act === 'shop') p.shopSeen = p.coins;
+    const dots = { home: p.daily !== today(), shop: p.coins >= cheap && p.coins > (p.shopSeen || 0), badges: p.badges.length > (p.badgesSeen || 0) };
+    let nav = $('#navwrap .bottomnav');
+    if (!nav) {
+      $('#navwrap').innerHTML = `<nav class="bottomnav" aria-label="Menu"><span class="nav-ind"></span>${items.map(([v, l, ic, h]) => `<a href="${h}" data-v="${v}"><i>${Art.icons[ic]}<b class="dot"></b></i><span>${l}</span></a>`).join('')}</nav>`;
+      nav = $('#navwrap .bottomnav');
+    }
+    nav.style.setProperty('--i', Math.max(0, i));
+    nav.classList.toggle('noind', i < 0);
+    $$('a', nav).forEach(x => { const on = x.dataset.v === act; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); x.classList.toggle('has-dot', !!dots[x.dataset.v] && !on); });
   },
 
   /* ---------- HUD & navigatie ---------- */
@@ -186,6 +265,7 @@ const App = {
             <span class="q-txt"><b>${dailyDone ? 'Dagopdracht klaar!' : 'Dagopdracht'}</b><small>${dailyDone ? 'Morgen wacht er een nieuwe.' : '8 vragen · +30 munten · +50 XP'}</small></span>
             ${dailyDone ? '' : '<span class="go">Start</span>'}</button>
           <div class="goal-card"><div class="goal-top"><b>Dagdoel</b><span>${Math.min(d.q, goal)}/${goal} vragen</span></div><div class="goalbar"><span style="width:${Math.min(100, d.q / goal * 100)}%"></span></div></div>
+          ${this.installEvt ? `<button class="quest small install" id="inst"><span class="q-ic">${Art.icons.cadeau}</span><span class="q-txt"><b>Zet Schooly op je beginscherm</b><small>Dan open je het als echte app</small></span></button>` : ''}
           <a class="quest small" href="#/review"><span class="q-ic">${Art.icons.ster}</span><span class="q-txt"><b>Fouten oefenen</b><small>${p.mistakes.length ? p.mistakes.length + ' vragen om nog eens te proberen' : 'Nog geen fouten. Knap!'}</small></span></a>
         </aside>
         <section class="map-wrap">${Art.map(stars, p.look)}</section>
@@ -193,6 +273,7 @@ const App = {
       <div class="island-btns">${SUBJECTS.map(s => `<a href="#/subject/${s.id}" class="isl-btn" style="--c:${s.color}"><i>${Art.icons[s.id]}</i><b>${s.name}</b><small>★ ${stars[s.id][0]}/${stars[s.id][1]}</small></a>`).join('')}
         <a href="#/games" class="isl-btn" style="--c:#e84393"><i>${Art.icons.spellen}</i><b>Spellen</b><small>${GAMES.length} spellen</small></a></div>`;
     if (!dailyDone) $('#daily', m).onclick = () => this.go('#/daily');
+    const inst = $('#inst', m); if (inst) inst.onclick = async () => { const e = this.installEvt; this.installEvt = null; e.prompt(); try { await e.userChoice; } catch (x) { } this.route(); };
     $$('.isl', m).forEach(g => { g.onclick = () => { Sound.click(); this.go(g.dataset.go); }; g.onkeydown = e => { if (e.key === 'Enter') this.go(g.dataset.go); }; });
   },
 
