@@ -1,0 +1,11 @@
+js/vendor/mespeak.js bevat meSpeak 2.0.2 (npm-pakket "mespeak").
+
+meSpeak (c) 2011-2013 Norbert Landsteiner - https://www.masswerk.at/mespeak/
+Gebaseerd op eSpeak (c) Jonathan Duddington - http://espeak.sourceforge.net/
+Npm-pakket onderhouden door Mikola Lysenko - https://github.com/mikolalysenko/mespeak
+
+Licentie: GNU General Public License (GPL), versie 3 of later.
+Volledige tekst: https://www.gnu.org/licenses/gpl-3.0.html
+
+Let op: de GPL geldt voor dit onderdeel. Wie Schooly (met dit bestand) verspreidt,
+moet de broncode beschikbaar maken onder dezelfde licentie.

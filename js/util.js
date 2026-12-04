@@ -77,31 +77,47 @@ const Speech = {
       .replace(/(\d)\s*[−-]\s*(?=\d|\?)/g, '$1 min ').replace(/(\d)\s*\+\s*(?=\d|\?)/g, '$1 plus ')
       .replace(/\s=\s*\?/g, ' is hoeveel?').replace(/\s=\s/g, ' is ').replace(/€\s?/g, 'euro ').replace(/\s+/g, ' ').replace(/([?!.])\s*\./g, '$1').trim();
   },
+  /* Welke stem? 'auto' = stem van het apparaat, en als die niet werkt de ingebouwde Schooly-stem */
+  get mode() { return Store.data?.settings?.voice || 'auto'; },
+  useBuiltin() {
+    const m = this.mode;
+    if (m === 'builtin' || !this.ok) return true;
+    if (m === 'device') return false;
+    return !!Store.data?.settings?.deviceVoiceFailed || (this.voices.length === 0 && performance.now() > 2500);
+  },
+  on(x, btn) { document.body.classList.toggle('talking', x); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); if (x && btn) btn.classList.add('talking-btn'); },
   /* Belangrijk: speak() moet DIRECT in de tik gebeuren (iPhone/iPad en Chrome blokkeren het anders) */
   speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false) {
-    if (!this.ok) { if (!quiet) toast('Voorlezen werkt helaas niet in deze browser.'); return false; }
     const t = this.clean(text); if (!t) return false;
+    this.load();
+    if (this.useBuiltin()) { if (quiet && !BuiltinVoice.ready) return false; BuiltinVoice.speak(t, lang, rate, btn, quiet); return true; }
     const ss = speechSynthesis;
     try { if (ss.speaking || ss.pending) ss.cancel(); if (ss.paused) ss.resume(); } catch (e) { }
-    this.load();
+    BuiltinVoice.stop();
     const u = new SpeechSynthesisUtterance(t);
     u.lang = lang; u.rate = rate; u.pitch = 1.1; u.volume = 1;
     const v = this.pick(lang); if (v) u.voice = v;
-    const on = x => { document.body.classList.toggle('talking', x); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); if (x && btn) btn.classList.add('talking-btn'); };
-    let started = false;
-    u.onstart = () => { started = true; on(true); };
-    u.onend = () => on(false);
-    u.onerror = e => { on(false); if (!quiet && e && !['interrupted', 'canceled'].includes(e.error)) this.fail(e.error); };
+    let started = false, done = false;
+    /* lukt de stem van het apparaat niet? dan meteen de ingebouwde stem, en voortaan die */
+    const fallback = why => {
+      if (done || started) return; done = true;
+      try { ss.cancel(); } catch (e) { }
+      if (this.mode === 'auto') { Store.data.settings.deviceVoiceFailed = true; Store.save(); }
+      if (!quiet) BuiltinVoice.speak(t, lang, rate, btn, false);
+    };
+    u.onstart = () => { started = true; this.on(true, btn); };
+    u.onend = () => this.on(false);
+    u.onerror = e => { this.on(false); if (e && ['interrupted', 'canceled'].includes(e.error)) return; if (this.mode === 'device') { if (!quiet) this.fail(e && e.error); } else fallback(e && e.error); };
     this.cur = u; /* bewaren, anders ruimt Chrome hem soms op voordat hij klaar is */
-    try { ss.speak(u); } catch (e) { if (!quiet) this.fail('exception'); return false; }
+    try { ss.speak(u); } catch (e) { fallback('exception'); return true; }
     /* Chrome-bug: lange teksten stoppen na ~15 s; af en toe 'resume' houdt hem wakker */
     clearInterval(this.keep); this.keep = setInterval(() => { try { if (!ss.speaking) clearInterval(this.keep); else if (!/iPhone|iPad|Mac/.test(navigator.userAgent)) { ss.pause(); ss.resume(); } } catch (e) { } }, 10000);
-    clearTimeout(this.chk); this.chk = setTimeout(() => { if (!started && !quiet && this.cur === u) { try { if (!ss.speaking) this.fail('nostart'); } catch (e) { } } }, 3000);
+    clearTimeout(this.chk); this.chk = setTimeout(() => { if (!started && this.cur === u) { if (this.mode === 'device') { if (!quiet) this.fail('nostart'); } else fallback('nostart'); } }, 1500);
     return true;
   },
   fail(why) {
     if (why === 'not-allowed') { toast('Tik nog een keer op de luidspreker om voor te lezen.'); return; }
-    toast(this.voices.length ? 'Ik hoor geen stem. Staat het geluid van je apparaat aan? Op iPhone/iPad: zet ook de stille modus uit.' : 'Er is geen voorleesstem gevonden op dit apparaat. Controleer of het geluid aan staat.', 5000);
+    toast('De stem van dit apparaat werkt niet. Kies bij Ouders de Schooly-stem.', 5000);
   },
   /* Eerste tik: stem en geluid 'ontgrendelen' (nodig op iPhone/iPad) */
   unlock() {
@@ -110,7 +126,7 @@ const Speech = {
     try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { }
   },
   get busy() { return document.body.classList.contains('talking'); },
-  stop() { try { if (this.ok) speechSynthesis.cancel(); } catch (e) { } document.body.classList.remove('talking'); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); }
+  stop() { try { if (this.ok) speechSynthesis.cancel(); } catch (e) { } BuiltinVoice.stop(); this.on(false); }
 };
 if (Speech.ok) { Speech.load(); try { speechSynthesis.addEventListener('voiceschanged', () => Speech.load()); } catch (e) { } }
 
@@ -126,12 +142,66 @@ const AudioFix = {
     for (let i = 0; i < n; i++) { const env = Math.min(1, i / 400, (n - i) / 400); b.setInt16(44 + i * 2, freq ? Math.sin(2 * Math.PI * freq * i / rate) * vol * env * 32767 : 0, true); }
     return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
   },
+  el: null,
+  player() { if (!this.el) { this.el = new Audio(); this.el.setAttribute('playsinline', ''); this.el.preload = 'auto'; } return this.el; },
   unlock() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
     if (this.done) return; this.done = true;
-    try { const a = new Audio(this.wav(0, .2)); a.setAttribute('playsinline', ''); a.volume = 0.01; const pr = a.play(); if (pr && pr.catch) pr.catch(() => { this.done = false; }); } catch (e) { this.done = false; }
+    /* hetzelfde audio-element wordt later gebruikt voor de ingebouwde stem: eenmaal 'ontgrendeld' mag het altijd spelen */
+    try { const a = this.player(); a.src = this.wav(0, .2); a.volume = 0.01; const pr = a.play(); if (pr && pr.catch) pr.catch(() => { this.done = false; }); a.onended = () => { a.volume = 1; }; } catch (e) { this.done = false; }
   },
   beepFile() { try { const a = new Audio(this.wav(660, .5, .4)); a.setAttribute('playsinline', ''); return a.play(); } catch (e) { return Promise.reject(e); } }
+};
+
+/* Ingebouwde Schooly-stem (eSpeak, js/vendor/mespeak.js). Wordt pas geladen als hij nodig is.
+   Werkt zonder internet en zonder stem van het apparaat; speelt af via een gewoon audio-element. */
+const BuiltinVoice = {
+  state: 'none', gen: 0, waiters: [],
+  get ready() { return this.state === 'ready'; },
+  load() {
+    if (this.state === 'ready') return Promise.resolve();
+    return new Promise((res, rej) => {
+      this.waiters.push([res, rej]);
+      if (this.state === 'loading') return;
+      this.state = 'loading';
+      const sc = document.createElement('script'); sc.src = 'js/vendor/mespeak.js'; sc.async = true;
+      const done = ok => { this.state = ok ? 'ready' : 'error'; this.waiters.splice(0).forEach(([r, j]) => ok ? r() : j(new Error('laden mislukt'))); if (!ok) this.state = 'none'; };
+      sc.onload = () => done(!!window.meSpeak); sc.onerror = () => done(false);
+      document.head.appendChild(sc);
+    });
+  },
+  chunks(t) {
+    const out = []; let cur = '';
+    t.split(/(?<=[.!?])\s+/).forEach(sn => { if ((cur + ' ' + sn).length > 220 && cur) { out.push(cur); cur = sn; } else cur = cur ? cur + ' ' + sn : sn; });
+    if (cur) out.push(cur); return out;
+  },
+  wav(text, lang, rate) {
+    const en = /^en/i.test(lang);
+    const arr = window.meSpeak.speak(text, { rawdata: 'array', voice: en ? 'en/en' : 'nl', speed: Math.round(150 * rate / .9), pitch: 58, amplitude: 120, wordgap: 1 });
+    return arr ? URL.createObjectURL(new Blob([new Uint8Array(arr)], { type: 'audio/wav' })) : null;
+  },
+  speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false) {
+    const g = ++this.gen, el = AudioFix.player();
+    try { el.pause(); } catch (e) { }
+    Speech.on(true, btn); /* meteen laten zien dat er iets gebeurt */
+    if (!this.ready && !quiet) toast('De Schooly-stem wordt geladen…', 1800);
+    this.load().then(() => {
+      if (g !== this.gen) return;
+      const parts = this.chunks(text); let i = 0, next = null;
+      const make = k => k < parts.length ? this.wav(parts[k], lang, rate) : null;
+      const play = url => {
+        if (g !== this.gen) return;
+        if (!url) { Speech.on(false); return; }
+        el.onended = () => { URL.revokeObjectURL(url); i++; play(next); };
+        el.onerror = () => { Speech.on(false); };
+        el.src = url; el.volume = 1;
+        const pr = el.play(); if (pr && pr.catch) pr.catch(() => { Speech.on(false); if (!quiet) toast('Tik nog een keer op de luidspreker om voor te lezen.'); });
+        setTimeout(() => { if (g === this.gen) next = make(i + 1); }, 30); /* volgende zin alvast maken */
+      };
+      play(make(0));
+    }).catch(() => { if (g === this.gen) { Speech.on(false); if (!quiet) toast('De Schooly-stem kon niet geladen worden.'); } });
+  },
+  stop() { this.gen++; if (AudioFix.el) { try { AudioFix.el.pause(); } catch (e) { } } }
 };
 
 /* Moment van de dag (voor Olli de uil) */

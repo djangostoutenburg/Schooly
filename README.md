@@ -30,7 +30,7 @@ Geen installatie of build nodig:
 
 **Motivatie & beloning:** munten, XP en levels, 1–3 sterren per onderwerp, 19 badges, dagstreak 🔥, dagdoel, dagopdracht met bonus, 'Mijn figuur' met hoedjes, brillen, shirts en huisdieren, 50/50-joker.
 
-**Slim leren:** adaptief niveau (3 goed op rij = moeilijker, 2 fout = makkelijker), uitleg bij fouten, "Fouten oefenen" herhaalt gemiste vragen, voorleesknop 🔊: de luidspreker bovenin en bij elke vraag leest de vraag en de antwoorden voor met een Nederlandse stem.
+**Slim leren:** adaptief niveau (3 goed op rij = moeilijker, 2 fout = makkelijker), uitleg bij fouten, "Fouten oefenen" herhaalt gemiste vragen, voorleesknop 🔊: de luidspreker bovenin en bij elke vraag leest de vraag en de antwoorden voor met een Nederlandse stem. Heeft het apparaat geen (werkende) voorleesstem, dan schakelt Schooly automatisch over op de ingebouwde Schooly-stem (eSpeak), die altijd en offline werkt. Keuze in het ouderportaal, met een geluidstest.
 
 **Ouderportaal** (beveiligd met een pincode, standaard 0000, te wijzigen in de instellingen): activiteit per dag, score per vak en onderwerp, automatische aandachtspunten, groep/naam aanpassen, export van voortgang. Meerdere kinderprofielen per apparaat.
 
@@ -47,6 +47,10 @@ js/topics.js        vakken + vraaggeneratoren per onderwerp (groep & niveau)
 js/quiz.js          oefen-engine (adaptief, feedback, beloningen)
 js/games.js         de 10 leerspellen
 js/app.js           schermen, winkel, badges, ouderportaal
+js/vendor/mespeak.js  ingebouwde voorleesstem (meSpeak/eSpeak, GPL – zie js/vendor/MESPEAK-LICENTIE.txt), alleen geladen als nodig
 sw.js, manifest.json  offline & installeerbaar (PWA)
 ```
 Nieuw onderwerp toevoegen? Voeg een object toe aan `TOPICS` in `js/topics.js` met een `gen(groep, niveau)`-functie.
+
+## Licentie van onderdelen
+De ingebouwde voorleesstem (`js/vendor/mespeak.js`) is meSpeak/eSpeak en valt onder de GNU GPL. Wie Schooly met dit bestand verspreidt, moet de broncode beschikbaar maken onder dezelfde licentie. Zie `js/vendor/MESPEAK-LICENTIE.txt`.
