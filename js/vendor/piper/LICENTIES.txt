@@ -8,4 +8,5 @@ Onderdelen in js/vendor/piper/ (de natuurlijke voorleesstem van Schooly):
   https://github.com/espeak-ng/espeak-ng
 - Stemmodel nl_NL-pim-medium (Piper, rhasspy/piper-voices) - dataset-licentie CC0
   https://huggingface.co/rhasspy/piper-voices
-  Opgesplitst in stem.onnx.part* zodat de bestanden klein genoeg zijn; de app plakt ze weer aan elkaar.
+  Opgesplitst in delen en verpakt als WebAssembly-datamodules (stem0.wasm, stem1.wasm, ...; phonemize-data.wasm
+  bevat piper_phonemize.data) zodat ze geserveerd kunnen worden; de app pakt ze uit en plakt ze aan elkaar.

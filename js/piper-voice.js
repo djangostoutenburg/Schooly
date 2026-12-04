@@ -22,6 +22,12 @@ const PiperVoice = {
     const out = new Uint8Array(got); let o = 0; parts.forEach(p => { out.set(p, o); o += p.length; }); return out;
   },
 
+  /* delen zijn verpakt als WebAssembly-datamodule (zie LICENTIES.txt): uitpakken naar gewone bytes */
+  async unwrap(bytes, len) {
+    const { instance } = await WebAssembly.instantiate(bytes);
+    return new Uint8Array(instance.exports.m.buffer, 0, len).slice();
+  },
+
   load(onProgress) {
     if (this.ready) return Promise.resolve();
     const p = new Promise((res, rej) => this.waiters.push([res, rej]));
@@ -34,9 +40,9 @@ const PiperVoice = {
       const total = cfg.size + 4.2e6 + 15e6 + 0.7e6; let done = 0;
       const tick = n => { done += n; this.progress = Math.min(.99, done / total); if (this.onProgress) this.onProgress(this.progress); };
       await Promise.all([this.script(this.base + 'ort.wasm.min.js'), this.script(this.base + 'piper_phonemize.js')]);
-      const [phWasm, phData] = await Promise.all([this.buf(this.base + 'piper_phonemize.wasm', 0, tick), this.buf(this.base + 'piper_phonemize.data', 0, tick)]);
-      this.phWasm = phWasm; this.phData = phData;
-      const parts = await Promise.all(Array.from({ length: cfg.parts }, (_, i) => this.buf(this.base + 'stem.onnx.part' + i, 0, tick)));
+      const [phWasm, phData] = await Promise.all([this.buf(this.base + 'piper_phonemize.wasm', 0, tick), this.buf(this.base + 'phonemize-data.wasm', 0, tick)]);
+      this.phWasm = phWasm; this.phData = await this.unwrap(phData, cfg.dataSize);
+      const parts = await Promise.all(Array.from({ length: cfg.parts }, (_, i) => this.buf(this.base + 'stem' + i + '.wasm', 0, tick).then(b => this.unwrap(b, cfg.partSizes[i]))));
       const model = new Uint8Array(cfg.size); let o = 0; parts.forEach(x => { model.set(x, o); o += x.length; });
       const ort = window.ort;
       ort.env.wasm.wasmPaths = new URL(this.base, location.href).href;
