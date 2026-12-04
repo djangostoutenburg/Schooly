@@ -10,7 +10,7 @@ Geen installatie of build nodig:
 ## Hoe het eruitziet
 - **Eilandenkaart:** elk vak is een eiland op een getekende wereldkaart; een bootje met je eigen figuur vaart erheen.
 - **Eigen figuur:** kies huidskleur, haar en shirt; koop met munten petjes, kronen, brillen, capes en huisdieren.
-- **Olli de uil** helpt, juicht bij goede antwoorden en troost bij fouten.
+- **Olli de uil** vertelt welk moment van de dag het is (ochtend/middag/avond/nacht, met de tijd in woorden), helpt, juicht bij goede antwoorden en troost bij fouten.
 - **Levelpad per eiland** met sterren per onderwerp, **gekleurde A/B/C/D-knoppen**, voortgangsbolletjes en een **schatkist** met munten aan het eind.
 - **Echt app-gevoel:** opstartscherm, schuivende schermovergangen (vooruit/terug/omhoog), vaste tabbalk met meebewegend bolletje en rode meldingsstipjes, vegen vanaf de linkerrand = terug, vragen als bottom sheet, trillen bij tikken (telefoon), installeerbaar op het beginscherm.
 - Alle plaatjes zijn eigen SVG-tekeningen (`js/art.js`), lettertype Fredoka.
@@ -30,9 +30,9 @@ Geen installatie of build nodig:
 
 **Motivatie & beloning:** munten, XP en levels, 1–3 sterren per onderwerp, 19 badges, dagstreak 🔥, dagdoel, dagopdracht met bonus, 'Mijn figuur' met hoedjes, brillen, shirts en huisdieren, 50/50-joker.
 
-**Slim leren:** adaptief niveau (3 goed op rij = moeilijker, 2 fout = makkelijker), uitleg bij fouten, "Fouten oefenen" herhaalt gemiste vragen, voorleesknop 🔊.
+**Slim leren:** adaptief niveau (3 goed op rij = moeilijker, 2 fout = makkelijker), uitleg bij fouten, "Fouten oefenen" herhaalt gemiste vragen, voorleesknop 🔊: de luidspreker bovenin en bij elke vraag leest de vraag en de antwoorden voor met een Nederlandse stem.
 
-**Ouderportaal** (beveiligd met een rekensom): activiteit per dag, score per vak en onderwerp, automatische aandachtspunten, groep/naam aanpassen, export van voortgang. Meerdere kinderprofielen per apparaat.
+**Ouderportaal** (beveiligd met een pincode, standaard 0000, te wijzigen in de instellingen): activiteit per dag, score per vak en onderwerp, automatische aandachtspunten, groep/naam aanpassen, export van voortgang. Meerdere kinderprofielen per apparaat.
 
 Privacy: alle gegevens blijven lokaal op het apparaat (localStorage); er wordt niets verstuurd.
 

@@ -31,13 +31,24 @@ class Quiz {
     document.addEventListener('keydown', this.keyHandler);
     this.next();
   }
-  destroy() { document.removeEventListener('keydown', this.keyHandler); if (Speech.ok) try { speechSynthesis.cancel(); } catch (e) { } }
+  destroy() { document.removeEventListener('keydown', this.keyHandler); Speech.stop(); if (App.say) App.say = null; }
   makeQ() {
     if (this.o.questions) return this.o.questions[this.i];
     let q;
     for (let t = 0; t < 15; t++) { q = this.o.gen(this.i, this.lvl); if (!this.seen.has(q.q + (q.visual || ''))) break; }
     this.seen.add(q.q + (q.visual || ''));
     return q;
+  }
+  /* Lees de vraag (en de antwoorden) voor */
+  readQ(btn) {
+    const q = this.q; if (!q) return;
+    if (Speech.busy) { Speech.stop(); return; }
+    /* luister- en dicteevragen: alleen het woord/de zin; anders de vraag plus de antwoorden */
+    if (q.speak && (q.autoSpeak || (q.speakAfter && this.answered))) return Speech.speak(q.speak, q.lang || 'nl-NL', (q.lang || '').startsWith('en') ? .85 : .9, btn);
+    const vis = $('.qvisual .reading', this.el), opts = $$('.opt .ot', this.el).map(o => Speech.clean(o.innerHTML));
+    let t = (vis ? ($$('h4, p', vis).map(x => x.textContent).join('. ') || vis.textContent) + '. ' : '') + q.q;
+    if (opts.length && !this.answered) t += '. Is het: ' + opts.map((o, k) => 'ABCD'[k] + ', ' + o).join('. ') + '?';
+    Speech.speak(t, 'nl-NL', .9, btn);
   }
   dots() {
     return `<ol class="qdots">${Array.from({ length: this.count }, (_, k) => `<li class="${this.marks[k] === true ? 'ok' : this.marks[k] === false ? 'nok' : k === this.i ? 'cur' : ''}">${this.marks[k] === true ? Art.icons.ster : ''}</li>`).join('')}</ol>`;
@@ -56,7 +67,7 @@ class Quiz {
         <div class="q-stage">
           <div class="q-owl" id="qowl">${Art.owl('think', 110)}</div>
           <div class="board pop-in" id="board">
-            <div class="qtext">${q.q}${q.speak ? `<button class="speak" id="qspeak" aria-label="Voorlezen">${Art.icons.speaker}</button>` : ''}</div>
+            <div class="qtext">${q.q}<button class="speak" id="qspeak" aria-label="Voorlezen">${Art.icons.speaker}</button></div>
             ${q.visual ? `<div class="qvisual">${q.visual}</div>` : ''}
             <div class="answers" id="answers"></div>
           </div>
@@ -64,7 +75,8 @@ class Quiz {
         <div class="feedback" id="fb"></div>
       </div>`;
     $('#qx', this.el).onclick = async () => { if (this.i === 0 || await ask('Wil je stoppen? Je voortgang van deze ronde gaat verloren.', 'Stoppen', 'Doorgaan')) { this.destroy(); this.o.onQuit(); } };
-    if (q.speak) $('#qspeak', this.el).onclick = () => Speech.speak(q.speak, q.lang || 'nl-NL');
+    $('#qspeak', this.el).onclick = e => this.readQ(e.currentTarget);
+    App.say = btn => this.readQ(btn || $('#qspeak', this.el));
     if (q.autoSpeak && q.speak) setTimeout(() => Speech.speak(q.speak, q.lang || 'nl-NL'), 350);
     const A = $('#answers', this.el);
     if (q.type === 'mc') {

@@ -57,19 +57,51 @@ const Haptic = { go(pat) { try { if (Store.data?.settings?.haptic !== false && n
 
 /* ---------- Voorlezen (Web Speech API) ---------- */
 const Speech = {
-  ok: 'speechSynthesis' in window,
-  speak(text, lang = 'nl-NL', rate = .85) {
-    if (!this.ok) return false;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang; u.rate = rate;
-    const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
-    if (v) u.voice = v;
-    speechSynthesis.speak(u);
+  ok: 'speechSynthesis' in window, voices: [],
+  load() { try { this.voices = speechSynthesis.getVoices() || []; } catch (e) { this.voices = []; } },
+  pick(lang) {
+    const L = lang.toLowerCase(), two = L.slice(0, 2), norm = v => v.lang.replace('_', '-').toLowerCase();
+    const vs = this.voices.filter(v => norm(v).startsWith(two));
+    return vs.find(v => norm(v) === L && /google|natural|online|siri|premium|enhanced|neural/i.test(v.name)) || vs.find(v => norm(v) === L) || vs[0];
+  },
+  /* maak tekst geschikt om voor te lezen: geen HTML, geen emoji, rekentekens als woorden */
+  clean(t) {
+    return String(t).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, 'en')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
+      .replace(/_{2,}/g, ' puntje puntje ').replace(/…|\.{3}/g, '.')
+      .replace(/(\d)\s*[×x]\s*(?=\d|\?)/g, '$1 keer ').replace(/(\d)\s*[:÷]\s*(?=\d|\?)/g, '$1 gedeeld door ')
+      .replace(/(\d)\s*[−-]\s*(?=\d|\?)/g, '$1 min ').replace(/(\d)\s*\+\s*(?=\d|\?)/g, '$1 plus ')
+      .replace(/\s=\s*\?/g, ' is hoeveel?').replace(/\s=\s/g, ' is ').replace(/€\s?/g, 'euro ').replace(/\s+/g, ' ').replace(/([?!.])\s*\./g, '$1').trim();
+  },
+  speak(text, lang = 'nl-NL', rate = .9, btn = null) {
+    if (!this.ok) { toast('Voorlezen werkt helaas niet in deze browser.'); return false; }
+    const t = this.clean(text); if (!t) return false;
+    try { speechSynthesis.cancel(); } catch (e) { }
+    this.load();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = lang; u.rate = rate; u.pitch = 1.1;
+    const v = this.pick(lang); if (v) u.voice = v;
+    const on = x => { document.body.classList.toggle('talking', x); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); if (x && btn) btn.classList.add('talking-btn'); };
+    u.onstart = () => on(true); u.onend = u.onerror = () => on(false);
+    setTimeout(() => { try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) { } }, 60);
     return true;
-  }
+  },
+  get busy() { try { return this.ok && (speechSynthesis.speaking || speechSynthesis.pending); } catch (e) { return false; } },
+  stop() { try { if (this.ok) speechSynthesis.cancel(); } catch (e) { } document.body.classList.remove('talking'); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); }
 };
-if (Speech.ok) speechSynthesis.getVoices();
+if (Speech.ok) { Speech.load(); try { speechSynthesis.addEventListener('voiceschanged', () => Speech.load()); } catch (e) { } }
+
+/* Moment van de dag (voor Olli de uil) */
+function dayPart(d = new Date()) {
+  const hr = d.getHours(), mn = d.getMinutes();
+  let r5 = Math.round(mn / 5) * 5, h = hr; if (r5 === 60) { r5 = 0; h++; }
+  const words = timeWords(h % 24, r5);
+  const parts = hr >= 6 && hr < 12 ? ['ochtend', 'Goedemorgen', '☀️', 'Het is ochtend', 'Een frisse start van de dag. Lekker leren met een wakker hoofd!']
+    : hr >= 12 && hr < 18 ? ['middag', 'Goedemiddag', '🌤️', 'Het is middag', 'Fijn dat je er bent deze middag. Zin in een uitdaging?']
+    : hr >= 18 && hr < 23 ? ['avond', 'Goedenavond', '🌙', 'Het is avond', 'Nog even oefenen voor het slapengaan? Niet te lang hoor!']
+    : ['nacht', 'Hallo nachtuil', '🌜', 'Het is nacht', 'Oehoe! Eigenlijk is het nu tijd om te slapen. Zzz...'];
+  return { key: parts[0], greet: parts[1], icon: parts[2], label: parts[3], line: parts[4], clock: pad2(hr) + ':' + pad2(mn), words: (r5 === mn % 60 && (h % 24) === hr ? 'precies ' : 'ongeveer ') + words };
+}
 
 /* ---------- Opslag ---------- */
 const Store = {

@@ -103,6 +103,9 @@ const App = {
     const fn = { profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, badges: this.vBadges, parents: this.vParents }[view] || this.vHome;
     const dir = this.direction(view);
     this.prevView = view;
+    if (view !== 'parents') this.parentOk = false;
+    this.say = null; Speech.stop();
+    document.body.dataset.tod = dayPart().key;
     const render = () => {
       document.body.dataset.view = view;
       const showHud = p && view !== 'profiles', showNav = showHud && !focus;
@@ -154,7 +157,7 @@ const App = {
         <span class="pill" title="Munten"><i>${Art.icons.munt}</i><b id="tcoins">${p.coins}</b></span>
         <span class="pill" title="Sterren"><i>${Art.icons.ster}</i><b>${totalStars(p)}</b></span>
         <span class="pill hide-s" title="Dagen op rij"><i>${Art.icons.vuur}</i><b>${p.streak.count}</b></span>
-        <button class="round-btn" id="snd" aria-label="Geluid aan of uit">${Store.data.settings.sound ? Art.icons.geluid : Art.icons.stil}</button>
+        <button class="round-btn" id="snd" aria-label="Voorlezen" title="Voorlezen">${Art.icons.geluid}</button>
       </div></header>`;
   },
   nav(view) {
@@ -162,7 +165,17 @@ const App = {
     const act = view === 'subject' ? 'home' : view;
     return `<nav class="bottomnav">${items.map(([v, l, ic, h]) => `<a href="${h}" class="${act === v ? 'on' : ''}"><i>${Art.icons[ic]}</i><span>${l}</span></a>`).join('')}</nav>`;
   },
-  bindHud() { $('#snd').onclick = () => { Store.data.settings.sound = !Store.data.settings.sound; Store.save(); $('#snd').innerHTML = Store.data.settings.sound ? Art.icons.geluid : Art.icons.stil; }; },
+  bindHud() { $('#snd').onclick = e => this.readAloud(e.currentTarget); },
+  /* Luidspreker bovenin: lees voor wat er op het scherm staat */
+  readAloud(btn) {
+    if (Speech.busy) { Speech.stop(); return; }
+    if (typeof this.say === 'function') return this.say(btn);
+    if (typeof this.say === 'string') return Speech.speak(this.say, 'nl-NL', .9, btn);
+    const m = $('#main'), el = $('.dialog', document) || $('.overlay .panel', m) || $('.qtext', m) || $('.game-intro', m) || $('.band-head .bh-txt', m) || m;
+    let t = el.innerText || el.textContent || '';
+    const bq = $('.bq', m); if (bq && !$('.overlay', m)) t = bq.innerText;
+    Speech.speak(t.replace(/\n+/g, '. '), 'nl-NL', .9, btn);
+  },
   updateTop() {
     const p = Store.profile; if (!p || !$('.hud-top')) return;
     const L = levelInfo(p.xp), c = $('#tcoins');
@@ -252,14 +265,16 @@ const App = {
 
   /* ---------- Kaart (home) ---------- */
   vHome(m) {
-    const p = Store.profile, d = p.days[today()] || { q: 0, r: 0 }, goal = 30, hr = new Date().getHours();
-    const greet = hr < 12 ? 'Goedemorgen' : hr < 18 ? 'Hoi' : 'Goedenavond';
+    const p = Store.profile, d = p.days[today()] || { q: 0, r: 0 }, goal = 30, dp = dayPart(), tip = pick(TIPS);
+    const greet = dp.greet;
     const dailyDone = p.daily === today();
     const stars = Object.fromEntries(SUBJECTS.map(s => { const ts = topicsFor(s.id, p.group); return [s.id, [ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0), ts.length * 3]]; }));
     m.innerHTML = `
       <div class="home">
         <aside class="home-side">
-          <div class="owl-talk">${Art.owl('happy', 96)}<div class="speech"><b>${greet} ${esc(p.name)}!</b><br>${pick(TIPS)}</div></div>
+          <button class="owl-talk" id="owl" aria-label="Laat Olli praten">${Art.owl(dp.key === 'nacht' ? 'think' : 'happy', 96)}<div class="speech"><b>${greet} ${esc(p.name)}!</b>
+            <span class="tod tod-${dp.key}"><em>${dp.icon}</em> ${dp.label} · <span id="clock">${dp.clock}</span></span>
+            <span class="say">${dp.line}</span><span class="tip">${tip}</span><i class="say-ic">${Art.icons.speaker}</i></div></button>
           <button class="quest ${dailyDone ? 'done' : ''}" id="daily" ${dailyDone ? 'disabled' : ''}>
             <span class="q-ic">${dailyDone ? Art.icons.ster : Art.icons.cadeau}</span>
             <span class="q-txt"><b>${dailyDone ? 'Dagopdracht klaar!' : 'Dagopdracht'}</b><small>${dailyDone ? 'Morgen wacht er een nieuwe.' : '8 vragen · +30 munten · +50 XP'}</small></span>
@@ -273,6 +288,12 @@ const App = {
       <div class="island-btns">${SUBJECTS.map(s => `<a href="#/subject/${s.id}" class="isl-btn" style="--c:${s.color}"><i>${Art.icons[s.id]}</i><b>${s.name}</b><small>★ ${stars[s.id][0]}/${stars[s.id][1]}</small></a>`).join('')}
         <a href="#/games" class="isl-btn" style="--c:#e84393"><i>${Art.icons.spellen}</i><b>Spellen</b><small>${GAMES.length} spellen</small></a></div>`;
     if (!dailyDone) $('#daily', m).onclick = () => this.go('#/daily');
+    const sayOwl = btn => { const n = dayPart(); Speech.speak(`${n.greet} ${p.name}! ${n.label}. Het is nu ${n.words}. ${n.line} ${tip}`, 'nl-NL', .9, btn); };
+    this.say = sayOwl;
+    $('#owl', m).onclick = () => { if (Speech.busy) Speech.stop(); else sayOwl($('#owl', m)); };
+    if (SS.get('greeted') !== today()) { SS.set('greeted', today()); setTimeout(() => { if (document.body.dataset.view === 'home' && !Speech.busy) sayOwl(); }, 1600); }
+    const iv = setInterval(() => { const c = $('#clock', m); if (c) c.textContent = dayPart().clock; }, 15000);
+    this.cleanup = () => clearInterval(iv);
     const inst = $('#inst', m); if (inst) inst.onclick = async () => { const e = this.installEvt; this.installEvt = null; e.prompt(); try { await e.userChoice; } catch (x) { } this.route(); };
     $$('.isl', m).forEach(g => { g.onclick = () => { Sound.click(); this.go(g.dataset.go); }; g.onkeydown = e => { if (e.key === 'Enter') this.go(g.dataset.go); }; });
   },
@@ -412,11 +433,31 @@ const App = {
 
   /* ---------- Ouders ---------- */
   vParents(m) {
-    if (SS.get('parentOk') !== '1') {
-      const a = rnd(6, 9), b = rnd(6, 9), c = rnd(11, 29);
-      m.innerHTML = `<div class="panel center pop-in narrow">${Art.owl('think', 100)}<h2>Ouderportaal</h2><p>Alleen voor ouders en verzorgers. Los deze som op:</p>
-        <div class="big-eq">${a} × ${b} + ${c} = ?</div><form id="pf" class="row center"><input class="field" id="pa" inputmode="numeric" style="max-width:160px" aria-label="Antwoord"><button class="btn primary">Open</button></form></div>`;
-      $('#pf', m).onsubmit = e => { e.preventDefault(); if (+$('#pa', m).value === a * b + c) { SS.set('parentOk', '1'); this.route(); } else { $('#pa', m).classList.add('shake'); toast('Helaas, dat klopt niet.'); } };
+    if (!this.parentOk) {
+      const pin = String(Store.data.settings.pin || '0000');
+      let cur = '', busy = false;
+      m.innerHTML = `<div class="panel center pop-in narrow pin-box">
+        <div class="pin-lock">${Art.icons.slot}</div><h2>Ouderportaal</h2><p class="muted">Alleen voor ouders en verzorgers.<br>Voer de pincode in.</p>
+        <div class="pin-dots" id="pd" aria-live="polite">${'<i></i>'.repeat(4)}</div>
+        <div class="pin-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="x" class="pk-x" aria-label="Terug">${Art.icons.terug}</button><button data-k="0">0</button><button data-k="del" class="pk-del" aria-label="Wissen">⌫</button></div></div>`;
+      const dots = () => $$('#pd i', m).forEach((d, k) => d.classList.toggle('on', k < cur.length));
+      const press = k => {
+        if (busy) return;
+        if (k === 'x') return this.go('#/home');
+        if (k === 'del') { cur = cur.slice(0, -1); dots(); return; }
+        if (cur.length >= 4) return;
+        cur += k; Sound.click(); dots();
+        if (cur.length === 4) {
+          busy = true; const pd = $('#pd', m);
+          if (cur === pin) { pd.classList.add('ok'); Sound.good(); setTimeout(() => { this.parentOk = true; this.route(); }, 350); }
+          else { pd.classList.add('bad'); Sound.bad(); setTimeout(() => { cur = ''; busy = false; pd.classList.remove('bad'); dots(); }, 650); }
+        }
+      };
+      $$('.pin-pad button', m).forEach(b => b.onclick = () => press(b.dataset.k));
+      const kh = e => { if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); else if (e.key === 'Escape') press('x'); };
+      document.addEventListener('keydown', kh);
+      this.cleanup = () => document.removeEventListener('keydown', kh);
+      this.say = 'Dit is het ouderportaal. Vraag je papa, mama of verzorger om de pincode in te voeren.';
       return;
     }
     const p = Store.profile, totR = sumStat(p, 'r'), totW = sumStat(p, 'w'), acc = totR + totW ? Math.round(totR / (totR + totW) * 100) : 0;
@@ -442,9 +483,17 @@ const App = {
       <div class="panel"><h3>Instellingen</h3>
         <label class="lbl" for="sname">Naam</label><input class="field" id="sname" value="${esc(p.name)}" maxlength="16">
         <label class="lbl">Groep</label><div class="chips" id="sgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === p.group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>
-        <div class="row"><button class="btn primary" id="ssave">Opslaan</button><button class="btn" id="sexport">Kopieer voortgang</button><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button><a class="btn" href="#/profiles">Andere speler</a></div>
+        <label class="lbl">Geluid en voorlezen</label>
+        <div class="row" style="margin-top:0"><label class="toggle"><input type="checkbox" id="ssound" ${Store.data.settings.sound !== false ? 'checked' : ''}> Geluidjes en trillen aan</label><button class="btn" id="svoice">${Art.icons.speaker.replaceAll('#fff', '#6c4ef2')} Test de voorleesstem</button></div>
+        <label class="lbl" for="spin">Pincode ouderportaal (4 cijfers)</label>
+        <div class="row" style="margin-top:0"><input class="field" id="spin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Nieuwe pincode" style="max-width:220px"><button class="btn" id="spinsave">Pincode wijzigen</button></div>
+        <div class="row"><button class="btn primary" id="ssave">Opslaan</button><button class="btn" id="sexport">Kopieer voortgang</button><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button><a class="btn" href="#/profiles">Andere speler</a><button class="btn" id="slock">${Art.icons.slot} Vergrendelen</button></div>
         <p class="muted">Alle gegevens blijven alleen op dit apparaat. Er wordt niets verstuurd.</p></div>`;
     let g = p.group;
+    $('#ssound', m).onchange = e => { Store.data.settings.sound = e.target.checked; Store.data.settings.haptic = e.target.checked; Store.save(); if (e.target.checked) Sound.good(); };
+    $('#svoice', m).onclick = e => Speech.speak(`Hallo! Ik ben Olli de uil. Zo klinkt de voorleesstem van Schooly.`, 'nl-NL', .9, e.currentTarget);
+    $('#spinsave', m).onclick = () => { const v = $('#spin', m).value.trim(); if (!/^\d{4}$/.test(v)) { $('#spin', m).classList.add('shake'); toast('Kies een pincode van precies 4 cijfers.'); return; } Store.data.settings.pin = v; Store.save(); $('#spin', m).value = ''; toast('Nieuwe pincode opgeslagen'); };
+    $('#slock', m).onclick = () => { this.parentOk = false; this.go('#/home'); };
     $$('#sgroup button', m).forEach(b => b.onclick = () => { g = +b.dataset.g; $$('#sgroup button', m).forEach(x => x.classList.toggle('on', x === b)); });
     $('#ssave', m).onclick = () => { p.name = $('#sname', m).value.trim() || p.name; p.group = g; Store.save(); toast('Opgeslagen'); this.route(); };
     $('#sexport', m).onclick = async () => { const txt = JSON.stringify(p, null, 2); try { await navigator.clipboard.writeText(txt); toast('Voortgang gekopieerd naar het klembord'); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `schooly-${p.name}.json`; a.click(); } };
