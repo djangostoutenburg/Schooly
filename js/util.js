@@ -177,3 +177,14 @@ function toRoman(n) {
   const m = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
   let r = ''; for (const [v, s] of m) while (n >= v) { r += s; n -= v; } return r;
 }
+
+
+/* In-page bevestigingsvenster (vervangt confirm(), werkt ook in ingesloten frames) */
+function ask(msg, yes = 'Ja', no = 'Nee') {
+  return new Promise(res => {
+    const d = h(`<div class="dialog-bg"><div class="card dialog pop-in"><div class="mascot-big">🦉</div><p>${msg}</p><div class="row center"><button class="btn" data-r="0">${no}</button><button class="btn primary" data-r="1">${yes}</button></div></div></div>`);
+    document.body.appendChild(d);
+    d.querySelectorAll('button').forEach(b => b.onclick = () => { d.parentNode.removeChild(d); res(b.dataset.r === '1'); });
+  });
+}
+const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return SS['_' + k] || null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { SS['_' + k] = v; } } };

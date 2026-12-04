@@ -59,7 +59,7 @@ class Quiz {
         </div>
         <div class="feedback" id="fb"></div>
       </div>`;
-    $('#qx', this.el).onclick = () => { if (this.i === 0 || confirm('Wil je stoppen? Je voortgang van deze ronde gaat verloren.')) { this.destroy(); this.o.onQuit ? this.o.onQuit() : history.back(); } };
+    $('#qx', this.el).onclick = async () => { if (this.i === 0 || await ask('Wil je stoppen? Je voortgang van deze ronde gaat verloren.', 'Stoppen', 'Doorgaan')) { this.destroy(); this.o.onQuit ? this.o.onQuit() : history.back(); } };
     if (q.speak) $('#qspeak', this.el).onclick = () => Speech.speak(q.speak, q.lang || 'nl-NL');
     if (q.autoSpeak && q.speak) setTimeout(() => Speech.speak(q.speak, q.lang || 'nl-NL'), 350);
     const A = $('#answers', this.el);

@@ -40,7 +40,7 @@ const App = {
     addEventListener('hashchange', () => this.route());
     document.addEventListener('pointerdown', () => Sound.init(), { once: true });
     this.route();
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+    try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
   },
   go(h) { location.hash = h; },
   route(force) {
@@ -195,7 +195,7 @@ const App = {
   /* ---------- Vak ---------- */
   vSubject(m, sid) {
     const p = Store.profile, s = SUBJECTS.find(x => x.id === sid); if (!s) return this.go('#/home');
-    const showAll = sessionStorage.getItem('showAll') === '1';
+    const showAll = SS.get('showAll') === '1';
     const ts = topicsFor(sid, p.group, showAll);
     m.innerHTML = `
       <div class="subject-head" style="--c:${s.color}"><a href="#/home" class="back">⬅</a><span class="s-ic">${s.icon}</span><div><h1>${s.name}</h1><p>${s.desc}</p></div></div>
@@ -209,7 +209,7 @@ const App = {
             <span class="t-stars">${[1, 2, 3].map(i => `<i class="${i <= stars ? 'on' : ''}">★</i>`).join('')}</span></a>`; }).join('')}
       </div>
       <div class="card subject-games"><h3>🎮 Spellen bij ${s.name}</h3><div class="row">${GAMES.filter(gm => gm.subjects.includes(sid)).map(gm => `<a class="btn" href="#/game/${gm.id}">${gm.icon} ${gm.name}</a>`).join('')}</div></div>`;
-    $('#all', m).onchange = e => { sessionStorage.setItem('showAll', e.target.checked ? '1' : '0'); this.route(); };
+    $('#all', m).onchange = e => { SS.set('showAll', e.target.checked ? '1' : '0'); this.route(); };
   },
   vPlay(m, tid) {
     const t = TOPIC[tid], p = Store.profile; if (!t) return this.go('#/home');
@@ -283,11 +283,11 @@ const App = {
           <span class="si-ic ${tab === 'theme' ? 'theme-swatch theme-' + id : ''}">${tab === 'theme' ? (label || '☀️').split(' ')[0] : id}</span>
           <small>${label ? label.split(' ').slice(1).join(' ') : ''}</small>
           <span class="si-price">${on ? '✔ Aan' : owned ? 'Gebruik' : `🪙 ${price}`}</span></button>`; }).join('')}</div>`;
-    $$('.shop-item', m).forEach(b => b.onclick = () => {
+    $$('.shop-item', m).forEach(b => b.onclick = async () => {
       const id = b.dataset.id, price = +b.dataset.price, owned = price === 0 || p.owned.includes(id);
       if (!owned) {
         if (p.coins < price) { toast(`Je hebt nog ${price - p.coins} munten tekort. Oefen nog even! 💪`); Sound.bad(); return; }
-        if (!confirm(`Wil je dit kopen voor ${price} munten?`)) return;
+        if (!(await ask(`Wil je dit kopen voor <b>${price} 🪙</b>?`, 'Kopen!', 'Nee'))) return;
         p.coins -= price; p.owned.push(id); Sound.coin(); toast('🛍️ Gekocht!');
       }
       if (tab !== 'avatar' && tab !== 'theme' && p.equip[tab] === id) p.equip[tab] = null; else p.equip[tab] = id;
@@ -304,11 +304,11 @@ const App = {
 
   /* ---------- Ouders ---------- */
   vParents(m) {
-    if (sessionStorage.getItem('parentOk') !== '1') {
+    if (SS.get('parentOk') !== '1') {
       const a = rnd(6, 9), b = rnd(6, 9), c = rnd(11, 29);
       m.innerHTML = `<div class="card center pop-in narrow"><div class="mascot-big">👪</div><h2>Ouderportaal</h2><p>Alleen voor ouders/verzorgers. Los deze som op:</p>
         <div class="big-eq">${a} × ${b} + ${c} = ?</div><form id="pf"><input class="field" id="pa" inputmode="numeric"><button class="btn primary">Open</button></form><p><a href="#/home">⬅ Terug</a></p></div>`;
-      $('#pf', m).onsubmit = e => { e.preventDefault(); if (+$('#pa', m).value === a * b + c) { sessionStorage.setItem('parentOk', '1'); this.route(); } else { $('#pa', m).classList.add('shake'); toast('Helaas, dat klopt niet.'); } };
+      $('#pf', m).onsubmit = e => { e.preventDefault(); if (+$('#pa', m).value === a * b + c) { SS.set('parentOk', '1'); this.route(); } else { $('#pa', m).classList.add('shake'); toast('Helaas, dat klopt niet.'); } };
       return;
     }
     const p = Store.profile, totR = sumStat(p, 'r'), totW = sumStat(p, 'w'), acc = totR + totW ? Math.round(totR / (totR + totW) * 100) : 0;
@@ -336,13 +336,13 @@ const App = {
       <div class="card"><h3>⚙️ Instellingen</h3>
         <label class="lbl">Naam</label><input class="field" id="sname" value="${esc(p.name)}" maxlength="16">
         <label class="lbl">Groep</label><div class="seg" id="sgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="${g === p.group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>
-        <div class="row"><button class="btn primary" id="ssave">Opslaan</button><button class="btn" id="sexport">⬇ Exporteer voortgang</button><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button></div>
+        <div class="row"><button class="btn primary" id="ssave">Opslaan</button><button class="btn" id="sexport">⬇ Kopieer voortgang</button><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button></div>
         <p class="muted">Alle gegevens worden alleen op dit apparaat bewaard (localStorage). Er wordt niets verstuurd.</p></div>`;
     let g = p.group;
     $$('#sgroup button', m).forEach(b => b.onclick = () => { g = +b.dataset.g; $$('#sgroup button', m).forEach(x => x.classList.toggle('on', x === b)); });
     $('#ssave', m).onclick = () => { p.name = $('#sname', m).value.trim() || p.name; p.group = g; Store.save(); toast('Opgeslagen ✔'); this.route(); };
-    $('#sexport', m).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(p, null, 2)], { type: 'application/json' })); a.download = `schooly-${p.name}.json`; a.click(); };
-    $('#sreset', m).onclick = () => { if (confirm('Weet je zeker dat je alle voortgang wilt wissen? Munten en spullen blijven bewaard.')) { Object.assign(p, { stars: {}, levels: {}, stats: {}, mistakes: [], days: {}, xp: 0, badges: [], streak: { last: null, count: 0 }, gameBest: {}, gamesPlayed: {}, totalTime: 0 }); Store.save(); this.route(); } };
-    $('#sdel', m).onclick = () => { if (confirm(`Profiel van ${p.name} definitief verwijderen?`)) { Store.data.profiles = Store.data.profiles.filter(x => x.id !== p.id); Store.data.current = null; Store.save(); this.go('#/profiles'); } };
+    $('#sexport', m).onclick = async () => { const txt = JSON.stringify(p, null, 2); try { await navigator.clipboard.writeText(txt); toast('📋 Voortgang gekopieerd naar het klembord'); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `schooly-${p.name}.json`; a.click(); } };
+    $('#sreset', m).onclick = async () => { if (await ask('Weet je zeker dat je alle voortgang wilt wissen? Munten en spullen blijven bewaard.')) { Object.assign(p, { stars: {}, levels: {}, stats: {}, mistakes: [], days: {}, xp: 0, badges: [], streak: { last: null, count: 0 }, gameBest: {}, gamesPlayed: {}, totalTime: 0 }); Store.save(); this.route(); } };
+    $('#sdel', m).onclick = async () => { if (await ask(`Profiel van ${p.name} definitief verwijderen?`)) { Store.data.profiles = Store.data.profiles.filter(x => x.id !== p.id); Store.data.current = null; Store.save(); this.go('#/profiles'); } };
   }
 };
