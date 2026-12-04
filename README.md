@@ -47,7 +47,7 @@ js/topics.js        vakken + vraaggeneratoren per onderwerp (groep & niveau)
 js/quiz.js          oefen-engine (adaptief, feedback, beloningen)
 js/games.js         de 10 leerspellen
 js/app.js           schermen, winkel, badges, ouderportaal
-js/vendor/mespeak.js  ingebouwde voorleesstem (meSpeak/eSpeak, GPL – zie js/vendor/MESPEAK-LICENTIE.txt), alleen geladen als nodig
+js/vendor/mespeak.js  ingebouwde voorleesstem (meSpeak/eSpeak met 4 eigen stemmen: vrolijk, juf, meester, kind; GPL – zie js/vendor/MESPEAK-LICENTIE.txt), alleen geladen als nodig
 sw.js, manifest.json  offline & installeerbaar (PWA)
 ```
 Nieuw onderwerp toevoegen? Voeg een object toe aan `TOPICS` in `js/topics.js` met een `gen(groep, niveau)`-functie.

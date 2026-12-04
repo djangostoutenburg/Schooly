@@ -525,7 +525,11 @@ const App = {
         <ol class="sndtest" id="sndtest" hidden></ol>
         <label class="lbl">Voorleesstem</label>
         <div class="chips" id="svoicemode">${[['auto', 'Automatisch'], ['device', 'Stem van dit apparaat'], ['builtin', 'Schooly-stem (werkt altijd)']].map(([v, l]) => `<button data-v="${v}" class="chipbtn ${Speech.mode === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <p class="muted">De Schooly-stem zit in de app zelf en werkt ook zonder internet of als dit apparaat geen voorleesstem heeft. Hij klinkt wat robotachtig.</p>
+        <p class="muted">De Schooly-stem zit in de app zelf en werkt ook zonder internet of als dit apparaat geen voorleesstem heeft.</p>
+        <label class="lbl">Welke Schooly-stem? <small class="muted">(tik om te horen)</small></label>
+        <div class="chips" id="sbvoice">${BuiltinVoice.VOICES.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.builtinVoice ?? 'schooly-vrolijk') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <label class="lbl">Tempo</label>
+        <div class="chips" id="stempo">${BuiltinVoice.TEMPO.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.voiceTempo || 'normaal') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <label class="lbl" for="spin">Pincode ouderportaal (4 cijfers)</label>
         <div class="row" style="margin-top:0"><input class="field" id="spin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Nieuwe pincode" style="max-width:220px"><button class="btn" id="spinsave">Pincode wijzigen</button></div>
         <div class="row"><button class="btn primary" id="ssave">Opslaan</button><button class="btn" id="sexport">Kopieer voortgang</button><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button><a class="btn" href="#/profiles">Andere speler</a><button class="btn" id="slock">${Art.icons.slot} Vergrendelen</button></div>
@@ -533,6 +537,13 @@ const App = {
     let g = p.group;
     $('#ssound', m).onchange = e => { Store.data.settings.sound = e.target.checked; Store.data.settings.haptic = e.target.checked; Store.save(); if (e.target.checked) Sound.good(); };
     $('#svoice', m).onclick = e => this.soundTest(e.currentTarget, $('#sndtest', m));
+    const sample = ['Hoi! Ik ben Olli de uil. Zullen we samen gaan rekenen?', 'Goed zo! Dat is helemaal goed. Op naar de volgende!', 'Wat is zeven keer acht? Denk goed na!'];
+    const pickChip = (id, key) => $$(id + ' button', m).forEach(b => b.onclick = () => {
+      Store.data.settings[key] = b.dataset.v; if (key === 'builtinVoice') { Store.data.settings.voice = Store.data.settings.voice === 'device' ? 'builtin' : (Store.data.settings.voice || 'auto'); }
+      Store.save(); $$(id + ' button', m).forEach(x => x.classList.toggle('on', x === b));
+      BuiltinVoice.speak(Speech.clean(pick(sample)), 'nl-NL', .9, b);
+    });
+    pickChip('#sbvoice', 'builtinVoice'); pickChip('#stempo', 'voiceTempo');
     $$('#svoicemode button', m).forEach(b => b.onclick = () => {
       Store.data.settings.voice = b.dataset.v; Store.data.settings.deviceVoiceFailed = false; Store.save();
       $$('#svoicemode button', m).forEach(x => x.classList.toggle('on', x === b));

@@ -5,7 +5,8 @@
  * eSpeak (c) Jonathan Duddington. Npm-pakket "mespeak" door Mikola Lysenko.
  * Licentie: GNU General Public License (GPL). Zie js/vendor/MESPEAK-LICENTIE.txt
  * Overgenomen en verpakt zodat het zonder bundelaar werkt, met de Nederlandse
- * en Engelse stem erin. Enige wijziging: 'unload' vervangen door 'pagehide'.
+ * en Engelse stem erin. Wijzigingen: 'unload' vervangen door 'pagehide',
+ * en vier eigen stemvarianten (schooly-vrolijk, -juf, -meester, -kind) toegevoegd.
  */
 (function () {
 var __espeak = { exports: {} };
@@ -83418,6 +83419,10 @@ function recoverFromFSError(message) {
 // basic FS setup, for config data see setConfigData(), for voices see setVoiceData()
 function setUpVFS() {
 	var optionFiles = {
+		'schooly-vrolijk': 'language variant\nname schooly-vrolijk\ngender female\npitch 150 310\nflutter 6\nroughness 1\nformant 0 108 85 150\nformant 1 112 80 160\nformant 2 112 72 150\nformant 3 112 72 150\nformant 4 115 80 150\nformant 5 115 80 150\nformant 6 110 70 150\nformant 7 110 70 150\nformant 8 110 70 150\nstressAdd -10 -10 -20 -20 0 0 30 70\nstressAmp 18 16 20 20 20 20 22 22\nbreath 0 1 2 2 2 2 2 1\necho 100 8\nconsonants 115 115\n',
+		'schooly-juf': 'language variant\nname schooly-juf\ngender female\npitch 140 270\nroughness 2\nformant 0 105 80 150\nformant 1 110 80 160\nformant 2 110 70 150\nformant 3 110 70 150\nformant 4 115 80 150\nformant 5 115 80 150\nformant 6 110 70 150\nformant 7 110 70 150\nformant 8 110 70 150\nstressAdd 0 0 -10 -10 0 0 20 60\nbreath 0 2 3 3 3 3 3 2\necho 120 10\nconsonants 120 120\n',
+		'schooly-meester': 'language variant\nname schooly-meester\ngender male\npitch 78 160\nflutter 4\nformant 0 100 95 110\nformant 1 96 97 100\nformant 2 96 97 100\nformant 3 96 103 100\nformant 4 95 103 100\nformant 5 95 103 100\nformant 6 100 100 100\nformant 7 100 100 100\nformant 8 100 100 100\nstressAdd 10 10 0 0 0 0 20 40\n',
+		'schooly-kind': 'language variant\nname schooly-kind\ngender female\npitch 190 360\nflutter 8\nformant 0 118 85 150\nformant 1 122 80 160\nformant 2 125 72 150\nformant 3 125 72 150\nformant 4 125 80 150\nformant 5 125 80 150\nformant 6 115 70 150\nformant 7 115 70 150\nformant 8 115 70 150\nstressAdd -10 -10 -20 -20 0 0 40 90\nstressAmp 18 16 20 20 20 20 22 22\necho 80 6\nconsonants 120 120\n',
 		'croak': 'language variant\nname croak\ngender male 70\npitch 85 117\nflutter 20\nformant 0 100 80 110\n',
 		'f1': 'language variant\nname female1\ngender female 70\npitch 140 200\nflutter 8\nroughness 4\nformant 0 115 80 150\nformant 1 120 80 180\nformant 2 100 70 150 150\nformant 3 115 70 150\nformant 4 110 80 150\nformant 5 110 90 150\nformant 6 105 80 150\nformant 7 110 70 150\nformant 8 110 70 150\nstressAdd -10 -10 -20 -20 0 0 40 60\n',
 		'f2': 'language variant\nname female2\ngender female\npitch 142 220\nroughness 3\nformant 0 105 80 150\nformant 1 110 80 160\nformant 2 110 70 150\nformant 3 110 70 150\nformant 4 115 80 150\nformant 5 115 80 150\nformant 6 110 70 150\nformant 7 110 70 150\nformant 8 110 70 150\nstressAdd 0 0 -10 -10 0 0 10 40\nbreath 0 2 3 3 3 3 3 2\necho 140 10\nconsonants 125 125\n',

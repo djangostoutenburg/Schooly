@@ -175,9 +175,14 @@ const BuiltinVoice = {
     t.split(/(?<=[.!?])\s+/).forEach(sn => { if ((cur + ' ' + sn).length > 220 && cur) { out.push(cur); cur = sn; } else cur = cur ? cur + ' ' + sn : sn; });
     if (cur) out.push(cur); return out;
   },
+  VOICES: [['schooly-vrolijk', 'Vrolijk'], ['schooly-juf', 'Juf'], ['schooly-meester', 'Meester'], ['schooly-kind', 'Kind'], ['', 'Robot']],
+  TEMPO: [['rustig', 'Rustig', 140], ['normaal', 'Normaal', 160], ['vlot', 'Vlot', 180]],
   wav(text, lang, rate) {
-    const en = /^en/i.test(lang);
-    const arr = window.meSpeak.speak(text, { rawdata: 'array', voice: en ? 'en/en' : 'nl', speed: Math.round(150 * rate / .9), pitch: 58, amplitude: 120, wordgap: 1 });
+    const en = /^en/i.test(lang), st = Store.data?.settings || {};
+    const variant = st.builtinVoice ?? 'schooly-vrolijk', base = (this.TEMPO.find(x => x[0] === (st.voiceTempo || 'normaal')) || this.TEMPO[1])[2];
+    const opts = { rawdata: 'array', voice: en ? 'en/en' : 'nl', speed: Math.round(base * rate / .9), pitch: variant ? 50 : 58, amplitude: 120, wordgap: 0 };
+    if (variant) opts.variant = variant;
+    const arr = window.meSpeak.speak(text, opts);
     return arr ? URL.createObjectURL(new Blob([new Uint8Array(arr)], { type: 'audio/wav' })) : null;
   },
   speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false) {
