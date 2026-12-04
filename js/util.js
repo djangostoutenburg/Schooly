@@ -32,7 +32,10 @@ function numWrongs(ans, spread = 3, min = 0, count = 6, step = 1) {
 const Sound = {
   ctx: null,
   get on() { return Store.data?.settings?.sound !== false; },
-  init() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } },
+  init() {
+    if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } }
+    try { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); } catch (e) { }
+  },
   tone(freq, dur = .15, type = 'sine', vol = .12, delay = 0) {
     if (!this.on) return; this.init(); if (!this.ctx) return;
     const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();
@@ -73,20 +76,38 @@ const Speech = {
       .replace(/(\d)\s*[−-]\s*(?=\d|\?)/g, '$1 min ').replace(/(\d)\s*\+\s*(?=\d|\?)/g, '$1 plus ')
       .replace(/\s=\s*\?/g, ' is hoeveel?').replace(/\s=\s/g, ' is ').replace(/€\s?/g, 'euro ').replace(/\s+/g, ' ').replace(/([?!.])\s*\./g, '$1').trim();
   },
-  speak(text, lang = 'nl-NL', rate = .9, btn = null) {
-    if (!this.ok) { toast('Voorlezen werkt helaas niet in deze browser.'); return false; }
+  /* Belangrijk: speak() moet DIRECT in de tik gebeuren (iPhone/iPad en Chrome blokkeren het anders) */
+  speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false) {
+    if (!this.ok) { if (!quiet) toast('Voorlezen werkt helaas niet in deze browser.'); return false; }
     const t = this.clean(text); if (!t) return false;
-    try { speechSynthesis.cancel(); } catch (e) { }
+    const ss = speechSynthesis;
+    try { if (ss.speaking || ss.pending) ss.cancel(); if (ss.paused) ss.resume(); } catch (e) { }
     this.load();
     const u = new SpeechSynthesisUtterance(t);
-    u.lang = lang; u.rate = rate; u.pitch = 1.1;
+    u.lang = lang; u.rate = rate; u.pitch = 1.1; u.volume = 1;
     const v = this.pick(lang); if (v) u.voice = v;
     const on = x => { document.body.classList.toggle('talking', x); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); if (x && btn) btn.classList.add('talking-btn'); };
-    u.onstart = () => on(true); u.onend = u.onerror = () => on(false);
-    setTimeout(() => { try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) { } }, 60);
+    let started = false;
+    u.onstart = () => { started = true; on(true); };
+    u.onend = () => on(false);
+    u.onerror = e => { on(false); if (!quiet && e && !['interrupted', 'canceled'].includes(e.error)) this.fail(e.error); };
+    this.cur = u; /* bewaren, anders ruimt Chrome hem soms op voordat hij klaar is */
+    try { ss.speak(u); } catch (e) { if (!quiet) this.fail('exception'); return false; }
+    /* Chrome-bug: lange teksten stoppen na ~15 s; af en toe 'resume' houdt hem wakker */
+    clearInterval(this.keep); this.keep = setInterval(() => { try { if (!ss.speaking) clearInterval(this.keep); else if (!/iPhone|iPad|Mac/.test(navigator.userAgent)) { ss.pause(); ss.resume(); } } catch (e) { } }, 10000);
+    clearTimeout(this.chk); this.chk = setTimeout(() => { if (!started && !quiet && this.cur === u) { try { if (!ss.speaking) this.fail('nostart'); } catch (e) { } } }, 3000);
     return true;
   },
-  get busy() { try { return this.ok && (speechSynthesis.speaking || speechSynthesis.pending); } catch (e) { return false; } },
+  fail(why) {
+    if (why === 'not-allowed') { toast('Tik nog een keer op de luidspreker om voor te lezen.'); return; }
+    toast(this.voices.length ? 'Ik hoor geen stem. Staat het geluid van je apparaat aan? Op iPhone/iPad: zet ook de stille modus uit.' : 'Er is geen voorleesstem gevonden op dit apparaat. Controleer of het geluid aan staat.', 5000);
+  },
+  /* Eerste tik: stem en geluid 'ontgrendelen' (nodig op iPhone/iPad) */
+  unlock() {
+    if (this.unlocked || !this.ok) return; this.unlocked = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { }
+  },
+  get busy() { return document.body.classList.contains('talking'); },
   stop() { try { if (this.ok) speechSynthesis.cancel(); } catch (e) { } document.body.classList.remove('talking'); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); }
 };
 if (Speech.ok) { Speech.load(); try { speechSynthesis.addEventListener('voiceschanged', () => Speech.load()); } catch (e) { } }
@@ -110,6 +131,7 @@ const Store = {
     try { this.data = JSON.parse(localStorage.getItem(this.key)); } catch (e) { this.data = null; }
     if (!this.data) this.data = { profiles: [], current: null, settings: { sound: true } };
     if (!this.data.settings) this.data.settings = { sound: true };
+    if (!this.data.settings.v2) { this.data.settings.v2 = true; this.data.settings.sound = true; this.data.settings.haptic = true; }
   },
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { } },
   get profile() { return this.data.profiles.find(p => p.id === this.data.current) || null; },

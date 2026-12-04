@@ -77,7 +77,7 @@ class Quiz {
     $('#qx', this.el).onclick = async () => { if (this.i === 0 || await ask('Wil je stoppen? Je voortgang van deze ronde gaat verloren.', 'Stoppen', 'Doorgaan')) { this.destroy(); this.o.onQuit(); } };
     $('#qspeak', this.el).onclick = e => this.readQ(e.currentTarget);
     App.say = btn => this.readQ(btn || $('#qspeak', this.el));
-    if (q.autoSpeak && q.speak) setTimeout(() => Speech.speak(q.speak, q.lang || 'nl-NL'), 350);
+    if (q.autoSpeak && q.speak) setTimeout(() => Speech.speak(q.speak, q.lang || 'nl-NL', .9, null, true), 350);
     const A = $('#answers', this.el);
     if (q.type === 'mc') {
       A.className = 'answers mc' + (q.options.length === 2 ? ' two' : '') + (q.options.length === 3 ? ' three' : '') + (q.options.some(o => o.length > 22) ? ' long' : '');

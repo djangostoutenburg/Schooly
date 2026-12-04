@@ -43,7 +43,8 @@ const App = {
     Store.data.profiles.forEach(p => { if (!p.look) p.look = Art.defaultLook(); if (!p.equip) p.equip = {}; });
     Store.save();
     addEventListener('hashchange', () => this.route());
-    document.addEventListener('pointerdown', () => Sound.init(), { once: true });
+    const unlock = e => { Sound.init(); if (!(e.target.closest && e.target.closest('#snd, .speak, #owl, #svoice'))) Speech.unlock(); };
+    document.addEventListener('pointerdown', unlock, true); document.addEventListener('touchend', unlock, true);
     document.addEventListener('click', e => { if (e.target.closest('.bottomnav a, .band-head .back, .tabs a')) Sound.click(); });
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.installEvt = e; if (document.body.dataset.view === 'home') this.route(); });
     addEventListener('scroll', () => { const w = $('#hudwrap'); if (w) w.classList.toggle('scrolled', scrollY > 8); }, { passive: true });
@@ -288,10 +289,10 @@ const App = {
       <div class="island-btns">${SUBJECTS.map(s => `<a href="#/subject/${s.id}" class="isl-btn" style="--c:${s.color}"><i>${Art.icons[s.id]}</i><b>${s.name}</b><small>★ ${stars[s.id][0]}/${stars[s.id][1]}</small></a>`).join('')}
         <a href="#/games" class="isl-btn" style="--c:#e84393"><i>${Art.icons.spellen}</i><b>Spellen</b><small>${GAMES.length} spellen</small></a></div>`;
     if (!dailyDone) $('#daily', m).onclick = () => this.go('#/daily');
-    const sayOwl = btn => { const n = dayPart(); Speech.speak(`${n.greet} ${p.name}! ${n.label}. Het is nu ${n.words}. ${n.line} ${tip}`, 'nl-NL', .9, btn); };
+    const sayOwl = (btn, quiet) => { const n = dayPart(); Speech.speak(`${n.greet} ${p.name}! ${n.label}. Het is nu ${n.words}. ${n.line} ${tip}`, 'nl-NL', .9, btn, quiet); };
     this.say = sayOwl;
     $('#owl', m).onclick = () => { if (Speech.busy) Speech.stop(); else sayOwl($('#owl', m)); };
-    if (SS.get('greeted') !== today()) { SS.set('greeted', today()); setTimeout(() => { if (document.body.dataset.view === 'home' && !Speech.busy) sayOwl(); }, 1600); }
+    if (SS.get('greeted') !== today()) { SS.set('greeted', today()); setTimeout(() => { if (document.body.dataset.view === 'home' && !Speech.busy) sayOwl(null, true); }, 1600); }
     const iv = setInterval(() => { const c = $('#clock', m); if (c) c.textContent = dayPart().clock; }, 15000);
     this.cleanup = () => clearInterval(iv);
     const inst = $('#inst', m); if (inst) inst.onclick = async () => { const e = this.installEvt; this.installEvt = null; e.prompt(); try { await e.userChoice; } catch (x) { } this.route(); };
