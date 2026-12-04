@@ -245,7 +245,7 @@ const App = {
       const name = $('#pname', el).value.trim();
       if (!name) { const f = $('#pname', el); f.classList.add('shake'); f.focus(); setTimeout(() => f.classList.remove('shake'), 500); return; }
       const p = Store.newProfile(name, group, ''); p.look = { ...L }; p.owned = []; Store.save();
-      this.go('#/home'); toast('Welkom! Je krijgt 25 munten cadeau!');
+      this.go('#/home');
     };
     el.scrollIntoView({ behavior: 'smooth' });
   },
@@ -395,7 +395,7 @@ const App = {
       if (!p.owned.includes(key)) {
         if (p.coins < price) { toast(`Je hebt nog ${price - p.coins} munten tekort. Oefen nog even!`); Sound.bad(); return; }
         if (!(await ask(`Wil je dit kopen voor <b>${price} munten</b>?`, 'Kopen!', 'Nee'))) return;
-        p.coins -= price; p.owned.push(key); Sound.coin(); confetti(1200); toast('Gekocht!');
+        p.coins -= price; p.owned.push(key); Sound.coin(); confetti(1200);
       }
       if (tab === 'pet') p.equip.pet = p.equip.pet === id ? null : id;
       else L[tab] = L[tab] === id ? null : id;

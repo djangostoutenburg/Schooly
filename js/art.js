@@ -105,7 +105,11 @@ Art.kid = (L = {}, size = 120, mood = 'happy') => {
     ${mouth}${front}${glasses}${hats}
   </svg>`;
 };
-Art.kidHead = (L, size = 44) => `<span class="kid-head" style="width:${size}px;height:${size}px">${Art.kid(L, size * 1.25)}</span>`;
+Art.kidHead = (L, size = 44) => {
+  /* zelfde figuur, maar ingezoomd op het hoofd zodat het gezicht precies in het midden van het rondje staat */
+  const svg = Art.kid(L, size).replace(/viewBox="[^"]*" width="[^"]*" height="[^"]*"/, `viewBox="10 10 100 100" width="${size}" height="${size}"`);
+  return `<span class="kid-head" style="width:${size}px;height:${size}px">${svg}</span>`;
+};
 
 /* ---------- Iconen ---------- */
 const I = (body, vb = 64) => `<svg viewBox="0 0 ${vb} ${vb}" class="ico" aria-hidden="true">${body}</svg>`;

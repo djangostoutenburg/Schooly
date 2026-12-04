@@ -62,7 +62,7 @@ body[data-view="play"] .container, body[data-view="daily"] .container, body[data
 #scene { view-transition-name: scene; }
 .hud-top { padding-top: calc(10px + env(safe-area-inset-top)) !important; display: flex; align-items: center; gap: 10px; padding: 10px 16px; max-width: 1180px; margin: 0 auto; }
 .me { display: flex; align-items: center; gap: 10px; padding: 4px 14px 4px 4px; border-radius: 40px; background: #fff; box-shadow: 0 5px 0 rgba(43, 42, 74, .14); }
-.kid-head { display: inline-grid; place-items: start center; border-radius: 50%; overflow: hidden; background: linear-gradient(#cfe9ff, #9fd2ff); flex: none; }
+.kid-head { display: inline-grid; place-items: center; border-radius: 50%; overflow: hidden; background: linear-gradient(#cfe9ff, #9fd2ff); flex: none; }
 .me-info { display: flex; flex-direction: column; gap: 3px; min-width: 80px; }
 .me-info b { font-size: 1rem; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .xpbar { height: 9px; background: #ecebf7; border-radius: 9px; overflow: hidden; }
@@ -511,8 +511,8 @@ html[data-dir=down]::view-transition-new(main) { animation-name: vtGrow; }
 }
 @keyframes sheetUp { from { transform: translateY(100%); } }
 .dialog .mascot-big { display: flex; justify-content: center; }
-#toast { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translate(-50%, -160%); background: var(--ink); color: #fff; padding: 12px 22px; border-radius: 20px; font-weight: 600; z-index: 100; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1); box-shadow: 0 8px 0 rgba(0, 0, 0, .25); max-width: 92vw; text-align: center; }
-#toast.show { transform: translate(-50%, 0); }
+#toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translate(-50%, 30px) scale(.9); opacity: 0; background: #fff; color: var(--ink); padding: 12px 22px; border-radius: 22px; font-weight: 600; z-index: 100; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1), opacity .25s; box-shadow: 0 6px 0 rgba(43, 42, 74, .12), 0 12px 30px rgba(43, 42, 74, .18); max-width: 92vw; text-align: center; pointer-events: none; }
+#toast.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
 #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 99; display: none; }
 
 /* Animaties */
