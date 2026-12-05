@@ -17,25 +17,25 @@
   /* ---------- getekende huisdieren (de id's blijven de oude, zodat gekochte dieren blijven werken) ---------- */
   const pet = (body) => V(64, 64, body);
   Art.pets = {
-    '🐥': pet(`${E(32, 40, 18, 17, '#ffd84d')}${C(32, 22, 13, '#ffd84d')}${P('M30 6 C 30 2 34 2 34 6 M34 8 C 37 4 40 6 38 9', 'none', 'stroke-width="2"')}${eye(27, 21)}${eye(37, 21)}${P('M29 27 L32 31 L35 27Z', '#ff9f43', 'stroke-width="1.8"')}${cheeks(23, 41, 26, 2.4)}
+    kuiken: pet(`${E(32, 40, 18, 17, '#ffd84d')}${C(32, 22, 13, '#ffd84d')}${P('M30 6 C 30 2 34 2 34 6 M34 8 C 37 4 40 6 38 9', 'none', 'stroke-width="2"')}${eye(27, 21)}${eye(37, 21)}${P('M29 27 L32 31 L35 27Z', '#ff9f43', 'stroke-width="1.8"')}${cheeks(23, 41, 26, 2.4)}
       ${P('M16 40 C 10 36 10 46 18 46', '#ffc61a')}${P('M26 56 l-2 6 M38 56 l2 6', 'none', 'stroke="#ff9f43" stroke-width="3"')}${hl('M22 36 a6 6 0 0 1 4 -4 l1 1.6 a4 4 0 0 0 -3 3z')}`),
-    '🐹': pet(`${C(18, 20, 7, '#e8a55c')}${C(46, 20, 7, '#e8a55c')}${C(18, 20, 3.5, '#ffb3c6', N)}${C(46, 20, 3.5, '#ffb3c6', N)}${E(32, 38, 24, 21, '#e8a55c')}${P('M14 44 C 18 56 46 56 50 44 C 44 50 20 50 14 44Z', '#fff2df', 'stroke-width="2"')}
+    hamster: pet(`${C(18, 20, 7, '#e8a55c')}${C(46, 20, 7, '#e8a55c')}${C(18, 20, 3.5, '#ffb3c6', N)}${C(46, 20, 3.5, '#ffb3c6', N)}${E(32, 38, 24, 21, '#e8a55c')}${P('M14 44 C 18 56 46 56 50 44 C 44 50 20 50 14 44Z', '#fff2df', 'stroke-width="2"')}
       ${eye(24, 34)}${eye(40, 34)}${C(32, 40, 2.2, '#ff7b9c', 'stroke-width="1.4"')}${smile(32, 43, 2.5)}${cheeks(18, 46, 42)}`),
-    '🐢': pet(`${E(30, 52, 22, 6, '#3cae5b')}${C(52, 38, 9, '#7bd389')}${eye(54, 36, 2)}${smile(54, 41, 2)}${P('M8 50 C 8 30 22 22 32 22 C 44 22 52 32 52 46 C 52 50 50 52 46 52 H12 C 9 52 8 51 8 50Z', '#2e8b57')}
+    schildpad: pet(`${E(30, 52, 22, 6, '#3cae5b')}${C(52, 38, 9, '#7bd389')}${eye(54, 36, 2)}${smile(54, 41, 2)}${P('M8 50 C 8 30 22 22 32 22 C 44 22 52 32 52 46 C 52 50 50 52 46 52 H12 C 9 52 8 51 8 50Z', '#2e8b57')}
       ${P('M18 34 L26 28 L36 28 L44 36 L38 46 L22 46Z', '#46b06d', 'stroke-width="2"')}${P('M14 58 v4 M44 58 v4', 'none', 'stroke-width="3"')}${hl('M16 32 a10 10 0 0 1 6 -6 l1 1.6 a8 8 0 0 0 -5 5z')}`),
-    '🐕': pet(`${P('M14 14 C 6 18 6 34 14 36 C 18 30 18 20 14 14Z', '#8a5a2b')}${P('M50 14 C 58 18 58 34 50 36 C 46 30 46 20 50 14Z', '#8a5a2b')}${E(32, 32, 19, 18, '#e0a868')}${E(32, 42, 11, 8, '#fff2df', 'stroke-width="2"')}
+    hond: pet(`${P('M14 14 C 6 18 6 34 14 36 C 18 30 18 20 14 14Z', '#8a5a2b')}${P('M50 14 C 58 18 58 34 50 36 C 46 30 46 20 50 14Z', '#8a5a2b')}${E(32, 32, 19, 18, '#e0a868')}${E(32, 42, 11, 8, '#fff2df', 'stroke-width="2"')}
       ${eye(25, 28)}${eye(39, 28)}${E(32, 37, 4, 3, O, N)}${P('M28 44 Q32 48 36 44', 'none', 'stroke-width="2"')}${P('M31 46 Q32 54 36 50 Q36 46 33 46Z', '#ff7b9c', 'stroke-width="1.6"')}${C(42, 22, 4, '#8a5a2b', N)}`),
-    '🐈': pet(`${P('M14 26 L12 6 L26 16Z', '#ffa94d')}${P('M50 26 L52 6 L38 16Z', '#ffa94d')}${P('M16 22 L15 12 L22 18Z', '#ffb3c6', N)}${P('M48 22 L49 12 L42 18Z', '#ffb3c6', N)}${E(32, 34, 21, 18, '#ffa94d')}
+    kat: pet(`${P('M14 26 L12 6 L26 16Z', '#ffa94d')}${P('M50 26 L52 6 L38 16Z', '#ffa94d')}${P('M16 22 L15 12 L22 18Z', '#ffb3c6', N)}${P('M48 22 L49 12 L42 18Z', '#ffb3c6', N)}${E(32, 34, 21, 18, '#ffa94d')}
       ${P('M24 18 l2 6 M32 16 v7 M40 18 l-2 6', 'none', 'stroke="#e67e22" stroke-width="2.4"')}${eye(25, 32)}${eye(39, 32)}${P('M30 38 L34 38 L32 40.5Z', '#ff7b9c', 'stroke-width="1.4"')}${P('M28 43 Q32 46 32 41 Q32 46 36 43', 'none', 'stroke-width="1.8"')}
       ${P('M12 38 L2 36 M12 42 L2 44 M52 38 L62 36 M52 42 L62 44', 'none', 'stroke-width="1.4"')}`),
-    '🦜': pet(`${P('M38 50 L44 62 L36 58 L32 62 L30 52Z', '#4c9aff')}${E(32, 38, 15, 18, '#2ecc71')}${C(32, 20, 13, '#ff5a5f')}${P('M20 34 C 14 40 16 50 24 50 C 22 44 22 40 20 34Z', '#ffcc33', 'stroke-width="2"')}
+    papegaai: pet(`${P('M38 50 L44 62 L36 58 L32 62 L30 52Z', '#4c9aff')}${E(32, 38, 15, 18, '#2ecc71')}${C(32, 20, 13, '#ff5a5f')}${P('M20 34 C 14 40 16 50 24 50 C 22 44 22 40 20 34Z', '#ffcc33', 'stroke-width="2"')}
       ${eye(27, 18)}${eye(37, 18)}${P('M30 24 C 30 22 36 22 36 25 C 36 30 32 31 31 28Z', '#ffcc33', 'stroke-width="1.8"')}${P('M28 6 C 30 2 34 2 34 8', '#ff5a5f', 'stroke-width="2"')}${E(40, 42, 5, 7, '#27ae60', 'stroke-width="1.6"')}`),
-    '🦔': pet(`${P('M8 44 L4 34 L12 32 L8 22 L18 24 L18 12 L28 18 L32 6 L38 18 L48 12 L48 24 L56 26 L52 36 L60 42 L52 50 H12Z', '#8a6a4a')}${E(40, 42, 16, 12, '#f4d3a1')}${eye(38, 39, 2.2)}${eye(48, 39, 2.2)}${C(56, 44, 2.8, O, N)}${smile(44, 46, 2.4)}${cheeks(34, 50, 44, 2.4)}
+    egel: pet(`${P('M8 44 L4 34 L12 32 L8 22 L18 24 L18 12 L28 18 L32 6 L38 18 L48 12 L48 24 L56 26 L52 36 L60 42 L52 50 H12Z', '#8a6a4a')}${E(40, 42, 16, 12, '#f4d3a1')}${eye(38, 39, 2.2)}${eye(48, 39, 2.2)}${C(56, 44, 2.8, O, N)}${smile(44, 46, 2.4)}${cheeks(34, 50, 44, 2.4)}
       ${P('M22 54 v6 M40 54 v6', 'none', 'stroke-width="3"')}`),
-    '🐉': pet(`${P('M14 30 L2 18 L18 22 Z M50 30 L62 18 L46 22Z', '#a259ff')}${P('M44 48 C 56 50 60 40 58 34', 'none', 'stroke="#2ecc71" stroke-width="6"')}${P('M56 32 L62 30 L60 36Z', '#ffcc33', 'stroke-width="1.6"')}${E(32, 44, 16, 15, '#2ecc71')}${E(32, 48, 9, 9, '#b8f2c8', 'stroke-width="2"')}
+    draak: pet(`${P('M14 30 L2 18 L18 22 Z M50 30 L62 18 L46 22Z', '#a259ff')}${P('M44 48 C 56 50 60 40 58 34', 'none', 'stroke="#2ecc71" stroke-width="6"')}${P('M56 32 L62 30 L60 36Z', '#ffcc33', 'stroke-width="1.6"')}${E(32, 44, 16, 15, '#2ecc71')}${E(32, 48, 9, 9, '#b8f2c8', 'stroke-width="2"')}
       ${C(32, 24, 14, '#2ecc71')}${P('M24 12 L22 4 L28 10 M40 12 L42 4 L36 10', '#ffcc33', 'stroke-width="2"')}${eye(27, 22)}${eye(37, 22)}${E(32, 30, 6, 3.6, '#b8f2c8', 'stroke-width="1.6"')}${C(30, 30, .9, O, N)}${C(34, 30, .9, O, N)}${cheeks(22, 42, 28, 2.4)}`)
   };
-  Art.pet = id => Art.pets[id] || `<span class="pet-emoji">${id}</span>`;
+  Art.pet = id => Art.pets[id] || '';
 
   /* ---------- kamerspullen ---------- */
   const WALL = {
@@ -106,7 +106,7 @@
 
   /* ---------- dansjes (te koop) ---------- */
   const DANCES = [['zwaai', 0, 'Zwaaien'], ['spring', 40, 'Springen'], ['draai', 70, 'Rondje draaien'], ['wiebel', 90, 'Wiebelen'], ['robot', 130, 'Robotdans'], ['salto', 220, 'Salto']];
-  const DANCE_ICON = { zwaai: '👋', spring: '⬆️', draai: '🔄', wiebel: '〰️', robot: '🤖', salto: '🤸' };
+  const DANCE_ICON = { zwaai: Ico.zwaai, spring: Ico.spring, draai: Ico.draai, wiebel: Ico.wiebel, robot: Ico.robot, salto: Ico.salto };
 
   /* opslag in het profiel (oude profielen krijgen de standaardwaarden) */
   const room = p => (p.room = p.room || { behang: 'blauw' });
@@ -178,10 +178,10 @@
     ${C(29, 14, 9, '#f4c79a')}${P('M20 12 C 20 4 38 4 38 12 C 34 9 26 9 20 12Z', '#6b3e1f')}${eye(26, 14, 1.6)}${eye(33, 14, 1.6)}
     ${R(46, 6, 16, 14, 4, '#ffcc33')}<text x="54" y="17" text-anchor="middle" font-size="10" font-weight="700" fill="${O}" stroke="none" font-family="Fredoka,sans-serif">?</text></g></svg>`;
 
-  GAMES.push({ id: 'renner', name: 'Rennen & rekenen', icon: '🏃', color: '#ff7b54', subjects: ['rekenen'], desc: 'Je eigen figuur rent! Spring naar de baan met het goede antwoord.', coinRate: .8,
+  GAMES.push({ id: 'renner', name: 'Rennen & rekenen', icon: '', color: '#ff7b54', subjects: ['rekenen'], desc: 'Je eigen figuur rent! Spring naar de baan met het goede antwoord.', coinRate: .8,
     start(stage, ctx) {
       let raf, stopped = false, unkey;
-      startScreen(stage, '🏃', 'Rennen & rekenen', 'Jouw figuur rent door het park. Tik op een baan (of gebruik de pijltjes) om te wisselen. Ren door het goede antwoord en pak de munten. Pas op voor de stenen! Je hebt 3 levens.').then(() => {
+      startScreen(stage, '', 'Rennen & rekenen', 'Jouw figuur rent door het park. Tik op een baan (of gebruik de pijltjes) om te wisselen. Ren door het goede antwoord en pak de munten. Pas op voor de stenen! Je hebt 3 levens.').then(() => {
         stage.innerHTML = `<div class="gw runner" id="run">${World.scene('park', { moving: true, ground: '66%' })}<div class="rn-q gsign" id="rq2"></div>${[0, 1, 2].map(i => `<div class="rn-lane" data-l="${i}"><i></i></div>`).join('')}
           <div class="ghud">${World.hearts('rl')}${World.pill(World.IC.star, 'rs', 0)}${World.pill(World.IC.coin, 'rc', 0)}</div>
           <div class="rn-kid" id="rk">${Art.kid(ctx.p.look, 64)}${ctx.p.equip.pet ? `<span class="rn-pet">${Art.pet(ctx.p.equip.pet)}</span>` : ''}</div></div>`;
@@ -209,7 +209,7 @@
           else add('rn-rock', `<svg viewBox="0 0 40 30"><path d="M3 28 C 2 16 10 6 20 6 C 32 6 38 16 37 28Z" fill="#9aa0b4" stroke="${O}" stroke-width="2.4"/><path d="M12 14 l4 4" stroke="#fff" stroke-width="2" opacity=".6"/></svg>`, l, { rock: true });
         }
         function hurt() {
-          if (inv > 0) return; lives--; inv = 1.2; World.setHearts($('#rl', stage), lives); Sound.bad(); run.classList.add('shake'); kidEl.classList.add('ouch'); World.float(run, 70, laneY(lane) - 40, '✗', 'bad');
+          if (inv > 0) return; lives--; inv = 1.2; World.setHearts($('#rl', stage), lives); Sound.bad(); run.classList.add('shake'); kidEl.classList.add('ouch'); World.float(run, 70, laneY(lane) - 40, '×', 'bad');
           setTimeout(() => { run.classList.remove('shake'); kidEl.classList.remove('ouch'); }, 500);
           if (lives <= 0) { stopped = true; cancelAnimationFrame(raf); setTimeout(() => ctx.end(score, 'goed'), 400); }
         }

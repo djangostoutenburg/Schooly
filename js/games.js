@@ -27,7 +27,7 @@ function fxAt(host, el, text, cls) { if (!host || !el) return; const [x, y] = Wo
 
 const GAMES = [
   /* ---------------- TAFELRACE ---------------- */
-  { id: 'tafelrace', name: 'Tafelrace', icon: '🏎️', color: '#ff7a59', scene: 'road', subjects: ['rekenen'], desc: 'Race tegen Olli met de tafels!', coinRate: .8,
+  { id: 'tafelrace', name: 'Tafelrace', icon: '', color: '#ff7a59', scene: 'road', subjects: ['rekenen'], desc: 'Race tegen Olli met de tafels!', coinRate: .8,
     start(stage, ctx) {
       let timer, raf, unkey, alive = true; const max = ctx.group >= 6 ? 12 : 10;
       stage.innerHTML = World.intro(this, 'Jij racet tegen Olli! Elke goede keersom geeft je auto een turbo. Wie is het eerst bij de finish?',
@@ -42,7 +42,7 @@ const GAMES = [
             <div class="ghud">${World.pill(World.IC.clock, 'tt', 60, 'time')}${World.pill(World.IC.check, 'ts', 0)}</div>
             <div class="r-car mine" id="car">${World.kidCar(ctx.p.look)}</div><div class="r-car rival" id="ghost">${World.owlCar()}</div></div>
           <div class="dashb"><div class="race-q"><span id="rq"></span> = <span class="race-in" id="ri">?</span></div>
-          <div class="keypad big arcade">${['7', '8', '9', '4', '5', '6', '1', '2', '3', 'del', '0', 'ok'].map(k => `<button data-k="${k}" class="${k === 'ok' ? 'ok' : k === 'del' ? 'del' : ''}">${k === 'del' ? '⌫' : k === 'ok' ? '✔' : k}</button>`).join('')}</div></div>`;
+          <div class="keypad big arcade">${['7', '8', '9', '4', '5', '6', '1', '2', '3', 'del', '0', 'ok'].map(k => `<button data-k="${k}" class="${k === 'ok' ? 'ok' : k === 'del' ? 'del' : ''}">${k === 'del' ? '⌫' : k === 'ok' ? Ico.vink : k}</button>`).join('')}</div></div>`;
         const rw = $('#rw', stage), car = $('#car', stage), ghost = $('#ghost', stage);
         const place = (el, v) => { const p = Math.min(1, v / target) * 82; el.style.left = p + '%'; };
         const newQ = () => { const b = table || rnd(1, max), a = rnd(1, 10); q = { q: `${a} × ${b}`, a: a * b }; input = ''; $('#rq', stage).textContent = q.q; $('#ri', stage).textContent = '?'; };
@@ -82,10 +82,10 @@ const GAMES = [
     } },
 
   /* ---------------- BALLONNEN ---------------- */
-  { id: 'ballonnen', name: 'Ballonnen knallen', icon: '🎈', color: '#fd79a8', scene: 'sky', subjects: ['rekenen'], desc: 'Knal de ballon met het goede antwoord!',
+  { id: 'ballonnen', name: 'Ballonnen knallen', icon: '', color: '#fd79a8', scene: 'sky', subjects: ['rekenen'], desc: 'Knal de ballon met het goede antwoord!',
     start(stage, ctx) {
       let raf, stopped = false;
-      startScreen(stage, '🎈', 'Ballonnen knallen', 'Er vliegen ballonnen omhoog boven het dorp. Knal de ballon met het goede antwoord voordat hij wegvliegt! Je hebt 3 hartjes.').then(() => {
+      startScreen(stage, '', 'Ballonnen knallen', 'Er vliegen ballonnen omhoog boven het dorp. Knal de ballon met het goede antwoord voordat hij wegvliegt! Je hebt 3 hartjes.').then(() => {
         stage.innerHTML = `<div class="gw gw-balloons" id="sky">${World.scene('sky')}<div class="b-field" id="bf"></div>
           <div class="ghud">${World.hearts('bl')}${World.pill(World.IC.star, 'bs', 0)}</div><div class="gsign" id="bq"></div>${World.owl('happy', 66, 'br')}</div>`;
         const sky = $('#sky', stage), bf = $('#bf', stage); let lives = 3, score = 0, balloons = [], q, last = performance.now(), speed = 45;
@@ -105,7 +105,7 @@ const GAMES = [
           const [x, y] = World.at(sky, b.el.querySelector('svg')); b.el.classList.add('popped');
           World.burst(sky, x, y - 20, { colors: [b.c, b.c, '#fff', '#ffd32a'], n: 16 }); Sound.pop();
           if (b.v === q.a) { score++; speed += 4; Sound.good(); World.float(sky, x, y - 40, '+1'); $('#bs', stage).textContent = score; World.bump($('#bs', stage)); World.say(sky, 'good'); setTimeout(round, 450); }
-          else { Sound.bad(); World.float(sky, x, y - 40, '✗', 'bad'); World.say(sky, 'bad'); lose(); }
+          else { Sound.bad(); World.float(sky, x, y - 40, '×', 'bad'); World.say(sky, 'bad'); lose(); }
         }
         function lose() { lives--; World.setHearts($('#bl', stage), lives); World.shake(sky); if (lives <= 0) { stopped = true; cancelAnimationFrame(raf); setTimeout(() => ctx.end(score, 'ballonnen'), 500); } }
         function loop(t) {
@@ -122,27 +122,27 @@ const GAMES = [
     } },
 
   /* ---------------- MEMORY ---------------- */
-  { id: 'memory', name: 'Memory', icon: '🃏', color: '#6c5ce7', scene: 'park', subjects: ['rekenen', 'engels', 'taal'], desc: 'Zoek de paren: som & antwoord of Engels & Nederlands.', coinRate: .5,
+  { id: 'memory', name: 'Memory', icon: '', color: '#6c5ce7', scene: 'park', subjects: ['rekenen', 'engels', 'taal'], desc: 'Zoek de paren: som & antwoord of Engels & Nederlands.', coinRate: .5,
     start(stage, ctx) {
       const g = ctx.group, modes = [['sommen', 'Sommen']];
       if (g <= 4) modes.push(['plaatjes', 'Plaatje & woord']);
       if (g >= 4) modes.push(['engels', 'Engels']);
       if (g >= 6) modes.push(['tegen', 'Tegenstellingen']);
       let mode = modes[0][0], timer;
-      startScreen(stage, '🃏', 'Memory', 'Draai steeds twee kaarten om. Horen ze bij elkaar? Dan heb je een paar! Lukt het met zo weinig mogelijk beurten?').then(play);
+      startScreen(stage, '', 'Memory', 'Draai steeds twee kaarten om. Horen ze bij elkaar? Dan heb je een paar! Lukt het met zo weinig mogelijk beurten?').then(play);
       $('#gopts', stage).innerHTML = `<div class="seg wrap">${modes.map(([k, l], i) => `<button data-m="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>`;
       $$('#gopts button', stage).forEach(b => b.onclick = () => { mode = b.dataset.m; $$('#gopts button', stage).forEach(x => x.classList.toggle('on', x === b)); });
       function play() {
         const n = g <= 4 ? 6 : 8; let pairs = [];
         if (mode === 'sommen') { const seen = new Set(); while (pairs.length < n) { const q = mathQ(g); if (!seen.has(q.a)) { seen.add(q.a); pairs.push([q.q, String(q.a)]); } } }
-        else if (mode === 'plaatjes') pairs = sample(C.plaatjes, n);
+        else if (mode === 'plaatjes') pairs = sample(C.plaatjes, n).map(([, w]) => ['@' + w, w]);
         else if (mode === 'engels') pairs = sample([...C.en.dieren, ...C.en.kleuren, ...(g >= 5 ? C.en.eten : [])], n);
         else pairs = sample(C.tegen, n);
         const cards = shuffle(pairs.flatMap((p, i) => [{ t: p[0], id: i }, { t: p[1], id: i }]));
         let open = [], found = 0, moves = 0, lock = false, secs = 0;
         stage.innerHTML = `<div class="gw gw-mem" id="mw">${World.scene('table')}
           <div class="ghud">${World.pill(World.IC.turn, 'mm', 0)}${World.pill(World.IC.check, 'mf', '0/' + n)}${World.pill(World.IC.clock, 'mt', 0)}</div>
-          <div class="mem-grid c${n === 6 ? 3 : 4}">${cards.map((c, i) => `<button class="mem" data-i="${i}" style="--d:${i * 40}ms"><span class="front">${World.cardBack()}</span><span class="back ${c.t.length > 8 ? 'small' : ''}"><em>${esc(c.t)}</em></span></button>`).join('')}</div>
+          <div class="mem-grid c${n === 6 ? 3 : 4}">${cards.map((c, i) => `<button class="mem" data-i="${i}" style="--d:${i * 40}ms"><span class="front">${World.cardBack()}</span><span class="back ${c.t[0] === '@' ? 'pic' : c.t.length > 8 ? 'small' : ''}"><em>${c.t[0] === '@' ? Pic(c.t.slice(1)) : esc(c.t)}</em></span></button>`).join('')}</div>
           ${World.owl('happy', 60, 'br')}</div>`;
         const mw = $('#mw', stage);
         timer = setInterval(() => { secs++; $('#mt', stage).textContent = secs; }, 1000);
@@ -166,7 +166,7 @@ const GAMES = [
     } },
 
   /* ---------------- WOORDZOEKER ---------------- */
-  { id: 'woordzoeker', name: 'Woordzoeker', icon: '🔎', color: '#0984e3', scene: 'park', subjects: ['taal', 'spelling', 'engels', 'wereld'], desc: 'Vind alle verstopte woorden in het letterrooster.', coinRate: .6,
+  { id: 'woordzoeker', name: 'Woordzoeker', icon: '', color: '#0984e3', scene: 'park', subjects: ['taal', 'spelling', 'engels', 'wereld'], desc: 'Vind alle verstopte woorden in het letterrooster.', coinRate: .6,
     start(stage, ctx) {
       const g = ctx.group, themes = {
         'Dieren': ['hond', 'kat', 'paard', 'koe', 'geit', 'vos', 'beer', 'uil', 'muis', 'eend', 'leeuw', 'aap', 'slak', 'spin', 'zebra', 'tijger'],
@@ -177,7 +177,7 @@ const GAMES = [
       if (g >= 6) themes['Provincies'] = ['utrecht', 'zeeland', 'limburg', 'drenthe', 'friesland', 'groningen', 'flevoland', 'gelderland', 'overijssel'];
       if (g >= 6) themes['Landen'] = ['spanje', 'italie', 'polen', 'belgie', 'zweden', 'kenia', 'china', 'japan', 'peru', 'canada', 'egypte'];
       let theme = Object.keys(themes)[0], timer;
-      startScreen(stage, '🔎', 'Woordzoeker', 'Zoek de verstopte woorden tussen de letterblokjes. Sleep met je vinger of muis van de eerste tot de laatste letter.').then(play);
+      startScreen(stage, '', 'Woordzoeker', 'Zoek de verstopte woorden tussen de letterblokjes. Sleep met je vinger of muis van de eerste tot de laatste letter.').then(play);
       $('#gopts', stage).innerHTML = `<div class="seg wrap">${Object.keys(themes).map((k, i) => `<button data-t="${k}" class="${i ? '' : 'on'}">${k}</button>`).join('')}</div>`;
       $$('#gopts button', stage).forEach(b => b.onclick = () => { theme = b.dataset.t; $$('#gopts button', stage).forEach(x => x.classList.toggle('on', x === b)); });
       function play() {
@@ -229,7 +229,7 @@ const GAMES = [
     } },
 
   /* ---------------- WOORD RADEN ---------------- */
-  { id: 'woordraden', name: 'Woord raden', icon: '🎈', color: '#00b894', scene: 'sky', subjects: ['spelling', 'taal'], desc: 'Houd je luchtballon in de lucht: raad het woord letter voor letter.', coinRate: .7,
+  { id: 'woordraden', name: 'Woord raden', icon: '', color: '#00b894', scene: 'sky', subjects: ['spelling', 'taal'], desc: 'Houd je luchtballon in de lucht: raad het woord letter voor letter.', coinRate: .7,
     start(stage, ctx) {
       const g = ctx.group, cats = {
         'een dier': C.en.dieren.map(x => x[1]).concat(['giraf', 'zebra', 'pinguin', 'krokodil', 'eekhoorn']),
@@ -240,7 +240,7 @@ const GAMES = [
       if (g >= 6) cats['een land in Europa'] = C.europa.map(x => noAcc(x[0]).toLowerCase()).filter(w => !w.includes(' '));
       if (g >= 6) cats['een hoofdstad'] = C.europa.map(x => noAcc(x[1]).toLowerCase()).filter(w => !w.includes(' '));
       let round = 0, score = 0, unkey, alive = true;
-      startScreen(stage, '🎈', 'Woord raden', 'Jij vliegt in een luchtballon! Raad het geheime woord door letters te kiezen. Bij elke foute letter knapt er een ballon en zak je een stukje. Raad 5 woorden!').then(next);
+      startScreen(stage, '', 'Woord raden', 'Jij vliegt in een luchtballon! Raad het geheime woord door letters te kiezen. Bij elke foute letter knapt er een ballon en zak je een stukje. Raad 5 woorden!').then(next);
       /* de luchtballon: 7 ballonnen aan een mandje met jouw figuur erin */
       const B = [[150, 52], [104, 72], [196, 72], [80, 118], [220, 118], [124, 112], [176, 112]];
       const craft = () => `<svg viewBox="0 0 300 262" class="wr-svg" aria-hidden="true">
@@ -290,10 +290,10 @@ const GAMES = [
     } },
 
   /* ---------------- REKENSLANG ---------------- */
-  { id: 'slang', name: 'Rekenslang', icon: '🐍', color: '#27ae60', scene: 'garden', subjects: ['rekenen'], desc: 'Stuur de slang naar de appel met het goede antwoord!',
+  { id: 'slang', name: 'Rekenslang', icon: '', color: '#27ae60', scene: 'garden', subjects: ['rekenen'], desc: 'Stuur de slang naar de appel met het goede antwoord!',
     start(stage, ctx) {
       let tick, raf, unkey, alive = true;
-      startScreen(stage, '🐍', 'Rekenslang', 'Stuur de slang door de moestuin met de pijltjes (of veeg over het scherm) naar de appel met het goede antwoord. Pas op: bots niet tegen jezelf! Fout antwoord = 1 hartje kwijt.').then(() => {
+      startScreen(stage, '', 'Rekenslang', 'Stuur de slang door de moestuin met de pijltjes (of veeg over het scherm) naar de appel met het goede antwoord. Pas op: bots niet tegen jezelf! Fout antwoord = 1 hartje kwijt.').then(() => {
         const N = 12, size = Math.min(stage.clientWidth - 64, 430), cs = size / N;
         stage.innerHTML = `<div class="gw gw-snake" id="sw">${World.scene('garden')}
             <div class="ghud">${World.hearts('sl')}${World.pill(World.IC.star, 'ss', 0)}</div><div class="gsign" id="sq"></div>
@@ -380,7 +380,7 @@ const GAMES = [
     } },
 
   /* ---------------- VANGEN ---------------- */
-  { id: 'vangen', name: 'Vangbal', icon: '🧺', color: '#e17055', scene: 'park', subjects: ['rekenen', 'spelling', 'engels'], desc: 'Vang met je mandje alleen wat bij de opdracht past!',
+  { id: 'vangen', name: 'Vangbal', icon: '', color: '#e17055', scene: 'park', subjects: ['rekenen', 'spelling', 'engels'], desc: 'Vang met je mandje alleen wat bij de opdracht past!',
     start(stage, ctx) {
       const g = ctx.group, tab = n => ({ label: `de tafel van ${n}`, gen: () => { const ok = Math.random() < .5; let v = ok ? n * rnd(1, 10) : rnd(1, n * 10); if (!ok) while (v % n === 0) v = rnd(1, n * 10); return { t: v, ok: v % n === 0 }; } });
       const words = (a, b, label) => ({ label, gen: () => { const ok = Math.random() < .5; return { t: pick(ok ? a : b), ok }; } });
@@ -391,7 +391,7 @@ const GAMES = [
       if (g >= 6) rules.push(tab(7), tab(8), tab(9), words(C.en.dieren.map(x => x[0]), C.en.kleuren.map(x => x[0]).concat(C.en.eten.map(x => x[0])), 'Engelse dierennamen'), words(C.dehet.filter(x => x[1] === 'het').map(x => x[0]), C.dehet.filter(x => x[1] === 'de').map(x => x[0]), 'het-woorden'));
       if (g >= 8) rules.push({ label: 'priemgetallen', gen: () => { const P = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]; const ok = Math.random() < .5; let v = ok ? pick(P) : rnd(2, 50); if (!ok) while (P.includes(v)) v = rnd(2, 50); return { t: v, ok: P.includes(v) }; } });
       let rule = pick(rules), raf, timer, unkey, alive = true;
-      startScreen(stage, '🧺', 'Vangbal', `Er vallen vruchten uit de boom! Beweeg je figuur met je vinger, muis of de pijltjes en vang alleen <b>${rule.label}</b>. Een verkeerde vangst kost een hartje.`).then(() => {
+      startScreen(stage, '', 'Vangbal', `Er vallen vruchten uit de boom! Beweeg je figuur met je vinger, muis of de pijltjes en vang alleen <b>${rule.label}</b>. Een verkeerde vangst kost een hartje.`).then(() => {
         stage.innerHTML = `<div class="gw gw-catch" id="vw">${World.scene('park')}<canvas id="cv"></canvas>
           <div class="v-kid" id="vk"><span class="v-basket"><svg viewBox="0 0 100 50"><g stroke="${World.O}" stroke-width="2.6" stroke-linejoin="round"><path d="M6 10 H94 L84 46 H16Z" fill="#d08a45"/><path d="M12 24 H88 M15 36 H85" stroke="#a8652a" stroke-width="2.4"/><path d="M30 10 L32 46 M50 10 V46 M70 10 L68 46" stroke="#a8652a" stroke-width="2.4"/><rect x="2" y="4" width="96" height="10" rx="5" fill="#e9a45c"/></g></svg></span>${Art.kid(ctx.p.look, 86)}</div>
           <div class="ghud">${World.hearts('vl')}${World.pill(World.IC.clock, 'vt', 60, 'time')}${World.pill(World.IC.star, 'vs', 0)}</div><div class="gsign small">Vang: <b>${rule.label}</b></div></div>`;
@@ -434,7 +434,7 @@ const GAMES = [
               it.done = true;
               const r = vw.getBoundingClientRect(), cr = cv.getBoundingClientRect(), px = it.x + cr.left - r.left, py = it.y + cr.top - r.top;
               if (it.ok) { score++; Sound.good(); $('#vs', stage).textContent = score; World.bump($('#vs', stage)); World.burst(vw, px, py, { n: 10, dist: 60 }); World.float(vw, px, py - 20, '+1'); kid.classList.remove('yay'); void kid.offsetWidth; kid.classList.add('yay'); }
-              else { lives--; Sound.bad(); World.setHearts($('#vl', stage), lives); World.float(vw, px, py - 20, '✗', 'bad'); World.shake(vw); kid.classList.remove('ouch'); void kid.offsetWidth; kid.classList.add('ouch'); if (lives <= 0) return finish(); }
+              else { lives--; Sound.bad(); World.setHearts($('#vl', stage), lives); World.float(vw, px, py - 20, '×', 'bad'); World.shake(vw); kid.classList.remove('ouch'); void kid.offsetWidth; kid.classList.add('ouch'); if (lives <= 0) return finish(); }
             }
           });
           items = items.filter(it => !it.done && it.y < H + 40);
@@ -446,12 +446,12 @@ const GAMES = [
     } },
 
   /* ---------------- ZINNENBOUWER ---------------- */
-  { id: 'zinnen', name: 'Zinnentrein', icon: '🚂', color: '#4c9aff', scene: 'park', subjects: ['taal', 'engels'], desc: 'Laad de woorden in de goede volgorde in de trein.',
+  { id: 'zinnen', name: 'Zinnentrein', icon: '', color: '#4c9aff', scene: 'park', subjects: ['taal', 'engels'], desc: 'Laad de woorden in de goede volgorde in de trein.',
     start(stage, ctx) {
       const g = ctx.group;
       let list = g <= 4 ? C.zinnen.laag : g <= 6 ? C.zinnen.laag.slice(4).concat(C.zinnen.midden) : C.zinnen.midden.concat(C.zinnen.hoog);
       let lang = 'nl', alive = true;
-      startScreen(stage, '🚂', 'Zinnentrein', 'De trein wil vertrekken! Tik de woordkisten aan in de goede volgorde: elk woord wordt een wagon. Tik op een wagon om hem terug te zetten.').then(play);
+      startScreen(stage, '', 'Zinnentrein', 'De trein wil vertrekken! Tik de woordkisten aan in de goede volgorde: elk woord wordt een wagon. Tik op een wagon om hem terug te zetten.').then(play);
       if (g >= 6) { $('#gopts', stage).innerHTML = `<div class="seg"><button data-l="nl" class="on">Nederlands</button><button data-l="en">Engels</button></div>`; $$('#gopts button', stage).forEach(b => b.onclick = () => { lang = b.dataset.l; $$('#gopts button', stage).forEach(x => x.classList.toggle('on', x === b)); }); }
       const O = World.O;
       const loco = `<svg viewBox="0 0 120 92" class="loco-svg" aria-hidden="true"><g stroke="${O}" stroke-width="2.6" stroke-linejoin="round">
@@ -502,10 +502,10 @@ const GAMES = [
     } },
 
   /* ---------------- KLOKZETTER ---------------- */
-  { id: 'klokzetter', name: 'Klokzetter', icon: '⏰', color: '#a29bfe', scene: 'town', subjects: ['rekenen'], desc: 'Zet de koekoeksklok op de goede tijd.',
+  { id: 'klokzetter', name: 'Klokzetter', icon: '', color: '#a29bfe', scene: 'town', subjects: ['rekenen'], desc: 'Zet de koekoeksklok op de goede tijd.',
     start(stage, ctx) {
       const g = ctx.group; let alive = true;
-      startScreen(stage, '⏰', 'Klokzetter', 'Zet de koekoeksklok op de goede tijd. Sleep de grote wijzer rond of gebruik de knoppen. Klopt het? Dan komt Olli uit het deurtje!').then(play);
+      startScreen(stage, '', 'Klokzetter', 'Zet de koekoeksklok op de goede tijd. Sleep de grote wijzer rond of gebruik de knoppen. Klopt het? Dan komt Olli uit het deurtje!').then(play);
       const O = World.O;
       function play() {
         let i = 0, score = 0; const RN = 8;
@@ -559,10 +559,10 @@ const GAMES = [
     } },
 
   /* ---------------- FLITSQUIZ ---------------- */
-  { id: 'flitsquiz', name: 'Flitsquiz', icon: '⚡', color: '#f9a825', scene: 'show', subjects: ['rekenen', 'taal', 'spelling', 'engels', 'wereld'], desc: 'De quizshow van Olli: 60 seconden, maak een combo!', coinRate: .5,
+  { id: 'flitsquiz', name: 'Flitsquiz', icon: '', color: '#f9a825', scene: 'show', subjects: ['rekenen', 'taal', 'spelling', 'engels', 'wereld'], desc: 'De quizshow van Olli: 60 seconden, maak een combo!', coinRate: .5,
     start(stage, ctx) {
       const g = ctx.group; let sub = 'mix', timer, unkey, alive = true;
-      startScreen(stage, '⚡', 'Flitsquiz', 'Welkom in de quizshow van Olli! Beantwoord zo snel mogelijk de vragen. Meerdere goed op een rij? Dan maak je een combo en krijg je extra punten!').then(play);
+      startScreen(stage, '', 'Flitsquiz', 'Welkom in de quizshow van Olli! Beantwoord zo snel mogelijk de vragen. Meerdere goed op een rij? Dan maak je een combo en krijg je extra punten!').then(play);
       $('#gopts', stage).innerHTML = `<div class="seg wrap"><button data-s="mix" class="on">Alles</button>${SUBJECTS.map(s => `<button data-s="${s.id}"><i class="seg-ic">${Art.icons[s.id]}</i> ${s.name}</button>`).join('')}</div>`;
       $$('#gopts button', stage).forEach(b => b.onclick = () => { sub = b.dataset.s; $$('#gopts button', stage).forEach(x => x.classList.toggle('on', x === b)); });
       function play() {

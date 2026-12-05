@@ -3,15 +3,15 @@ const C = {};
 
 /* ---------- TAAL ---------- */
 C.plaatjes = [
-  ['🍎','appel'],['🐶','hond'],['🐱','kat'],['🏠','huis'],['🌳','boom'],['☀️','zon'],['🌙','maan'],
-  ['🐟','vis'],['🚲','fiets'],['🚗','auto'],['📚','boek'],['🐭','muis'],['🐄','koe'],['🦆','eend'],
-  ['🍌','banaan'],['🍓','aardbei'],['🥚','ei'],['⚽','bal'],['🎂','taart'],['🐝','bij'],['🌹','roos'],
-  ['🐸','kikker'],['🦁','leeuw'],['🐘','olifant'],['🐑','schaap'],['🐷','varken'],['🐴','paard'],
-  ['🍞','brood'],['🧀','kaas'],['🥛','melk'],['⭐','ster'],['🌈','regenboog'],['🚂','trein'],
-  ['✈️','vliegtuig'],['🚢','boot'],['🔑','sleutel'],['🎈','ballon'],['🦋','vlinder'],['🐌','slak'],
-  ['🐢','schildpad'],['👑','kroon'],['🕷️','spin'],['🍐','peer'],['🥕','wortel'],['🍋','citroen'],
-  ['🐻','beer'],['🦊','vos'],['🐰','konijn'],['🐦','vogel'],['🌷','tulp'],['🐍','slang'],['🦉','uil'],
-  ['🍇','druif'],['🧦','sok'],['🎁','cadeau'],['🔔','bel'],['🪑','stoel'],['🛏️','bed'],['🐞','lieveheersbeestje']
+  ['appel','appel'],['hond','hond'],['kat','kat'],['huis','huis'],['boom','boom'],['zon','zon'],['maan','maan'],
+  ['vis','vis'],['fiets','fiets'],['auto','auto'],['boek','boek'],['muis','muis'],['koe','koe'],['eend','eend'],
+  ['banaan','banaan'],['aardbei','aardbei'],['ei','ei'],['bal','bal'],['taart','taart'],['bij','bij'],['roos','roos'],
+  ['kikker','kikker'],['leeuw','leeuw'],['olifant','olifant'],['schaap','schaap'],['varken','varken'],['paard','paard'],
+  ['brood','brood'],['kaas','kaas'],['melk','melk'],['ster','ster'],['regenboog','regenboog'],['trein','trein'],
+  ['vliegtuig','vliegtuig'],['boot','boot'],['sleutel','sleutel'],['ballon','ballon'],['vlinder','vlinder'],['slak','slak'],
+  ['schildpad','schildpad'],['kroon','kroon'],['spin','spin'],['peer','peer'],['wortel','wortel'],['citroen','citroen'],
+  ['beer','beer'],['vos','vos'],['konijn','konijn'],['vogel','vogel'],['tulp','tulp'],['slang','slang'],['uil','uil'],
+  ['druif','druif'],['sok','sok'],['cadeau','cadeau'],['bel','bel'],['stoel','stoel'],['bed','bed'],['lieveheersbeestje','lieveheersbeestje']
 ];
 
 C.rijm = [

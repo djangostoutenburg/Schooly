@@ -156,10 +156,10 @@ function dayPart(d = new Date()) {
   const hr = d.getHours(), mn = d.getMinutes();
   let r5 = Math.round(mn / 5) * 5, h = hr; if (r5 === 60) { r5 = 0; h++; }
   const words = timeWords(h % 24, r5);
-  const parts = hr >= 6 && hr < 12 ? ['ochtend', 'Goedemorgen', '☀️', 'Het is ochtend', 'Een frisse start van de dag. Lekker leren met een wakker hoofd!']
-    : hr >= 12 && hr < 18 ? ['middag', 'Goedemiddag', '🌤️', 'Het is middag', 'Fijn dat je er bent deze middag. Zin in een uitdaging?']
-    : hr >= 18 && hr < 23 ? ['avond', 'Goedenavond', '🌙', 'Het is avond', 'Nog even oefenen voor het slapengaan? Niet te lang hoor!']
-    : ['nacht', 'Hallo nachtuil', '🌜', 'Het is nacht', 'Oehoe! Eigenlijk is het nu tijd om te slapen. Zzz...'];
+  const parts = hr >= 6 && hr < 12 ? ['ochtend', 'Goedemorgen', 'ochtend', 'Het is ochtend', 'Een frisse start van de dag. Lekker leren met een wakker hoofd!']
+    : hr >= 12 && hr < 18 ? ['middag', 'Goedemiddag', 'middag', 'Het is middag', 'Fijn dat je er bent deze middag. Zin in een uitdaging?']
+    : hr >= 18 && hr < 23 ? ['avond', 'Goedenavond', 'avond', 'Het is avond', 'Nog even oefenen voor het slapengaan? Niet te lang hoor!']
+    : ['nacht', 'Hallo nachtuil', 'nacht', 'Het is nacht', 'Oehoe! Eigenlijk is het nu tijd om te slapen. Zzz...'];
   return { key: parts[0], greet: parts[1], icon: parts[2], label: parts[3], line: parts[4], clock: pad2(hr) + ':' + pad2(mn), words: (r5 === mn % 60 && (h % 24) === hr ? 'precies ' : 'ongeveer ') + words };
 }
 
@@ -178,7 +178,15 @@ const Store = {
     if (!Array.isArray(d.profiles)) d.profiles = [];
     if (!d.settings) d.settings = { sound: true };
     if (!d.settings.v2) { d.settings.v2 = true; d.settings.sound = true; d.settings.haptic = true; }
+    d.profiles.forEach(p => this.fixPets(p));
     return d;
+  },
+  /* huisdieren hadden eerst een emoji als naam; nu een gewone naam (eigen tekeningen) */
+  PETS: { '\u{1F425}': 'kuiken', '\u{1F439}': 'hamster', '\u{1F422}': 'schildpad', '\u{1F415}': 'hond', '\u{1F408}': 'kat', '\u{1F99C}': 'papegaai', '\u{1F994}': 'egel', '\u{1F409}': 'draak' },
+  fixPets(p) {
+    if (!p || typeof p !== 'object') return;
+    if (Array.isArray(p.owned)) p.owned = p.owned.map(x => typeof x === 'string' && x.startsWith('pet:') && this.PETS[x.slice(4)] ? 'pet:' + this.PETS[x.slice(4)] : x);
+    if (p.equip && this.PETS[p.equip.pet]) p.equip.pet = this.PETS[p.equip.pet];
   },
   /* lokaal bewaren; met een account ook (iets later) naar de server */
   save(local) {

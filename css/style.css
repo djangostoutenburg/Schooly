@@ -1414,3 +1414,21 @@ select.field { appearance: auto; }
   #scene, #hudwrap, #navwrap, .band-head .back, #dprint, .row .btn, .rp-link, .chips a { display: none !important; }
   body, html { background: #fff !important; } .panel { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
 }
+
+/* ---------- eigen iconen (js/icons.js) in plaats van emoji ---------- */
+.ico.mini { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.28em; }
+.toast .ico.mini { width: 1.5em; height: 1.5em; vertical-align: -.4em; margin-right: 2px; }
+.quest .q-ic.emo { padding: 6px; }
+.quest .q-ic.emo .ico, .bh-emo .ico { width: 100%; height: 100%; }
+.bh-emo { padding: 4px; }
+.emoji-big { width: 150px; height: 150px; margin: 0 auto; }
+.emoji-big .ico { width: 100%; height: 100%; }
+.mem .back.pic em { display: block; width: 78%; height: 78%; margin: auto; }
+.mem .back.pic .ico { width: 100%; height: 100%; }
+.speech .tod em { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -.35em; }
+.dp-ic { width: 46px; height: 46px; flex: none; }
+.dst-top b .ico, .rp-top b .ico { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; }
+.qt-title span .ico { display: inline-block; width: 30px; height: 30px; vertical-align: middle; }
+.keypad .ok .ico { width: 30px; height: 30px; margin: auto; }
+.ok-mark { color: #1f9d55; font-weight: 700; white-space: nowrap; }
+.dance-ic .ico, .dn-ic .ico { width: 100%; height: 100%; }

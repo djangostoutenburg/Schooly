@@ -3,28 +3,28 @@ const SHOP = {
   hat: { name: 'Hoedjes', items: [['pet', 40, 'Pet'], ['muts', 40, 'Muts'], ['strik', 40, 'Strik'], ['feest', 60, 'Feesthoed'], ['helm', 80, 'Bouwhelm'], ['koptelefoon', 120, 'Koptelefoon'], ['tovenaar', 200, 'Tovenaarshoed'], ['kroon', 300, 'Kroon']] },
   glasses: { name: 'Brillen', items: [['rond', 60, 'Ronde bril'], ['zon', 90, 'Zonnebril'], ['ster', 120, 'Sterrenbril']] },
   pattern: { name: 'Shirts', items: [['streep', 50, 'Strepen'], ['ster', 80, 'Ster'], ['voetbal', 80, 'Voetbalshirt'], ['regenboog', 150, 'Regenboog'], ['cape', 250, 'Superheld'], ['goud', 400, 'Goud']] },
-  pet: { name: 'Huisdieren', items: [['🐥', 60, 'Kuiken'], ['🐹', 80, 'Hamster'], ['🐢', 90, 'Schildpad'], ['🐕', 100, 'Hond'], ['🐈', 120, 'Kat'], ['🦜', 120, 'Papegaai'], ['🦔', 150, 'Egel'], ['🐉', 400, 'Draakje']] }
+  pet: { name: 'Huisdieren', items: [['kuiken', 60, 'Kuiken'], ['hamster', 80, 'Hamster'], ['schildpad', 90, 'Schildpad'], ['hond', 100, 'Hond'], ['kat', 120, 'Kat'], ['papegaai', 120, 'Papegaai'], ['egel', 150, 'Egel'], ['draak', 400, 'Draakje']] }
 };
 const BADGES = [
-  ['first', '🎯', 'Eerste stap', 'Maak je eerste oefening', p => sumStat(p, 'n') >= 1],
-  ['ten', '📘', 'Lekker bezig', 'Maak 10 oefeningen', p => sumStat(p, 'n') >= 10],
-  ['fifty', '📚', 'Doorzetter', 'Maak 50 oefeningen', p => sumStat(p, 'n') >= 50],
-  ['r100', '✅', '100 goed', 'Beantwoord 100 vragen goed', p => sumStat(p, 'r') >= 100],
-  ['r500', '💎', '500 goed', 'Beantwoord 500 vragen goed', p => sumStat(p, 'r') >= 500],
-  ['r1000', '🏆', 'Kampioen', 'Beantwoord 1000 vragen goed', p => sumStat(p, 'r') >= 1000],
-  ['star3', '⭐', 'Sterrenjager', 'Haal 3 sterren bij een onderwerp', p => Object.values(p.stars).some(s => s === 3)],
-  ['star10', '🌟', 'Sterrenregen', 'Haal 3 sterren bij 10 onderwerpen', p => Object.values(p.stars).filter(s => s === 3).length >= 10],
-  ['streak3', '🔥', 'Op dreef', '3 dagen achter elkaar geoefend', p => p.streak.count >= 3],
-  ['streak7', '🚀', 'Weekheld', '7 dagen achter elkaar geoefend', p => p.streak.count >= 7],
-  ['allsub', '🌈', 'Wereldreiziger', 'Bezoek alle 5 eilanden', p => SUBJECTS.every(s => TOPICS.some(t => t.s === s.id && p.stats[t.id]))],
-  ['games3', '🎮', 'Speler', 'Speel 3 verschillende spellen', p => Object.keys(p.gamesPlayed || {}).length >= 3],
-  ['gamesall', '🕹️', 'Spelletjesmeester', 'Speel alle spellen', p => Object.keys(p.gamesPlayed || {}).length >= GAMES.length],
-  ['shop', '🛍️', 'Shopper', 'Koop iets voor je figuur', p => p.owned.some(x => String(x).includes(':'))],
-  ['level5', '🎖️', 'Level 5', 'Bereik level 5', p => levelInfo(p.xp).level >= 5],
-  ['level10', '🥇', 'Level 10', 'Bereik level 10', p => levelInfo(p.xp).level >= 10],
-  ['daily', '📅', 'Dagtaak', 'Voltooi een dagopdracht', p => !!p.daily],
-  ['review', '🔁', 'Foutenjager', 'Oefen je fouten', p => !!p.reviewed],
-  ['rich', '💰', 'Spaarpot', 'Heb 500 munten', p => p.coins >= 500]
+  ['first', Ico.doel, 'Eerste stap', 'Maak je eerste oefening', p => sumStat(p, 'n') >= 1],
+  ['ten', Ico.boek, 'Lekker bezig', 'Maak 10 oefeningen', p => sumStat(p, 'n') >= 10],
+  ['fifty', Ico.boeken, 'Doorzetter', 'Maak 50 oefeningen', p => sumStat(p, 'n') >= 50],
+  ['r100', Ico.check, '100 goed', 'Beantwoord 100 vragen goed', p => sumStat(p, 'r') >= 100],
+  ['r500', Ico.diamant, '500 goed', 'Beantwoord 500 vragen goed', p => sumStat(p, 'r') >= 500],
+  ['r1000', Ico.trofee, 'Kampioen', 'Beantwoord 1000 vragen goed', p => sumStat(p, 'r') >= 1000],
+  ['star3', Ico.ster, 'Sterrenjager', 'Haal 3 sterren bij een onderwerp', p => Object.values(p.stars).some(s => s === 3)],
+  ['star10', Ico.sterren, 'Sterrenregen', 'Haal 3 sterren bij 10 onderwerpen', p => Object.values(p.stars).filter(s => s === 3).length >= 10],
+  ['streak3', Ico.vuur, 'Op dreef', '3 dagen achter elkaar geoefend', p => p.streak.count >= 3],
+  ['streak7', Ico.raket, 'Weekheld', '7 dagen achter elkaar geoefend', p => p.streak.count >= 7],
+  ['allsub', Ico.regenboog, 'Wereldreiziger', 'Bezoek alle 5 eilanden', p => SUBJECTS.every(s => TOPICS.some(t => t.s === s.id && p.stats[t.id]))],
+  ['games3', Ico.gamepad, 'Speler', 'Speel 3 verschillende spellen', p => Object.keys(p.gamesPlayed || {}).length >= 3],
+  ['gamesall', Ico.joystick, 'Spelletjesmeester', 'Speel alle spellen', p => Object.keys(p.gamesPlayed || {}).length >= GAMES.length],
+  ['shop', Ico.tas, 'Shopper', 'Koop iets voor je figuur', p => p.owned.some(x => String(x).includes(':'))],
+  ['level5', Ico.medaille, 'Level 5', 'Bereik level 5', p => levelInfo(p.xp).level >= 5],
+  ['level10', Ico.goud, 'Level 10', 'Bereik level 10', p => levelInfo(p.xp).level >= 10],
+  ['daily', Ico.kalender, 'Dagtaak', 'Voltooi een dagopdracht', p => !!p.daily],
+  ['review', Ico.herhaal, 'Foutenjager', 'Oefen je fouten', p => !!p.reviewed],
+  ['rich', Ico.geldzak, 'Spaarpot', 'Heb 500 munten', p => p.coins >= 500]
 ];
 const TIPS = ['Elke dag een beetje oefenen werkt het best!', 'Fouten maken mag, daar leer je juist van.', 'Met munten koop je nieuwe spullen voor je figuur.', 'Speel eens een spel op een eiland dat je moeilijk vindt.', 'Bij een fout krijg je uitleg. Lees die goed!', 'Kun jij overal 3 sterren halen?', 'Druk op de luidspreker om een vraag te laten voorlezen.', '3 goed op een rij? Dan wordt het iets moeilijker!', 'Je dagopdracht geeft extra veel munten!'];
 
@@ -40,7 +40,7 @@ const App = {
   cleanup: null, sceneKey: null,
   init() {
     Store.load();
-    Store.data.profiles.forEach(p => { if (!p.look) p.look = Art.defaultLook(); if (!p.equip) p.equip = {}; });
+    Store.data.profiles.forEach(p => { if (!p.look) p.look = Art.defaultLook(); if (!p.equip) p.equip = {}; Store.fixPets(p); });
     Store.save();
     addEventListener('hashchange', () => this.route());
     const unlock = e => { Sound.init(); if (!(e.target.closest && e.target.closest('#snd, .speak, #owl, #svoice'))) Speech.unlock(); };
@@ -239,7 +239,7 @@ const App = {
     if (p.streak.last !== d) {
       const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
       p.streak.count = p.streak.last === y ? p.streak.count + 1 : 1; p.streak.last = d;
-      if (p.streak.count > 1) toast(`🔥 ${p.streak.count} dagen op rij! Ga zo door!`);
+      if (p.streak.count > 1) toast(`${Ico.mini('vuur')} ${p.streak.count} dagen op rij! Ga zo door!`);
     }
     const day = this.day(); day.q++; if (ok) day.r++;
     if (tid) { const st = p.stats[tid] || (p.stats[tid] = { r: 0, w: 0, n: 0, t: 0 }); ok ? st.r++ : st.w++; }
@@ -251,13 +251,13 @@ const App = {
     const p = Store.profile, before = levelInfo(p.xp).level;
     p.coins += coins; p.xp += xp;
     const after = levelInfo(p.xp).level;
-    if (after > before) { p.coins += 20; setTimeout(() => { toast(`🎖️ Level ${after}! Je krijgt 20 munten extra!`); Sound.win(); }, 900); }
+    if (after > before) { p.coins += 20; setTimeout(() => { toast(`${Ico.mini('medaille')} Level ${after}! Je krijgt 20 munten extra!`); Sound.win(); }, 900); }
     Store.save();
   },
   checkBadges() {
     const p = Store.profile; let delay = 1500;
     BADGES.forEach(([id, ic, name, , test]) => {
-      if (!p.badges.includes(id) && test(p)) { p.badges.push(id); setTimeout(() => { toast(`🏅 Nieuwe prijs: <b>${name}</b>`); Sound.coin(); }, delay); delay += 2800; }
+      if (!p.badges.includes(id) && test(p)) { p.badges.push(id); setTimeout(() => { toast(`${Ico.mini('rozet')} Nieuwe prijs: <b>${name}</b>`); Sound.coin(); }, delay); delay += 2800; }
     });
     Store.save();
   },
@@ -320,7 +320,7 @@ const App = {
       <div class="home">
         <aside class="home-side">
           <button class="owl-talk" id="owl" aria-label="Laat Olli praten">${Art.owl(dp.key === 'nacht' ? 'think' : 'happy', 96)}<div class="speech"><b>${greet} ${esc(p.name)}!</b>
-            <span class="tod tod-${dp.key}"><em>${dp.icon}</em> ${dp.label} · <span id="clock">${dp.clock}</span></span>
+            <span class="tod tod-${dp.key}"><em>${Ico[dp.icon] || ''}</em> ${dp.label} · <span id="clock">${dp.clock}</span></span>
             <span class="say">${dp.line}</span><span class="tip">${tip}</span><i class="say-ic">${Art.icons.speaker}</i></div></button>
           <button class="quest ${dailyDone ? 'done' : ''}" id="daily" ${dailyDone ? 'disabled' : ''}>
             <span class="q-ic">${dailyDone ? Art.icons.ster : Art.icons.cadeau}</span>
@@ -332,7 +332,7 @@ const App = {
         </aside>
         <section class="map-wrap">${Art.map(stars, p.look)}</section>
       </div>
-      <div class="island-btns">${SUBJECTS.map(s => `<a href="#/subject/${s.id}" class="isl-btn" style="--c:${s.color}"><i>${Art.icons[s.id]}</i><b>${s.name}</b><small>★ ${stars[s.id][0]}/${stars[s.id][1]}</small></a>`).join('')}
+      <div class="island-btns">${SUBJECTS.map(s => `<a href="#/subject/${s.id}" class="isl-btn" style="--c:${s.color}"><i>${Art.icons[s.id]}</i><b>${s.name}</b><small>${Ico.mini('ster')} ${stars[s.id][0]}/${stars[s.id][1]}</small></a>`).join('')}
         <a href="#/games" class="isl-btn" style="--c:#e84393"><i>${Art.icons.spellen}</i><b>Spellen</b><small>${GAMES.length} spellen</small></a></div>`;
     if (!dailyDone) $('#daily', m).onclick = () => this.go('#/daily');
     const sayOwl = (btn, quiet) => { const n = dayPart(); Speech.speak(`${n.greet} ${p.name}! ${n.label}. Het is nu ${n.words}. ${n.line} ${tip}`, 'nl-NL', .9, btn, quiet); };
@@ -355,7 +355,7 @@ const App = {
     const gap = 215, H = ts.length * gap + 60;
     const pts = ts.map((_, i) => [50 + 28 * Math.sin(i * 1.15), 110 + i * gap]);
     const path = pts.map(([x, y], i) => i ? `C ${pts[i - 1][0]} ${pts[i - 1][1] + gap / 2} ${x} ${y - gap / 2} ${x} ${y}` : `M ${x} ${y}`).join(' ');
-    m.innerHTML = `${head(s.name + '-eiland', `★ ${got} van de ${ts.length * 3} sterren verzameld`, Art.icons[sid], s.color)}
+    m.innerHTML = `${head(s.name + '-eiland', `${Ico.mini('ster')} ${got} van de ${ts.length * 3} sterren verzameld`, Art.icons[sid], s.color)}
       <label class="toggle"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> Laat ook oefeningen van andere groepen zien</label>
       <div class="levelpath" style="height:${H}px;--c:${s.color}">
         <svg class="lp-line" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path d="${path}" vector-effect="non-scaling-stroke"/></svg>
@@ -381,7 +381,7 @@ const App = {
     if (p.daily === today()) return this.go('#/home');
     const ts = shuffle(TOPICS.filter(t => p.group >= t.g[0] && p.group <= t.g[1]));
     const qs = Array.from({ length: 8 }, (_, i) => { const t = ts[i % ts.length], q = t.gen(p.group, 2); q._topic = t.id; q.q = `<small class="tag">${t.name}</small><br>` + q.q; return q; });
-    const qz = new Quiz(m, { title: 'Dagopdracht', icon: '🎁', color: '#e84393', questions: qs, mode: 'daily', again: false, onQuit: () => this.go('#/home') });
+    const qz = new Quiz(m, { title: 'Dagopdracht', icon: Ico.cadeau, color: '#e84393', questions: qs, mode: 'daily', again: false, onQuit: () => this.go('#/home') });
     this.cleanup = () => qz.destroy();
   },
   vReview(m) {
@@ -392,7 +392,7 @@ const App = {
     }
     p.reviewed = true; Store.save();
     const qs = p.mistakes.slice(0, 10).map(x => ({ ...x.q, _topic: x.tid, _review: true, options: x.q.options ? shuffle(x.q.options) : undefined }));
-    const qz = new Quiz(m, { title: 'Fouten oefenen', icon: '🔁', color: '#6c5ce7', questions: qs, mode: 'review', onQuit: () => this.go('#/home') });
+    const qz = new Quiz(m, { title: 'Fouten oefenen', icon: Ico.herhaal, color: '#6c5ce7', questions: qs, mode: 'review', onQuit: () => this.go('#/home') });
     this.cleanup = () => qz.destroy();
   },
 
@@ -549,7 +549,7 @@ const App = {
       <div class="panel"><h3>Per vak</h3>${subj.map(x => `<div class="hbar"><span>${x.s.name}</span><div class="track"><div style="width:${x.acc || 0}%;background:${x.s.color}"></div></div><b>${x.acc === null ? '–' : x.acc + '%'}</b><small>${x.r + x.w} vragen</small></div>`).join('')}</div>
       ${weak.length ? `<div class="panel warnbox"><h3>Aandachtspunten</h3><p>Bij deze onderwerpen gaat het nog wat moeizaam. Extra oefenen helpt.</p><ul>${weak.map(x => `<li><b>${x.t.name}</b>: ${x.acc}% goed (${x.st.r + x.st.w} vragen)</li>`).join('')}</ul></div>` : ''}
       <div class="panel"><h3>Alle onderwerpen</h3>${rows.length ? `<div class="scroll"><table class="tbl"><tr><th>Onderwerp</th><th>Vragen</th><th>Goed</th><th>Niveau</th><th>Sterren</th></tr>
-        ${rows.map(x => `<tr><td>${x.t.name}</td><td>${x.st.r + x.st.w}</td><td>${x.acc}%</td><td>${p.levels[x.t.id] || 1}/3</td><td>${'★'.repeat(p.stars[x.t.id] || 0)}</td></tr>`).join('')}</table></div>` : '<p>Nog niets geoefend.</p>'}</div>
+        ${rows.map(x => `<tr><td>${x.t.name}</td><td>${x.st.r + x.st.w}</td><td>${x.acc}%</td><td>${p.levels[x.t.id] || 1}/3</td><td>${Ico.mini('ster').repeat(p.stars[x.t.id] || 0)}</td></tr>`).join('')}</table></div>` : '<p>Nog niets geoefend.</p>'}</div>
       <div class="panel"><h3>Instellingen</h3>
         <label class="lbl" for="sname">Naam</label><input class="field" id="sname" value="${esc(p.name)}" maxlength="16">
         <label class="lbl">Groep</label><div class="chips" id="sgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === p.group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>

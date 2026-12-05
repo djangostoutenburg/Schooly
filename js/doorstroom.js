@@ -4,9 +4,9 @@
    De uitslag is een oefenindicatie (referentieniveau per onderdeel en een indicatie van het toetsadvies), geen officiële uitslag. */
 
 const DST_PARTS = [
-  { id: 'lezen', name: 'Lezen', icon: '📖', color: '#4c9aff', min: 30, desc: '3 teksten met elk 4 vragen', top: '2F' },
-  { id: 'taal', name: 'Taalverzorging', icon: '✏️', color: '#a259ff', min: 20, desc: '16 vragen over spelling, werkwoorden, leestekens en zinnen', top: '2F' },
-  { id: 'rekenen', name: 'Rekenen', icon: '🔢', color: '#ff7a59', min: 35, desc: '16 vragen, open en meerkeuze. Kladpapier mag, rekenmachine niet', top: '1S' }
+  { id: 'lezen', name: 'Lezen', icon: Ico.lezen, color: '#4c9aff', min: 30, desc: '3 teksten met elk 4 vragen', top: '2F' },
+  { id: 'taal', name: 'Taalverzorging', icon: Ico.taal, color: '#a259ff', min: 20, desc: '16 vragen over spelling, werkwoorden, leestekens en zinnen', top: '2F' },
+  { id: 'rekenen', name: 'Rekenen', icon: Ico.rekenen, color: '#ff7a59', min: 35, desc: '16 vragen, open en meerkeuze. Kladpapier mag, rekenmachine niet', top: '1S' }
 ];
 const nl = n => Number(n).toLocaleString('nl-NL');
 const eur = n => '€' + Number(n).toFixed(2).replace('.', ',');
@@ -199,8 +199,8 @@ App.vDoorstroom = function (m, a, b) {
   if (DST_PARTS.some(x => x.id === a)) return this.vDstRun(m, a);
   if (a === 'nieuw') { Dst.newRun(p); return this.go('#/doorstroom'); }
   const r = d.run, last = Dst.latest(p);
-  const status = x => { const pt = r && r.parts[x.id]; if (!pt) return ['Nog niet begonnen', 'Start']; if (pt.done) return ['Ingeleverd ✓', 'Bekijk']; const n = pt.ans.filter(v => v != null && v !== '').length; return [`Bezig: ${n} van ${pt.items.length} beantwoord`, 'Verder']; };
-  m.innerHTML = `${head('Doorstroomtoets oefenen', 'Groep 8 · lezen, taalverzorging en rekenen', '<span class="bh-emo">🎓</span>', '#1e3a8a')}
+  const status = x => { const pt = r && r.parts[x.id]; if (!pt) return ['Nog niet begonnen', 'Start']; if (pt.done) return ['Ingeleverd', 'Bekijk']; const n = pt.ans.filter(v => v != null && v !== '').length; return [`Bezig: ${n} van ${pt.items.length} beantwoord`, 'Verder']; };
+  m.innerHTML = `${head('Doorstroomtoets oefenen', 'Groep 8 · lezen, taalverzorging en rekenen', `<span class="bh-emo">${Ico.diploma}</span>`, '#1e3a8a')}
     <div class="panel dst-rules"><h3>Zo werkt de toets</h3>
       <ul class="checks">
         <li>In groep 8 maak je in februari de <b>doorstroomtoets</b>. Je school kiest welke toets, bijvoorbeeld die van Cito.</li>
@@ -265,7 +265,7 @@ App.vDstNakijken = function (m, id) {
     ${src.items.map((q, k) => { const a = src.ans[k], ok = a != null && a !== '' && isCorrect(q, a); return `<div class="panel dst-check ${ok ? 'ok' : 'nok'}">
       <div class="dst-num">Vraag ${k + 1} · ${q.dom.replace(/^Lezen: /, '')} · niveau ${q.niv}</div>${q.text != null ? `<small class="muted">Bij de tekst "${DST_TEKSTEN[q.text].titel}"</small>` : ''}
       <div class="dst-qt">${q.q}</div>
-      <p>Jouw antwoord: <b>${a ? renderOpt(a) : '—'}</b> ${ok ? '✓' : `<br>Goed antwoord: <b>${renderOpt(q.answer)}</b>`}</p>${!ok ? Explain.add({ type: 'input', q: q.q, answer: q.answer }).explain ? `<div class="explain">${Explain.add({ type: 'input', q: q.q, answer: q.answer }).explain}</div>` : '' : ''}</div>`; }).join('')}`;
+      <p>Jouw antwoord: <b>${a ? renderOpt(a) : '—'}</b> ${ok ? `<span class="ok-mark">${Ico.mini('check')} goed</span>` : `<br>Goed antwoord: <b>${renderOpt(q.answer)}</b>`}</p>${!ok ? Explain.add({ type: 'input', q: q.q, answer: q.answer }).explain ? `<div class="explain">${Explain.add({ type: 'input', q: q.q, answer: q.answer }).explain}</div>` : '' : ''}</div>`; }).join('')}`;
 };
 
 App.vDstRapport = function (m) {
@@ -277,7 +277,7 @@ App.vDstRapport = function (m) {
   const weak = doms.filter(x => x.pc < .6 && x.n >= 2).sort((a, b) => a.pc - b.pc), strong = doms.filter(x => x.pc >= .8 && x.n >= 2).sort((a, b) => b.pc - a.pc);
   const tipTopics = uniq(weak.flatMap(w => DST_TIPS[w.part.id === 'lezen' ? 'lezen' : w.d] || [])).filter(t => TOPIC[t]).slice(0, 5);
   const ladder = ['vmbo-basis', 'vmbo-kader', 'vmbo-gt', 'vmbo-gt/havo', 'havo', 'havo/vwo', 'vwo'];
-  m.innerHTML = `${head('Rapport doorstroomtoets (oefening)', `${esc(p.name)} · gemaakt op ${new Date(res.d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}`, '<span class="bh-emo">🎓</span>', '#1e3a8a', '#/doorstroom')}
+  m.innerHTML = `${head('Rapport doorstroomtoets (oefening)', `${esc(p.name)} · gemaakt op ${new Date(res.d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}`, `<span class="bh-emo">${Ico.diploma}</span>`, '#1e3a8a', '#/doorstroom')}
     <div class="panel dst-rep">
       <div class="rep-head"><div><small>Indicatie toetsadvies</small><b class="rep-adv">${res.adv}</b></div><div><small>Totaal goed</small><b>${res.tot}%</b></div></div>
       <div class="rep-ladder">${ladder.map(l => `<span class="${l === res.adv ? 'on' : ''}">${l}</span>`).join('')}</div>
@@ -308,7 +308,7 @@ App.vHome = function (m) {
   _homeD.call(this, m);
   const p = Store.profile, side = $('.home-side', m); if (!side || p.group < 7) return;
   const r = Dst.data(p).run, n = r ? Object.values(r.parts).filter(x => x.done).length : 0;
-  const card = `<a class="quest small dst-card" href="#/doorstroom">${emo('🎓')}<span class="q-txt"><b>Doorstroomtoets oefenen</b><small>${r && Object.keys(r.parts).length ? `${n} van de 3 onderdelen ingeleverd` : 'Lezen, taalverzorging en rekenen, met rapport'}</small></span></a>`;
+  const card = `<a class="quest small dst-card" href="#/doorstroom">${emo(Ico.diploma)}<span class="q-txt"><b>Doorstroomtoets oefenen</b><small>${r && Object.keys(r.parts).length ? `${n} van de 3 onderdelen ingeleverd` : 'Lezen, taalverzorging en rekenen, met rapport'}</small></span></a>`;
   const t = $('a[href="#/toets"]', side); if (t) t.insertAdjacentHTML('beforebegin', card); else side.insertAdjacentHTML('beforeend', card);
 };
 const _parentsD = App.vParents;

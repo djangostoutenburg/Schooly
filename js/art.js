@@ -142,7 +142,7 @@ Art.icons = {
 Art.game = {
   tafelrace: I(`<path d="M6 40 C 6 32 12 30 18 30 L24 20 H42 L50 30 C 58 30 60 34 60 40 V44 H6Z" fill="#ff6b6b"/><path d="M27 23 H40 L45 30 H24Z" fill="#bfe9ff"/><circle cx="18" cy="45" r="7" fill="#2d3436"/><circle cx="18" cy="45" r="3" fill="#b2bec3"/><circle cx="48" cy="45" r="7" fill="#2d3436"/><circle cx="48" cy="45" r="3" fill="#b2bec3"/>${T(36, 41, '7', 11)}`),
   ballonnen: I(`<path d="M32 46 C 30 52 36 56 32 62" stroke="#636e72" stroke-width="2" fill="none"/><ellipse cx="32" cy="26" rx="18" ry="22" fill="#ff5fa2"/><path d="M28 47 L36 47 L32 43Z" fill="#d63384"/><ellipse cx="25" cy="17" rx="5" ry="8" fill="#fff" opacity=".5"/>${T(32, 32, '9', 16)}`),
-  memory: I(`<rect x="6" y="12" width="28" height="38" rx="6" fill="#6c5ce7" transform="rotate(-10 20 31)"/><rect x="28" y="12" width="28" height="38" rx="6" fill="#fff" stroke="#6c5ce7" stroke-width="3" transform="rotate(10 42 31)"/>${T(19, 37, '?', 20)}${T(43, 38, '★', 18, '#ffd32a')}`),
+  memory: I(`<rect x="6" y="12" width="28" height="38" rx="6" fill="#6c5ce7" transform="rotate(-10 20 31)"/><rect x="28" y="12" width="28" height="38" rx="6" fill="#fff" stroke="#6c5ce7" stroke-width="3" transform="rotate(10 42 31)"/>${T(19, 37, '?', 20)}<path d="M43 27 l3 6 6.5 .7 -5 4.4 1.5 6.4 -6 -3.4 -6 3.4 1.5 -6.4 -5 -4.4 6.5 -.7z" fill="#ffd32a"/>`),
   woordzoeker: I(`<rect x="4" y="6" width="40" height="40" rx="6" fill="#fff" stroke="#0984e3" stroke-width="3"/>${T(15, 22, 'A', 11, '#0984e3')}${T(31, 22, 'B', 11, '#0984e3')}${T(15, 38, 'C', 11, '#0984e3')}<circle cx="36" cy="36" r="13" fill="rgba(116,185,255,.35)" stroke="#2d3436" stroke-width="5"/><path d="M46 46 L58 58" stroke="#2d3436" stroke-width="7" stroke-linecap="round"/>`),
   woordraden: I(`<ellipse cx="20" cy="22" rx="12" ry="15" fill="#ffb020"/><ellipse cx="44" cy="20" rx="12" ry="15" fill="#2ecc71"/><ellipse cx="32" cy="30" rx="12" ry="15" fill="#4c9aff"/><path d="M20 37 L32 60 M44 35 L32 60 M32 45 V60" stroke="#636e72" stroke-width="2"/>${T(32, 35, 'A', 13)}`),
   slang: I(`<path d="M10 50 C 10 38 30 40 32 30 C 34 20 20 22 22 14 C 24 6 44 8 52 12" stroke="#27ae60" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="53" cy="12" r="8" fill="#27ae60"/><circle cx="55" cy="10" r="2.5" fill="#fff"/><path d="M60 14 l4 2 -4 1" stroke="#ff6b6b" stroke-width="2" fill="none"/><circle cx="12" cy="20" r="7" fill="#fdcb6e"/>${T(12, 24, '5', 10, '#2d3436')}`),
@@ -167,7 +167,7 @@ Art.medal = (got, icon, color = '#ffd32a') => `<svg viewBox="0 0 80 100" class="
   <path d="M22 2 L36 40 L28 44 L14 4Z" fill="${got ? '#ff6b6b' : '#ccc'}"/><path d="M58 2 L44 40 L52 44 L66 4Z" fill="${got ? '#4c9aff' : '#bbb'}"/>
   <circle cx="40" cy="64" r="30" fill="${got ? shade(color, -18) : '#b2bec3'}"/><circle cx="40" cy="61" r="30" fill="${got ? color : '#dfe6e9'}"/>
   <circle cx="40" cy="61" r="22" fill="none" stroke="${got ? shade(color, 18) : '#fff'}" stroke-width="3"/>
-  <text x="40" y="72" text-anchor="middle" font-size="28" ${got ? '' : 'opacity=".35"'}>${icon}</text></svg>`;
+  ${String(icon).startsWith('<svg') ? icon.replace(/<svg [^>]*?viewBox="0 0 64 64"[^>]*>/, `<svg x="21" y="42" width="38" height="38" viewBox="0 0 64 64" ${got ? '' : 'opacity=".35" filter="grayscale(1)"'}>`) : ''}</svg>`;
 
 /* ---------- Scène-achtergrond (lucht + heuvels) ---------- */
 Art.SCENES = {

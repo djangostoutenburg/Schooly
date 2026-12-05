@@ -123,7 +123,7 @@ App.recordAnswer = function (tid, ok, q) {
   if (p.streak.last !== d) {
     const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
     p.streak.count = p.streak.last === y ? p.streak.count + 1 : 1; p.streak.last = d;
-    if (p.streak.count > 1) toast(`🔥 ${p.streak.count} dagen op rij! Ga zo door!`);
+    if (p.streak.count > 1) toast(`${Ico.mini('vuur')} ${p.streak.count} dagen op rij! Ga zo door!`);
   }
   const day = this.day(); day.q++; if (ok) day.r++;
   if (tid) {
@@ -161,7 +161,7 @@ App.vReview = function (m) {
   }
   p.reviewed = true; Store.save();
   const qs = due.slice(0, 10).map(x => ({ ...x.q, _topic: x.tid, _review: true, options: x.q.options ? shuffle(x.q.options) : undefined }));
-  const qz = new Quiz(m, { title: 'Herhalen', icon: '🔁', color: '#6c5ce7', questions: qs, mode: 'review', onQuit: () => this.go('#/home') });
+  const qz = new Quiz(m, { title: 'Herhalen', icon: Ico.herhaal, color: '#6c5ce7', questions: qs, mode: 'review', onQuit: () => this.go('#/home') });
   this.cleanup = () => qz.destroy();
 };
 
@@ -175,7 +175,7 @@ App.vDaily = function (m) {
   const ts = []; for (let i = 0; ts.length < 8 && i < 40; i++) { const l = bySub[(i + seed) % bySub.length]; if (l.length) ts.push(l[(Math.floor(i / bySub.length) + seed) % l.length]); }
   const used = new Set();
   const qs = ts.map(t => { const q = Fresh.pick(p, t.id, () => t.gen(p.group, Math.max(1, Math.min(3, p.levels[t.id] || 2))), used); q._topic = t.id; q.q = `<small class="tag">${t.name}</small><br>` + q.q; return q; });
-  const qz = new Quiz(m, { title: 'Dagopdracht', icon: '🎁', color: '#e84393', questions: qs, mode: 'daily', again: false, onQuit: () => this.go('#/home') });
+  const qz = new Quiz(m, { title: 'Dagopdracht', icon: Ico.cadeau, color: '#e84393', questions: qs, mode: 'daily', again: false, onQuit: () => this.go('#/home') });
   this.cleanup = () => qz.destroy();
 };
 
@@ -202,17 +202,17 @@ const NIV = ['', 'Niveau 1', 'Niveau 2', 'Niveau 3', 'Niveau 4'];
 
 /* ================= Seizoenen ================= */
 const SEASONS = [
-  { id: 'sint', name: 'Sinterklaas', icon: '🎁', color: '#d63031', from: [11, 15], to: [12, 5], goal: 40, txt: 'Help de Pieten: beantwoord 40 vragen goed' },
-  { id: 'kerst', name: 'Winterfeest', icon: '🎄', color: '#00a86b', from: [12, 6], to: [12, 31], goal: 50, txt: 'Versier de boom: beantwoord 50 vragen goed' },
-  { id: 'winter', name: 'IJspret', icon: '⛸️', color: '#4c9aff', from: [1, 1], to: [2, 28], goal: 60, txt: 'Schaats de toertocht: beantwoord 60 vragen goed' },
-  { id: 'lente', name: 'Lentekriebels', icon: '🌷', color: '#e84393', from: [3, 1], to: [5, 31], goal: 80, txt: 'Laat de bloemen groeien: beantwoord 80 vragen goed' },
-  { id: 'zomer', name: 'Zomerspelen', icon: '☀️', color: '#ffb020', from: [6, 1], to: [8, 31], goal: 80, txt: 'Win de zomerspelen: beantwoord 80 vragen goed' },
-  { id: 'herfst', name: 'Herfstavontuur', icon: '🍂', color: '#e17055', from: [9, 1], to: [11, 14], goal: 80, txt: 'Verzamel bladeren: beantwoord 80 vragen goed' }
+  { id: 'sint', name: 'Sinterklaas', icon: 'sint', color: '#d63031', from: [11, 15], to: [12, 5], goal: 40, txt: 'Help de Pieten: beantwoord 40 vragen goed' },
+  { id: 'kerst', name: 'Winterfeest', icon: 'kerst', color: '#00a86b', from: [12, 6], to: [12, 31], goal: 50, txt: 'Versier de boom: beantwoord 50 vragen goed' },
+  { id: 'winter', name: 'IJspret', icon: 'schaats', color: '#4c9aff', from: [1, 1], to: [2, 28], goal: 60, txt: 'Schaats de toertocht: beantwoord 60 vragen goed' },
+  { id: 'lente', name: 'Lentekriebels', icon: 'tulp', color: '#e84393', from: [3, 1], to: [5, 31], goal: 80, txt: 'Laat de bloemen groeien: beantwoord 80 vragen goed' },
+  { id: 'zomer', name: 'Zomerspelen', icon: 'zomer', color: '#ffb020', from: [6, 1], to: [8, 31], goal: 80, txt: 'Win de zomerspelen: beantwoord 80 vragen goed' },
+  { id: 'herfst', name: 'Herfstavontuur', icon: 'herfst', color: '#e17055', from: [9, 1], to: [11, 14], goal: 80, txt: 'Verzamel bladeren: beantwoord 80 vragen goed' }
 ];
-SEASONS.forEach(s => BADGES.push([`ev_${s.id}`, s.icon, s.name, `Voltooi de seizoensuitdaging ${s.name}`, p => Object.keys(p.events || {}).some(k => k.startsWith(s.id + '-'))]));
-BADGES.push(['toets', '📝', 'Toetsklaar', 'Maak een toetstraining', p => (p.toetsen || []).length > 0]);
-BADGES.push(['lezer', '📖', 'Boekenwurm', 'Lees 3 verhaaltjes in de leeshoek', p => Object.keys(p.read || {}).length >= 3]);
-BADGES.push(['doel', '🎯', 'Doelgericht', 'Haal een weekdoel', p => !!p.goalsDone]);
+SEASONS.forEach(s => BADGES.push([`ev_${s.id}`, Ico[s.icon], s.name, `Voltooi de seizoensuitdaging ${s.name}`, p => Object.keys(p.events || {}).some(k => k.startsWith(s.id + '-'))]));
+BADGES.push(['toets', Ico.toets, 'Toetsklaar', 'Maak een toetstraining', p => (p.toetsen || []).length > 0]);
+BADGES.push(['lezer', Ico.boek, 'Boekenwurm', 'Lees 3 verhaaltjes in de leeshoek', p => Object.keys(p.read || {}).length >= 3]);
+BADGES.push(['doel', Ico.doel, 'Doelgericht', 'Haal een weekdoel', p => !!p.goalsDone]);
 
 const Slim = {
   mmss(ms) { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${pad2(s % 60)}`; },
@@ -234,7 +234,7 @@ const Slim = {
     p.events = p.events || {};
     if (!p.events[s.key] && this.seasonProgress(p, s) >= s.goal) {
       p.events[s.key] = today(); p.coins += 100; Store.save();
-      setTimeout(() => { toast(`${s.icon} ${s.name} gehaald! Je krijgt 100 munten.`); Sound.win(); confetti(); }, 600);
+      setTimeout(() => { toast(`${Ico.mini(s.icon)} ${s.name} gehaald! Je krijgt 100 munten.`); Sound.win(); confetti(); }, 600);
     }
   },
 
@@ -247,7 +247,7 @@ const Slim = {
   checkGoal(p) {
     const g = this.goal(p); if (!g || g.done || g.have < g.target) return;
     p.goal.done = true; p.goalsDone = (p.goalsDone || 0) + 1; p.coins += 50; Store.save();
-    setTimeout(() => { toast(`🎯 Weekdoel gehaald: ${g.t.name}! +50 munten`); Sound.win(); }, 1200);
+    setTimeout(() => { toast(`${Ico.mini('doel')} Weekdoel gehaald: ${g.t.name}! +50 munten`); Sound.win(); }, 1200);
   },
 
   /* --- schermtijd --- */
@@ -294,7 +294,7 @@ App.vToets = function (m, a) {
   const p = Store.profile, g = p.group;
   if (a !== 'start') {
     const hist = (p.toetsen || []).slice(-5).reverse();
-    m.innerHTML = `${head('Toetstraining', `Groep ${g} · oefenen zoals bij een toets op school`, '<span class="bh-emo">📝</span>', '#00a3a3')}
+    m.innerHTML = `${head('Toetstraining', `Groep ${g} · oefenen zoals bij een toets op school`, `<span class="bh-emo">${Ico.toets}</span>`, '#00a3a3')}
       <div class="panel toets-intro">
         <h3>Zo werkt het</h3>
         <ul class="checks"><li>20 vragen door elkaar: rekenen, taal, spelling${g >= 5 ? ', Engels' : ''} en wereld</li><li>Geen joker en geen hulp, net als op school</li><li>Er loopt een klokje mee, maar neem gerust de tijd</li><li>Na afloop zie je per vak hoe het ging</li></ul>
@@ -310,7 +310,7 @@ App.vToets = function (m, a) {
     const ts = shuffle(avail(s));
     for (let i = 0; i < n; i++) { const t = ts[i % ts.length]; const q = Fresh.pick(p, t.id, () => t.gen(g, 2), used); q._topic = t.id; q._s = s; q.q = `<small class="tag">${SUBJECTS.find(x => x.id === s).name}</small><br>` + q.q; qs.push(q); }
   });
-  const qz = new Quiz(m, { title: 'Toetstraining', icon: '📝', color: '#00a3a3', questions: shuffle(qs), mode: 'toets', noJoker: true, clock: true, again: false, onQuit: () => this.go('#/toets') });
+  const qz = new Quiz(m, { title: 'Toetstraining', icon: Ico.toets, color: '#00a3a3', questions: shuffle(qs), mode: 'toets', noJoker: true, clock: true, again: false, onQuit: () => this.go('#/toets') });
   this.cleanup = () => qz.destroy();
 };
 
@@ -336,7 +336,7 @@ App.vLezen = function (m, id) {
   $('#sq', m).onclick = () => {
     Speech.stop();
     const qs = shuffle(st.v).map(([q, a, w]) => ({ ...MC(q, a, w), _topic: 'lezen', visual: `<details class="reading-mini"><summary>Lees het verhaal nog eens</summary><div class="reading"><h4>${st.titel}</h4><p>${st.tekst}</p></div></details>` }));
-    const qz = new Quiz(m, { title: st.titel, icon: '📖', color: '#4c9aff', questions: qs, mode: 'lezen', storyId: st.id, onQuit: () => this.go('#/lezen') });
+    const qz = new Quiz(m, { title: st.titel, icon: Ico.boek, color: '#4c9aff', questions: qs, mode: 'lezen', storyId: st.id, onQuit: () => this.go('#/lezen') });
     this.cleanup = () => qz.destroy();
   };
 };
@@ -368,13 +368,13 @@ App.vHome = function (m) {
   _home.call(this, m);
   const p = Store.profile, side = $('.home-side', m); if (!side) return;
   const due = Slim.dueCount(p), rev = $('a[href="#/review"]', side);
-  if (rev) rev.outerHTML = `<a class="quest small" href="#/review">${emo('🔁')}<span class="q-txt"><b>Herhalen</b><small>${due ? `${due} ${due === 1 ? 'vraag staat' : 'vragen staan'} klaar om te herhalen` : p.mistakes.length ? 'Alles herhaald voor vandaag!' : 'Nog niets om te herhalen. Knap!'}</small></span>${due ? `<span class="go">${due}</span>` : ''}</a>`;
+  if (rev) rev.outerHTML = `<a class="quest small" href="#/review">${emo(Ico.herhaal)}<span class="q-txt"><b>Herhalen</b><small>${due ? `${due} ${due === 1 ? 'vraag staat' : 'vragen staan'} klaar om te herhalen` : p.mistakes.length ? 'Alles herhaald voor vandaag!' : 'Nog niets om te herhalen. Knap!'}</small></span>${due ? `<span class="go">${due}</span>` : ''}</a>`;
   const s = Slim.season(), gl = Slim.goal(p), cards = [];
   if (s) { const r = Math.min(s.goal, Slim.seasonProgress(p, s)), done = p.events && p.events[s.key];
-    cards.push(`<div class="quest small season" style="--c:${s.color}">${emo(s.icon)}<span class="q-txt"><b>${s.name}</b><small>${done ? 'Gehaald! Je prijs staat in de prijzenkast.' : `${s.txt}. Nog ${s.left + 1} ${s.left ? 'dagen' : 'dag'}.`}</small><span class="mini-bar"><span style="width:${r / s.goal * 100}%"></span></span></span><em class="cnt">${r}/${s.goal}</em></div>`); }
-  if (gl) cards.push(`<a class="quest small" href="#/play/${gl.tid}">${emo('🎯')}<span class="q-txt"><b>Weekdoel: ${gl.t.name}</b><small>${gl.done ? 'Gehaald! Super gedaan.' : `Oefen ${gl.target} rondes deze week · +50 munten`}</small><span class="mini-bar"><span style="width:${gl.have / gl.target * 100}%"></span></span></span><em class="cnt">${gl.have}/${gl.target}</em></a>`);
-  cards.push(`<a class="quest small" href="#/lezen">${emo('📖')}<span class="q-txt"><b>Leeshoek</b><small>Verhaaltjes lezen en vragen beantwoorden</small></span></a>`);
-  cards.push(`<a class="quest small" href="#/toets">${emo('📝')}<span class="q-txt"><b>Toetstraining</b><small>Oefen zoals bij een toets op school</small></span></a>`);
+    cards.push(`<div class="quest small season" style="--c:${s.color}">${emo(Ico[s.icon])}<span class="q-txt"><b>${s.name}</b><small>${done ? 'Gehaald! Je prijs staat in de prijzenkast.' : `${s.txt}. Nog ${s.left + 1} ${s.left ? 'dagen' : 'dag'}.`}</small><span class="mini-bar"><span style="width:${r / s.goal * 100}%"></span></span></span><em class="cnt">${r}/${s.goal}</em></div>`); }
+  if (gl) cards.push(`<a class="quest small" href="#/play/${gl.tid}">${emo(Ico.doel)}<span class="q-txt"><b>Weekdoel: ${gl.t.name}</b><small>${gl.done ? 'Gehaald! Super gedaan.' : `Oefen ${gl.target} rondes deze week · +50 munten`}</small><span class="mini-bar"><span style="width:${gl.have / gl.target * 100}%"></span></span></span><em class="cnt">${gl.have}/${gl.target}</em></a>`);
+  cards.push(`<a class="quest small" href="#/lezen">${emo(Ico.boek)}<span class="q-txt"><b>Leeshoek</b><small>Verhaaltjes lezen en vragen beantwoorden</small></span></a>`);
+  cards.push(`<a class="quest small" href="#/toets">${emo(Ico.toets)}<span class="q-txt"><b>Toetstraining</b><small>Oefen zoals bij een toets op school</small></span></a>`);
   const others = Store.data.profiles.filter(x => x.id !== p.id);
   if (others.length) {
     const wk = Array.from({ length: dayNo() - weekStart() + 1 }, (_, i) => dateOf(weekStart() + i));
