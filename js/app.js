@@ -124,7 +124,7 @@ const App = {
     if (!p && view !== 'profiles') return this.go('#/profiles');
     if (p) this.touchStreak();
     const focus = ['play', 'daily', 'review', 'game'].includes(view);
-    const fn = { profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, badges: this.vBadges, parents: this.vParents }[view] || this.vHome;
+    const fn = { profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents }[view] || this.vHome;
     const dir = this.direction(view);
     this.prevView = view;
     if (view !== 'parents') this.parentOk = false;
@@ -155,7 +155,7 @@ const App = {
   },
   setNav(view) {
     const items = [['home', 'Kaart', 'kaart', '#/home'], ['games', 'Spellen', 'spellen', '#/games'], ['shop', 'Mijn figuur', 'figuur', '#/shop'], ['badges', 'Prijzen', 'prijzen', '#/badges'], ['parents', 'Ouders', 'ouders', '#/parents']];
-    const act = view === 'subject' ? 'home' : view, i = items.findIndex(x => x[0] === act), p = Store.profile;
+    const act = view === 'subject' ? 'home' : view === 'kamer' ? 'shop' : view, i = items.findIndex(x => x[0] === act), p = Store.profile;
     const cheap = Math.min(...Object.entries(SHOP).flatMap(([k, c]) => c.items.filter(([id]) => !p.owned.includes(k + ':' + id)).map(x => x[1])));
     if (act === 'badges') p.badgesSeen = p.badges.length;
     if (act === 'shop') p.shopSeen = p.coins;
@@ -407,9 +407,9 @@ const App = {
 
   /* ---------- Mijn figuur / winkel ---------- */
   vShop(m, tab = 'basis') {
-    if (tab !== 'basis' && !SHOP[tab]) tab = 'basis';
+    if (tab !== 'basis' && tab !== 'dans' && !SHOP[tab]) tab = 'basis';
     const p = Store.profile, L = p.look;
-    const tabs = [['basis', 'Uiterlijk'], ...Object.entries(SHOP).map(([k, c]) => [k, c.name])];
+    const tabs = [['basis', 'Uiterlijk'], ...Object.entries(SHOP).map(([k, c]) => [k, c.name]), ['dans', 'Dansjes']];
     let grid = '';
     if (tab === 'basis') {
       const sw = (key, list) => `<div class="swatches" data-k="${key}">${list.map(c => `<button class="sw ${L[key] === c ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="kleur"></button>`).join('')}</div>`;
@@ -417,19 +417,40 @@ const App = {
         <label class="lbl">Haar</label><div class="chips" id="phair">${Art.HAIR.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${L.hair === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <label class="lbl">Haarkleur</label>${sw('hairColor', Art.HAIRC)}<label class="lbl">Shirtkleur</label>${sw('shirt', Art.SHIRT)}
         <p class="muted">Uiterlijk aanpassen is gratis. Spullen koop je met munten in de andere tabbladen.</p></div>`;
+    } else if (tab === 'dans') {
+      grid = `<div class="shop-grid">${Figuur.DANCES.map(([id, price, label]) => {
+        const key = 'dans:' + id, owned = price === 0 || p.owned.includes(key), on = (p.equip.dance || 'zwaai') === id;
+        return `<button class="shop-item dance-item ${on ? 'on' : ''} ${owned ? 'owned' : ''} ${!owned && p.coins < price ? 'poor' : ''}" data-id="${id}" data-price="${price}">
+          <span class="si-prev"><span class="dance-prev dance-loop-${id}">${Art.kid(L, 70)}</span></span><b>${label}</b>
+          <span class="si-price">${on ? 'Aan' : owned ? 'Gebruiken' : `<i>${Art.icons.munt}</i>${price}`}</span></button>`; }).join('')}</div>`;
     } else {
       grid = `<div class="shop-grid">${SHOP[tab].items.map(([id, price, label]) => {
         const key = tab + ':' + id, owned = p.owned.includes(key), on = tab === 'pet' ? p.equip.pet === id : L[tab] === id;
-        const prev = tab === 'pet' ? `<span class="pet-prev">${id}</span>` : Art.kid({ ...L, [tab]: id }, 84);
+        const prev = tab === 'pet' ? `<span class="pet-prev">${Art.pet(id)}</span>` : Art.kid({ ...L, [tab]: id }, 84);
         return `<button class="shop-item ${on ? 'on' : ''} ${owned ? 'owned' : ''} ${!owned && p.coins < price ? 'poor' : ''}" data-id="${id}" data-price="${price}">
           <span class="si-prev">${prev}</span><b>${label}</b>
           <span class="si-price">${on ? 'Aan' : owned ? 'Gebruiken' : `<i>${Art.icons.munt}</i>${price}`}</span></button>`; }).join('')}</div>`;
     }
     m.innerHTML = `${head('Mijn figuur', `Je hebt ${p.coins} munten. Verdien meer door te oefenen en te spelen!`, Art.icons.figuur, '#a259ff')}
       <div class="shop">
-        <div class="panel dressing"><div class="stage-podium" id="me">${Art.kid(L, 200)}${p.equip.pet ? `<span class="pet">${p.equip.pet}</span>` : ''}</div><b class="me-name">${esc(p.name)}</b></div>
+        <div class="panel dressing"><button class="stage-podium" id="me" aria-label="Laat je figuur dansen">${Art.kid(L, 200)}${p.equip.pet ? `<span class="pet">${Art.pet(p.equip.pet)}</span>` : ''}</button><b class="me-name">${esc(p.name)}</b><small class="muted">Tik op je figuur om te dansen!</small>
+          <div class="fig-acts"><a class="fig-act" href="#/kamer"><i>${Art.icons.kamer}</i><b>Mijn kamer</b><small>Richt je kamer in</small></a><a class="fig-act" href="#/game/renner"><i>${Art.game.renner}</i><b>Rennen &amp; rekenen</b><small>Speel met je figuur</small></a></div></div>
         <div class="shop-main"><div class="tabs">${tabs.map(([k, l]) => `<a href="#/shop/${k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</div>${grid}</div>
       </div>`;
+    $('#me', m).onclick = () => Figuur.dance($('#me .kid', m), p.equip.dance || 'zwaai');
+    if (tab === 'dans') {
+      $$('.shop-item', m).forEach(b => b.onclick = async () => {
+        const id = b.dataset.id, price = +b.dataset.price, key = 'dans:' + id;
+        if (price > 0 && !p.owned.includes(key)) {
+          if (p.coins < price) { toast(`Je hebt nog ${price - p.coins} munten tekort. Oefen nog even!`); Sound.bad(); return; }
+          if (!(await ask(`Wil je dit dansje kopen voor <b>${price} munten</b>?`, 'Kopen!', 'Nee'))) return;
+          p.coins -= price; p.owned.push(key); Sound.coin(); confetti(1000);
+        }
+        p.equip.dance = id; Store.save(); this.route();
+        setTimeout(() => Figuur.dance($('#me .kid'), id), 350);
+      });
+      return;
+    }
     if (tab === 'basis') {
       $$('.swatches', m).forEach(w => $$('.sw', w).forEach(b => b.onclick = () => { L[w.dataset.k] = b.dataset.v; Store.save(); Sound.click(); this.route(); }));
       $$('#phair button', m).forEach(b => b.onclick = () => { L.hair = b.dataset.v; Store.save(); Sound.click(); this.route(); });
