@@ -114,6 +114,8 @@
     diamant: `${P('M16 10 H48 L60 24 L32 58 L4 24Z', '#7df9ff')}${P('M4 24 H60 M16 10 L24 24 L32 58 L40 24 L48 10 M24 24 L32 10 L40 24', 'none', 'stroke-width="2"')}${hl('M18 14 H26 L20 22Z')}`,
     luidspreker: `${P('M8 24 H18 L32 12 V52 L18 40 H8Z', '#4c9aff')}${P('M40 22 C 46 28 46 36 40 42 M46 16 C 56 26 56 38 46 48', 'none', 'stroke-width="4"')}`,
     vink: `${P('M12 34 L26 48 L52 18', 'none', 'stroke="#fff" stroke-width="8"')}`,
+    menu: `${R(10, 14, 44, 8, 4, '#7a5cff')}${R(10, 28, 44, 8, 4, '#7a5cff')}${R(10, 42, 44, 8, 4, '#7a5cff')}`,
+    inklap: `${P('M14 40 L32 22 L50 40', 'none', 'stroke="#7a5cff" stroke-width="8"')}`,
     /* dagdelen */
     ochtend: `${P('M8 48 H56', 'none', 'stroke-width="3"')}${P('M14 48 A18 18 0 0 1 50 48Z', '#ffd32a')}${P('M32 14 V22 M12 26 L18 31 M52 26 L46 31', 'none', 'stroke="#ffb020" stroke-width="4"')}${eye(26, 40)}${eye(38, 40)}`,
     middag: `${C(26, 26, 16, '#ffd32a')}${P('M26 2 V6 M4 26 H8 M10 10 L13 13 M42 10 L39 13', 'none', 'stroke="#ffb020" stroke-width="3.4"')}${P('M22 54 Q14 54 14 46 Q14 38 22 38 Q24 30 34 30 Q44 30 46 38 Q56 38 56 46 Q56 54 48 54Z', '#fff')}`,

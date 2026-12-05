@@ -182,8 +182,12 @@ const App = {
     const dots = { home: p.daily !== today(), shop: p.coins >= cheap && p.coins > (p.shopSeen || 0), badges: p.badges.length > (p.badgesSeen || 0) };
     let nav = $('#navwrap .bottomnav');
     if (!nav) {
-      $('#navwrap').innerHTML = `<nav class="bottomnav" aria-label="Menu"><span class="nav-ind"></span>${items.map(([v, l, ic, h]) => `<a href="${h}" data-v="${v}"><i>${Art.icons[ic]}<b class="dot"></b></i><span>${l}</span></a>`).join('')}</nav>`;
+      $('#navwrap').innerHTML = `<button class="nav-tog" id="navtog" aria-label="Menu in- of uitklappen"><i class="nt-open">${Ico.menu}</i><i class="nt-close">${Ico.inklap}</i><span>Menu</span></button><nav class="bottomnav" aria-label="Menu"><span class="nav-ind"></span>${items.map(([v, l, ic, h]) => `<a href="${h}" data-v="${v}"><i>${Art.icons[ic]}<b class="dot"></b></i><span>${l}</span></a>`).join('')}</nav>`;
       nav = $('#navwrap .bottomnav');
+      /* liggende tablet: het menu staat bovenin en is in te klappen (keuze wordt onthouden) */
+      let keep = null; try { keep = localStorage.getItem('slimzy_navmini'); } catch (e) { }
+      $('#navwrap').classList.toggle('mini', keep === '1');
+      $('#navtog').onclick = () => { const w = $('#navwrap'), mini = !w.classList.contains('mini'); w.classList.toggle('mini', mini); try { localStorage.setItem('slimzy_navmini', mini ? '1' : '0'); } catch (e) { } Sound.click(); };
     }
     nav.style.setProperty('--i', Math.max(0, i));
     nav.classList.toggle('noind', i < 0);
