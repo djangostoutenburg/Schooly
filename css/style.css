@@ -1100,3 +1100,13 @@ body[data-view="welkom"] #main { max-width: 1100px; }
 .code-av { display: flex; justify-content: center; }
 .code-av svg { display: block; }
 .small { font-size: .85rem; margin-top: 14px; }
+/* voordelen op de landingspagina */
+.lp-chips { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-weight: 800; color: #2d2550; }
+.lp-chips span { display: inline-flex; align-items: center; gap: 6px; }
+.lp-chips .lp-ck { width: 22px; height: 22px; }
+.lp-ben { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 12px; }
+.lp-bc { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 20px; background: color-mix(in srgb, var(--c) 12%, #fff); border: 3px solid #2d2550; box-shadow: 0 5px 0 rgba(45, 37, 80, .18); }
+.lp-bc i { width: 52px; height: 52px; display: grid; place-items: center; background: #fff; border: 3px solid #2d2550; border-radius: 16px; padding: 6px; margin-bottom: 4px; }
+.lp-bc i svg { width: 100%; height: 100%; display: block; }
+.lp-bc b { font-size: 1.1rem; color: #2d2550; }
+.lp-bc small { color: var(--muted); font-size: .95rem; line-height: 1.3; }

@@ -10,12 +10,25 @@
   ];
   const check = `<svg viewBox="0 0 32 32" class="lp-ck" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#2ecc71" stroke="${O}" stroke-width="2.4"/><path d="M10 16 L14.5 20.5 L22 11" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
+  const BENEFITS = [
+    [() => Art.icons.spellen, '#e84393', 'Leren met echte spellen', 'Racen, ballonnen knallen, vangen: oefenen voelt als spelen.'],
+    [() => Art.icons.kaart, '#2ecc71', 'Precies op niveau', 'Opdrachten per groep, van groep 3 tot en met groep 8.'],
+    [() => Art.icons.geluid, '#4c9aff', 'Alles wordt voorgelezen', 'Een natuurlijke stem leest voor. Fijn als lezen nog lastig is.'],
+    [() => Art.icons.taal, '#ffb020', 'Plaatjes voor de jongsten', 'Groep 3 en 4 tellen en rekenen met plaatjes in plaats van tekst.'],
+    [() => Art.icons.munt, '#f0b400', 'Belonen werkt', 'Munten, sterren en prijzen houden kinderen gemotiveerd.'],
+    [() => Art.icons.figuur, '#a259ff', 'Eigen figuur en kamer', 'Kleed je figuur aan, leer het dansen en richt je kamer in.'],
+    [() => Art.icons.vuur, '#ff7a29', 'Elke dag even oefenen', 'Een opdracht van de dag en een reeks om vol te houden.'],
+    [() => Art.icons.ouders, '#00b894', 'Inzicht voor ouders', 'Zie per vak hoe het gaat, achter een eigen pincode.'],
+    [() => Art.icons.slot, '#636e72', 'Veilig en privé', 'Geen reclame, geen aankopen met echt geld, gegevens blijven op het apparaat.'],
+    [() => Art.icons.cadeau, '#ff6b6b', 'Gratis en offline', 'Gewoon gratis, en werkt ook zonder internet.']
+  ];
+
   App.vWelkom = function (m) {
     const p = Store.profile, ps = Store.data.profiles;
     const games = GAMES.slice(0, 8);
     m.innerHTML = `<div class="lp">
       <header class="lp-top"><span class="lp-brand">${Art.owl('happy', 40)}<b>Schooly</b></span>
-        <nav class="lp-nav"><button data-to="lp-vakken">Vakken</button><button data-to="lp-spellen">Spellen</button><button data-to="lp-ouders">Ouders</button></nav>
+        <nav class="lp-nav"><button data-to="lp-waarom">Waarom</button><button data-to="lp-vakken">Vakken</button><button data-to="lp-spellen">Spellen</button><button data-to="lp-ouders">Ouders</button></nav>
         <a class="btn primary lp-login" href="#/profiles">${p ? 'Naar de app' : 'Inloggen'}</a></header>
 
       <section class="gw lp-hero">${World.scene('park')}
@@ -26,6 +39,7 @@
             <p>Oefen rekenen, taal, spelling, Engels en wereldoriëntatie met korte opdrachten, leuke spellen en jouw eigen figuur. Olli de uil helpt je op weg en leest alles voor.</p>
             <div class="lp-cta">${p ? `<a class="btn play big" href="#/home">Verder als ${esc(p.name)}</a>` : `<a class="btn play big" href="#/profiles/nieuw">Gratis beginnen</a>`}
               <a class="btn lp-ghost" href="#/profiles">${ps.length ? 'Inloggen' : 'Ik heb al een account'}</a></div>
+            <div class="lp-chips"><span>${check} Gratis</span><span>${check} Geen reclame</span><span>${check} Met voorlezen</span></div>
           </div>
           <div class="lp-hero-art" aria-hidden="true">
             <span class="lp-b b1">${World.balloon('#ff5a5f', '7')}</span><span class="lp-b b2">${World.balloon('#4cc9ff', 'A')}</span><span class="lp-b b3">${World.balloon('#ffd32a', '+')}</span>
@@ -33,6 +47,9 @@
           </div>
         </div>
       </section>
+
+      <section class="lp-sec" id="lp-waarom"><h2>Waarom kinderen en ouders Schooly fijn vinden</h2><p class="lp-lead">Alles wat je nodig hebt om elke dag een paar minuten met plezier te oefenen.</p>
+        <div class="lp-ben">${BENEFITS.map(([ic, c, t, d]) => `<div class="lp-bc" style="--c:${c}"><i>${ic()}</i><b>${t}</b><small>${d}</small></div>`).join('')}</div></section>
 
       <div class="lp-stats"><div><b>${SUBJECTS.length}</b><span>vakken</span></div><div><b>${TOPICS.length}</b><span>onderwerpen</span></div><div><b>${GAMES.length}</b><span>spellen</span></div><div><b>6</b><span>groepen</span></div></div>
 
