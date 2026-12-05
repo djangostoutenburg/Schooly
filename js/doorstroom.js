@@ -230,7 +230,7 @@ App.vDoorstroom = function (m, a, b) {
         <li>Er loopt een klok mee. Probeer binnen de tijd te blijven, maar raak niet in paniek. Word je onrustig van de klok? Zet hem dan hieronder uit.</li>
       </ul>
       <label class="toggle dst-klok"><input type="checkbox" id="dklok" ${d.klok === false ? '' : 'checked'}> Klok laten zien tijdens de toets</label>
-      <p class="muted">Dit is een oefentoets van Slimzy met eigen vragen in de stijl van de echte toets. De uitslag is een indicatie, geen officiële uitslag.</p></div>
+      <p class="muted">Dit is een oefentoets van Slimzy met eigen vragen in de stijl van de echte toets. De uitslag is een indicatie, geen officiële uitslag. Aan deze oefentoets en de uitslag kunnen geen rechten worden ontleend.</p></div>
     <div class="dst-parts">${DST_PARTS.map(x => { const [s, btn] = status(x); return `<a class="dst-part" href="#/doorstroom/${x.id}" style="--c:${x.color}"><span class="dp-ic">${x.icon}</span><span class="dp-txt"><b>${x.name}</b><small>${x.desc} · ${x.min} minuten</small><em>${s}</em></span><span class="go">${btn}</span></a>`; }).join('')}</div>
     ${last ? `<a class="btn primary big block" href="#/doorstroom/rapport">Bekijk het rapport van ${new Date(last.d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</a>` : ''}
     ${r && Object.keys(r.parts).length ? `<button class="btn block dst-reset" id="dnew">Opnieuw beginnen met nieuwe vragen</button>` : ''}`;
@@ -320,7 +320,7 @@ App.vDstRapport = function (m) {
       ${tipTopics.length ? `<p><b>Oefen in Slimzy:</b></p><div class="chips">${tipTopics.map(t => `<a class="chipbtn" href="#/play/${t}">${TOPIC[t].name}</a>`).join('')}${weak.some(w => w.part.id === 'lezen') ? '<a class="chipbtn" href="#/lezen">Leeshoek</a>' : ''}</div>` : ''}
       <p><b>Goed om te weten:</b> is het toetsadvies van de echte doorstroomtoets hoger dan het schooladvies, dan moet de school het schooladvies opnieuw bekijken. Het schooladvies kan dan omhoog, nooit omlaag.</p></div>
     ${hist.length > 1 ? `<div class="panel"><h3>Ontwikkeling</h3>${hist.map(h => `<div class="hist-row"><span>${new Date(h.d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}</span><div class="track"><div style="width:${h.tot}%"></div></div><b>${h.tot}% · ${h.adv}</b></div>`).join('')}</div>` : ''}
-    <div class="panel"><p class="muted"><b>Let op:</b> dit is een oefenrapport van Slimzy, geen officiële uitslag van Cito of een andere toetsaanbieder. De echte toets gebruikt andere vragen en een eigen berekening. Gebruik dit rapport om te zien waar je kind staat en wat het nog kan oefenen.</p>
+    <div class="panel"><p class="muted"><b>Let op:</b> dit is een oefenrapport van Slimzy, geen officiële uitslag van Cito of een andere toetsaanbieder. De echte toets gebruikt andere vragen en een eigen berekening. Gebruik dit rapport om te zien waar je kind staat en wat het nog kan oefenen. Aan dit rapport en het indicatieve toetsadvies kunnen geen rechten worden ontleend.</p>
       <div class="row center"><button class="btn" id="dprint">Rapport afdrukken</button><a class="btn primary" href="#/doorstroom">Terug</a></div></div>`;
   $('#dprint', m).onclick = () => print();
 };
@@ -342,5 +342,5 @@ App.vParents = function (m) {
   wr.insertAdjacentHTML('afterend', `<div class="panel"><h3>Doorstroomtoets (oefening)</h3>
     ${res ? `<p>Laatste oefentoets (${new Date(res.d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}): <b>${res.tot}%</b> goed · indicatie toetsadvies <b>${res.adv}</b></p>
       <div class="chips">${DST_PARTS.map(x => `<span class="chipbtn">${x.name}: ${{ '<1F': 'nog niet 1F' }[res.per[x.id].lvl] || res.per[x.id].lvl}</span>`).join('')}</div>
-      <a class="btn primary block" href="#/doorstroom/rapport">Volledig rapport bekijken</a>` : `<p class="muted">${esc(p.name)} heeft nog geen oefentoets gemaakt. Je vindt hem op de kaart onder "Doorstroomtoets oefenen".</p>`}</div>`);
+      <a class="btn primary block" href="#/doorstroom/rapport">Volledig rapport bekijken</a><p class="muted small">Dit is een oefening van Slimzy. Aan de uitslag kunnen geen rechten worden ontleend.</p>` : `<p class="muted">${esc(p.name)} heeft nog geen oefentoets gemaakt. Je vindt hem op de kaart onder "Doorstroomtoets oefenen".</p>`}</div>`);
 };
