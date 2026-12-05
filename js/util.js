@@ -168,11 +168,23 @@ const Store = {
   key: 'schooly_v1', data: null,
   load() {
     try { this.data = JSON.parse(localStorage.getItem(this.key)); } catch (e) { this.data = null; }
-    if (!this.data) this.data = { profiles: [], current: null, settings: { sound: true } };
-    if (!this.data.settings) this.data.settings = { sound: true };
-    if (!this.data.settings.v2) { this.data.settings.v2 = true; this.data.settings.sound = true; this.data.settings.haptic = true; }
+    this.data = this.normalize(this.data);
   },
-  save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { } },
+  empty() { return { profiles: [], current: null, settings: { sound: true } }; },
+  normalize(d) {
+    if (!d || typeof d !== 'object') d = this.empty();
+    if (!Array.isArray(d.profiles)) d.profiles = [];
+    if (!d.settings) d.settings = { sound: true };
+    if (!d.settings.v2) { d.settings.v2 = true; d.settings.sound = true; d.settings.haptic = true; }
+    return d;
+  },
+  /* lokaal bewaren; met een account ook (iets later) naar de server */
+  save(local) {
+    const cloud = !local && typeof Cloud !== 'undefined' && Cloud.user;
+    if (cloud) this.data._dirty = true;
+    try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { }
+    if (cloud) Cloud.queue();
+  },
   get profile() { return this.data.profiles.find(p => p.id === this.data.current) || null; },
   newProfile(name, group, avatar) {
     const p = {

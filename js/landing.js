@@ -16,19 +16,20 @@
     plus: LI('<path d="M12 5v14M5 12h14"/>')
   };
   const FAQ = [
-    ['Wat kost Schooly?', 'Niets. Je maakt gratis een account aan en kunt meteen beginnen. Er zijn geen abonnementen en geen aankopen met echt geld.'],
+    ['Wat kost Schooly?', 'Schooly kost €4,99 per maand. De eerste 14 dagen zijn gratis en je hoeft daarvoor geen betaalgegevens in te vullen. Na 14 dagen stopt de proefperiode vanzelf; je zit nergens aan vast.'],
+    ['Wat gebeurt er na de proefperiode?', 'Na 14 dagen kun je met je account niet meer inloggen. Er wordt niets afgeschreven, want je hebt geen betaalgegevens gegeven.'],
     ['Voor welke groepen is het?', 'Voor groep 3 tot en met groep 8. Bij het aanmaken van een account kies je de groep; de opdrachten passen zich daaraan aan.'],
     ['Welke vakken zitten erin?', 'Rekenen, taal, spelling, Engels en wereldoriëntatie, met in totaal meer dan zestig onderwerpen.'],
-    ['Kan ik meerdere kinderen toevoegen?', 'Ja. Elk kind maakt een eigen account met een eigen figuur, eventueel met een geheime inlogcode.'],
-    ['Waar worden de gegevens bewaard?', 'Alleen op het apparaat waarop je Schooly gebruikt. Er gaat niets naar een server.'],
-    ['Werkt het zonder internet?', 'Ja. Als je Schooly één keer hebt geopend, werkt het daarna ook offline.']
+    ['Kan ik meerdere kinderen toevoegen?', 'Ja. Met één account voor de ouder maak je voor elk kind een eigen figuur, eventueel met een geheime inlogcode. Dat valt allemaal onder hetzelfde abonnement.'],
+    ['Waar worden de gegevens bewaard?', 'In je eigen account, beveiligd opgeslagen in de EU. Alleen jij kunt erbij, en je kunt op elk apparaat inloggen en verder gaan waar je was.'],
+    ['Werkt het zonder internet?', 'Ja. Als je eenmaal bent ingelogd, kun je ook zonder internet oefenen. Je voortgang wordt opgeslagen zodra er weer verbinding is.']
   ];
   /* gekleurde badges voor de voordelenlijst */
   const BADGES = [
-    ['#ff5a5f', IC.shield, 'Vrij van reclame', 'Geen advertenties, geen chat en geen aankopen met echt geld. Alleen vrolijke spellen waar je kind van leert.'],
+    ['#ff5a5f', IC.shield, 'Vrij van reclame', 'Geen advertenties, geen chat en geen aankopen in de app. Alleen vrolijke spellen waar je kind van leert.'],
     ['#4c9aff', IC.voice, 'Alles wordt voorgelezen', 'Een natuurlijke stem leest elke vraag voor. Ideaal voor kinderen die nog niet zo goed kunnen lezen.'],
     ['#22b573', IC.chart, 'Volg de voortgang', 'Benieuwd wat je kind leert? In het ouderportaal zie je per vak en onderwerp hoe het gaat.'],
-    ['#f0a92a', IC.offline, 'Werkt ook offline', 'Eén keer openen is genoeg. Daarna werkt Schooly ook in de auto of op vakantie.']
+    ['#f0a92a', IC.offline, 'Overal verder spelen', 'Je voortgang staat in je account. Log in op een tablet, telefoon of computer en ga verder waar je was.']
   ];
   const look = (skin, hair, hc, shirt, extra = {}) => ({ skin: Art.SKIN[skin], hair, hairColor: Art.HAIRC[hc], shirt: Art.SHIRT[shirt], hat: null, glasses: null, pattern: null, ...extra });
   const KIDS = [look(1, 'staart', 3, 5), look(3, 'krul', 0, 1), look(0, 'kort', 2, 2)];
@@ -43,7 +44,7 @@
   const wave = (cls, d) => `<svg class="ln-wave ${cls}" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
 
   App.vWelkom = function (m) {
-    const NEW = '#/profiles/nieuw', LOGIN = '#/profiles';
+    const NEW = Cloud.on ? '#/aanmelden' : '#/profiles/nieuw', LOGIN = Cloud.on ? '#/inloggen' : '#/profiles';
     const phone = `<div class="ln-phone"><div class="ln-screen">${World.scene('sky')}
         <div class="ghud">${World.hearts('x', 3)}${World.pill(World.IC.star, '', 12)}</div><div class="gsign">6 × 7 = ?</div>
         <span class="ln-bal a">${World.balloon('#ff5a5f', 36)}</span><span class="ln-bal b">${World.balloon('#4cc9ff', 42)}</span><span class="ln-bal c">${World.balloon('#ffd32a', 48)}</span>
@@ -58,6 +59,7 @@
       <section class="ln-hero"><div class="ln-in">
         <h1>Ontdek hoe leuk oefenen kan zijn</h1>
         <p>Schooly heeft ${GAMES.length} leerspellen en honderden oefenvragen voor rekenen, taal, spelling, Engels en wereldoriëntatie. In het ouderportaal volg je eenvoudig de voortgang.</p>
+        <div class="ln-hnote"><span>${IC.star}</span>14 dagen gratis proberen · daarna €4,99 per maand · geen betaalgegevens nodig</div>
         <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="${NEW}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
@@ -95,6 +97,15 @@
         <p>In het ouderportaal, beveiligd met een pincode, zie je de voortgang per vak. Je stelt er ook de groep, de voorleesstem en een inlogcode per kind in. Meerdere kinderen kunnen op één apparaat oefenen.</p>
       </div></section>
 
+      <section class="ln-blk ln-price"><div class="ln-in">
+        <h2>Eén abonnement voor het hele gezin</h2>
+        <p>Probeer alles 14 dagen gratis. Bevalt het, dan kost Schooly daarna €4,99 per maand.</p>
+        <div class="ln-pcard"><div class="ln-ptag">14 dagen gratis</div>
+          <div class="ln-pamt"><b>€4,99</b><span>per maand</span></div>
+          <ul>${['Alle vakken en alle ' + GAMES.length + ' leerspellen', 'Meerdere kinderen op één account', 'Voortgang veilig opgeslagen in je account', 'Ouderportaal met voortgang per vak', 'Geen reclame en geen aankopen in de app', 'Geen betaalgegevens nodig om te proberen'].map(x => `<li>${IC.check}${x}</li>`).join('')}</ul>
+          <small>Na de proefperiode stopt je account vanzelf. Je zit nergens aan vast.</small></div>
+      </div></section>
+
       <section class="ln-blk ln-faqs"><div class="ln-in"><h2>Veelgestelde vragen</h2>
         <div class="ln-faq">${FAQ.map(([q, a]) => `<details><summary>${q}<i>${IC.plus}</i></summary><p>${a}</p></details>`).join('')}</div></div></section>
 
@@ -102,9 +113,10 @@
         <span class="d1">${Art.obj.appel}</span><span class="d2">${Art.owl('happy', 110)}</span><span class="d3">${Art.obj.bal}</span><span class="d4">${Art.obj.bloem}</span></div>
       <footer class="ln-foot"><div class="ln-in">
         <div class="ln-brand">${Art.owl('happy', 34)}<b>Schooly<small>spelend leren</small></b></div>
-        <nav><a href="${LOGIN}">Inloggen</a><button data-faq>Veelgestelde vragen</button></nav>
-        <small>Voor groep 3 t/m 8 · Gratis en zonder reclame · Gegevens blijven op dit apparaat</small></div></footer></div>`;
+        <nav><a href="${LOGIN}">Inloggen</a><button data-price>Prijs</button><button data-faq>Veelgestelde vragen</button></nav>
+        <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
     $('[data-faq]', m).onclick = () => $('.ln-faqs', m).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('[data-price]', m).onclick = () => $('.ln-price', m).scrollIntoView({ behavior: 'smooth', block: 'start' });
     /* koptekst krijgt een schaduw zodra je scrolt */
     const top = $('.ln-top', m), onScroll = () => top.classList.toggle('sc', scrollY > 8);
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
@@ -115,12 +127,13 @@
   App.vProfiles = function (m, a) {
     const ps = Store.data.profiles;
     m.innerHTML = `<div class="login">
-      <a class="btn pin-back lp-backlink" href="#/welkom"><i>${Art.icons.terug}</i>Terug</a>
-      <div class="logo-wrap pop-in">${Art.owl('cheer', 110)}<h1 class="logo">Schooly</h1><p class="logo-sub">Inloggen</p></div>
+      ${Cloud.user ? `<button class="btn pin-back lp-backlink" id="acctout"><i>${Art.icons.terug}</i>Uitloggen</button>` : `<a class="btn pin-back lp-backlink" href="#/welkom"><i>${Art.icons.terug}</i>Terug</a>`}
+      <div class="logo-wrap pop-in">${Art.owl('cheer', 110)}<h1 class="logo">Schooly</h1><p class="logo-sub">${Cloud.user ? 'Wie gaat er oefenen?' : 'Inloggen'}</p></div>
+      ${Cloud.user && !Cloud.paid() ? `<div class="trial-pill">${Art.icons.ster || ''}<span>Gratis proefperiode: nog <b>${Cloud.daysLeft()} ${Cloud.daysLeft() === 1 ? 'dag' : 'dagen'}</b></span></div>` : ''}
       ${ps.length ? `<div class="panel"><h2>Tik op jouw figuur</h2>
         <div class="profile-grid">
           ${ps.map(p => `<button class="profile-card" data-id="${p.id}"><span class="pc-av">${Art.kid(p.look, 92)}</span><b>${esc(p.name)}</b><small>Groep ${p.group} · Level ${levelInfo(p.xp).level}</small>${p.code ? `<span class="pc-lock" title="Met inlogcode">${Art.icons.slot}</span>` : ''}</button>`).join('')}
-          <button class="profile-card add" id="add"><span class="plus">+</span><b>Nieuw account</b><small>Maak je eigen figuur</small></button>
+          <button class="profile-card add" id="add"><span class="plus">+</span><b>${Cloud.user ? 'Kind toevoegen' : 'Nieuw account'}</b><small>Maak je eigen figuur</small></button>
         </div></div>` : ''}
       <div id="newp"></div></div>`;
     const enter = p => { Store.data.current = p.id; Store.save(); Sound.good(); this.go('#/home'); };
@@ -130,6 +143,17 @@
       codePad(p, () => enter(p));
     });
     const add = $('#add', m); if (add) add.onclick = () => this.creator($('#newp', m));
+    if ($('#acctout', m)) $('#acctout', m).onclick = () => Cloud.signOut();
+    /* nieuw account en er staan nog spelers van vóór de accounts op dit apparaat: meenemen? */
+    if (Cloud.user && Cloud.offerImport) {
+      const old = Cloud.offerImport; Cloud.offerImport = null;
+      ask(`Er staan al ${old.profiles.length === 1 ? 'een speler' : old.profiles.length + ' spelers'} op dit apparaat (${old.profiles.map(x => esc(x.name)).join(', ')}). Wil je ${old.profiles.length === 1 ? 'die' : 'ze'} met alle voortgang in je account zetten?`, 'Ja, meenemen', 'Nee').then(ok => {
+        if (!ok) return;
+        Store.data.profiles = old.profiles; if (old.settings) Store.data.settings = { ...old.settings, ...Store.data.settings };
+        Store.data.current = null; Store.save(); this.route();
+      });
+      return;
+    }
     if (!ps.length || a === 'nieuw') this.creator($('#newp', m));
   };
 
@@ -162,5 +186,5 @@
     ov.onclick = e => { if (e.target === ov) close(); };
   }
 
-  App.logout = function () { Store.data.current = null; Store.save(); this.go('#/welkom'); };
+  App.logout = function () { if (Cloud.user) return Cloud.signOut(); Store.data.current = null; Store.save(); this.go('#/welkom'); };
 })();

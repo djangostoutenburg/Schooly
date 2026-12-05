@@ -56,8 +56,12 @@ const App = {
     setTimeout(() => { PiperVoice.isKept(Speech.voice).then(k => { if (k) PiperVoice.load(Speech.voice).catch(() => { }); }); }, 2500);
     /* elk nieuw bezoek begint op de landingspagina en je logt opnieuw in (binnen hetzelfde bezoek blijf je waar je was) */
     try { if (!sessionStorage.getItem('schooly_bezoek')) { sessionStorage.setItem('schooly_bezoek', '1'); Store.data.current = null; Store.save(); history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
-    this.route();
-    this.splash();
+    if (Cloud.on) {
+      /* met accounts: de spelers komen uit het account; zonder inloggen is er niets */
+      const cur = Store.data.current; Store.key = 'schooly_gast'; Store.data = Store.empty();
+      this.splash();
+      Cloud.init().then(() => { if (Cloud.user && cur && Store.data.profiles.some(x => x.id === cur) && !/welkom/.test(location.hash)) Store.data.current = cur; this.route(); });
+    } else { this.route(); this.splash(); }
     try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
   },
   go(h) { location.hash = h; },
@@ -110,7 +114,7 @@ const App = {
   },
   /* Richting van de schermovergang */
   direction(view) {
-    const depth = { welkom: 0, profiles: 0, home: 1, games: 1, shop: 1, badges: 1, parents: 1, subject: 2, play: 3, daily: 3, review: 3, game: 3 };
+    const depth = { welkom: 0, aanmelden: 0, inloggen: 0, wachtwoord: 0, 'nieuw-wachtwoord': 0, profiles: 0, home: 1, games: 1, shop: 1, badges: 1, parents: 1, subject: 2, play: 3, daily: 3, review: 3, game: 3 };
     const tabs = ['home', 'games', 'shop', 'badges', 'parents'];
     const prev = this.prevView; if (!prev) return 'fade';
     const d0 = depth[prev] ?? 1, d1 = depth[view] ?? 1;
@@ -124,10 +128,13 @@ const App = {
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
     const p = Store.profile, [view, a, b] = (location.hash.slice(2) || 'home').split('/');
     /* niet ingelogd: eerst de landingspagina */
-    if (!p && view !== 'profiles' && view !== 'welkom') return this.go('#/welkom');
+    const PUB = ['welkom', 'aanmelden', 'inloggen', 'wachtwoord', 'nieuw-wachtwoord'];
+    if (Cloud.on && !Cloud.ready) return;
+    if (Cloud.on && !Cloud.user && !PUB.includes(view)) return this.go(view === 'profiles' ? '#/inloggen' : '#/welkom');
+    if (!p && view !== 'profiles' && !PUB.includes(view)) return this.go('#/welkom');
     if (p) this.touchStreak();
     const focus = ['play', 'daily', 'review', 'game'].includes(view);
-    const fn = { welkom: this.vWelkom, profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents }[view] || this.vHome;
+    const fn = { welkom: this.vWelkom, aanmelden: this.vAanmelden, inloggen: this.vInloggen, wachtwoord: this.vWachtwoord, 'nieuw-wachtwoord': this.vNieuwWachtwoord, profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents }[view] || this.vHome;
     const dir = this.direction(view);
     this.prevView = view;
     if (view !== 'parents') this.parentOk = false;
@@ -135,7 +142,7 @@ const App = {
     document.body.dataset.tod = dayPart().key;
     const render = () => {
       document.body.dataset.view = view;
-      const showHud = p && view !== 'profiles' && view !== 'welkom', showNav = showHud && !focus && view !== 'parents';
+      const showHud = p && view !== 'profiles' && !PUB.includes(view), showNav = showHud && !focus && view !== 'parents';
       $('#hudwrap').innerHTML = showHud ? this.hud(p) : ''; $('#hudwrap').classList.remove('away');
       if (showHud) this.bindHud();
       if (showNav) this.setNav(view); else $('#navwrap').innerHTML = '';
@@ -550,7 +557,9 @@ const App = {
         <div class="set-sec"><h4>${Art.icons.slot} Inlogcode van ${esc(p.name)}</h4><p class="muted">${p.code ? 'Er is een inlogcode ingesteld.' : 'Nog geen inlogcode: inloggen gaat met één tik.'}</p>
           <div class="pin-row"><input class="field" id="scode" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="4 cijfers"><button class="btn" id="scodesave">Opslaan</button>${p.code ? '<button class="btn" id="scodedel">Weghalen</button>' : ''}</div></div>
         <div class="set-sec"><h4>Speler en voortgang</h4>
-          <div class="btn-grid"><button class="btn" id="sexport">Kopieer voortgang</button><button class="btn" id="slogout">Uitloggen</button></div></div>
+          <div class="btn-grid"><button class="btn" id="sexport">Kopieer voortgang</button>${Cloud.user ? '<button class="btn" id="sswitch">Ander kind</button>' : ''}<button class="btn" id="slogout">Uitloggen</button></div></div>
+        ${Cloud.user ? `<div class="set-sec"><h4>Account</h4><p class="muted">Ingelogd als <b>${esc(Cloud.user.email || '')}</b></p>
+          <p class="acct-trial">${Cloud.paid() ? 'Je abonnement is actief.' : `Proefperiode: nog <b>${Cloud.daysLeft()} ${Cloud.daysLeft() === 1 ? 'dag' : 'dagen'}</b> (tot en met ${new Date(new Date(Cloud.status.trial_ends_at) - 1).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}). Daarna kost Schooly €${Cloud.price} per maand.`}</p></div>` : ''}
         <div class="set-sec danger-zone"><h4>Opnieuw beginnen</h4><p class="muted">Let op: dit kun je niet ongedaan maken.</p>
           <div class="btn-grid"><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button></div></div>
         <button class="btn primary block" id="slock">${Art.icons.slot} Klaar, vergrendelen</button>
@@ -568,12 +577,13 @@ const App = {
     $('#scodesave', m).onclick = () => { const v = $('#scode', m).value.trim(); if (!/^\d{4}$/.test(v)) { $('#scode', m).classList.add('shake'); toast('Kies een inlogcode van precies 4 cijfers.'); return; } p.code = v; Store.save(); toast('Inlogcode opgeslagen'); this.route(); };
     if ($('#scodedel', m)) $('#scodedel', m).onclick = () => { delete p.code; Store.save(); toast('Inlogcode weggehaald'); this.route(); };
     $('#slogout', m).onclick = () => this.logout();
+    if ($('#sswitch', m)) $('#sswitch', m).onclick = () => { Store.data.current = null; Store.save(true); this.go('#/profiles'); };
     $('#spinsave', m).onclick = () => { const v = $('#spin', m).value.trim(); if (!/^\d{4}$/.test(v)) { $('#spin', m).classList.add('shake'); toast('Kies een pincode van precies 4 cijfers.'); return; } Store.data.settings.pin = v; Store.save(); $('#spin', m).value = ''; toast('Nieuwe pincode opgeslagen'); };
     $('#slock', m).onclick = () => { this.parentOk = false; this.go('#/home'); };
     $$('#sgroup button', m).forEach(b => b.onclick = () => { g = +b.dataset.g; $$('#sgroup button', m).forEach(x => x.classList.toggle('on', x === b)); });
     $('#ssave', m).onclick = () => { p.name = $('#sname', m).value.trim() || p.name; p.group = g; Store.save(); toast('Opgeslagen'); this.route(); };
     $('#sexport', m).onclick = async () => { const txt = JSON.stringify(p, null, 2); try { await navigator.clipboard.writeText(txt); toast('Voortgang gekopieerd naar het klembord'); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `schooly-${p.name}.json`; a.click(); } };
     $('#sreset', m).onclick = async () => { if (await ask('Alle voortgang wissen? Munten en spullen blijven bewaard.', 'Wissen', 'Annuleren')) { Object.assign(p, { stars: {}, levels: {}, stats: {}, mistakes: [], days: {}, xp: 0, badges: [], streak: { last: null, count: 0 }, gameBest: {}, gamesPlayed: {}, totalTime: 0 }); Store.save(); this.route(); } };
-    $('#sdel', m).onclick = async () => { if (await ask(`Profiel van ${esc(p.name)} definitief verwijderen?`, 'Verwijderen', 'Annuleren')) { Store.data.profiles = Store.data.profiles.filter(x => x.id !== p.id); Store.data.current = null; Store.save(); this.go('#/welkom'); } };
+    $('#sdel', m).onclick = async () => { if (await ask(`Profiel van ${esc(p.name)} definitief verwijderen?`, 'Verwijderen', 'Annuleren')) { Store.data.profiles = Store.data.profiles.filter(x => x.id !== p.id); Store.data.current = null; Store.save(); this.go(Cloud.user ? '#/profiles' : '#/welkom'); } };
   }
 };
