@@ -338,7 +338,7 @@ const App = {
         ${ts.map((t, i) => { const st = p.stars[t.id] || 0, [x, y] = pts[i], out = p.group < t.g[0] || p.group > t.g[1];
           return `<a class="lvl-node ${st === 3 ? 'gold' : ''} ${out ? 'out' : ''}" href="#/play/${t.id}" style="left:${x}%;top:${y}px">
             ${t === next ? `<span class="here">${Art.kidHead(p.look, 52)}</span>` : ''}
-            <span class="ln-btn"><span class="ln-ic">${t.icon}</span></span>
+            <span class="ln-btn"><span class="ln-ic">${Art.topic[t.id] || t.icon}</span></span>
             <span class="ln-stars">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}">${Art.icons.ster}</i>`).join('')}</span>
             <span class="ln-name">${t.name}</span></a>`; }).join('')}
       </div>
@@ -349,7 +349,7 @@ const App = {
   vPlay(m, tid) {
     const t = TOPIC[tid], p = Store.profile; if (!t) return this.go('#/home');
     const s = SUBJECTS.find(x => x.id === t.s), g = clamp(p.group, t.g[0], t.g[1]);
-    const q = new Quiz(m, { title: t.name, icon: t.icon, color: s.color, topicId: tid, count: p.group <= 3 ? 8 : 10, gen: (i, lvl) => t.gen(g, lvl), onQuit: () => this.go('#/subject/' + t.s) });
+    const q = new Quiz(m, { title: t.name, icon: Art.topic[t.id] || t.icon, color: s.color, topicId: tid, count: p.group <= 3 ? 8 : 10, gen: (i, lvl) => t.gen(g, lvl), onQuit: () => this.go('#/subject/' + t.s) });
     this.cleanup = () => q.destroy();
   },
   vDaily(m) {

@@ -402,7 +402,7 @@ const GAMES = [
     start(stage, ctx) {
       const g = ctx.group; let sub = 'mix', timer, unkey;
       startScreen(stage, '⚡', 'Flitsquiz', 'Beantwoord zo snel mogelijk meerkeuzevragen. Meerdere goed op een rij? Dan krijg je een combo-bonus!').then(play);
-      $('#gopts', stage).innerHTML = `<div class="seg wrap"><button data-s="mix" class="on">🔀 Alles</button>${SUBJECTS.map(s => `<button data-s="${s.id}">${s.icon} ${s.name}</button>`).join('')}</div>`;
+      $('#gopts', stage).innerHTML = `<div class="seg wrap"><button data-s="mix" class="on">🔀 Alles</button>${SUBJECTS.map(s => `<button data-s="${s.id}"><i class="seg-ic">${Art.icons[s.id]}</i> ${s.name}</button>`).join('')}</div>`;
       $$('#gopts button', stage).forEach(b => b.onclick = () => { sub = b.dataset.s; $$('#gopts button', stage).forEach(x => x.classList.toggle('on', x === b)); });
       function play() {
         const ts = TOPICS.filter(t => (sub === 'mix' || t.s === sub) && g >= t.g[0] && g <= t.g[1] && t.id !== 'dictee' && t.id !== 'en-luisteren' && t.id !== 'lezen');
