@@ -120,8 +120,8 @@
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
     if (!Cloud.on) $$('.ln-yel, .ln-gc', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(+a.dataset.groep || 5); });
     $('#lndl', m).onclick = () => this.installApp();
-    $('[data-faq]', m).onclick = () => $('.ln-faqs', m).scrollIntoView({ behavior: 'smooth', block: 'start' });
-    $('[data-price]', m).onclick = () => $('.ln-price', m).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('[data-faq]', m).onclick = () => scrollToEl($('.ln-faqs', m), 'start', 80);
+    $('[data-price]', m).onclick = () => scrollToEl($('.ln-price', m), 'start', 80);
     /* koptekst krijgt een schaduw zodra je scrolt */
     const top = $('.ln-top', m), onScroll = () => top.classList.toggle('sc', scrollY > 8);
     addEventListener('scroll', onScroll, { passive: true }); onScroll();

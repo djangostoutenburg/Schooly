@@ -307,7 +307,7 @@ const App = {
       const p = Store.newProfile(name, group, ''); p.look = { ...L }; p.owned = []; if (code) p.code = code; Store.save();
       this.go('#/home');
     };
-    el.scrollIntoView({ behavior: 'smooth' });
+    scrollToEl(el, 'start', 10);
   },
 
   /* ---------- Kaart (home) ---------- */
@@ -368,7 +368,7 @@ const App = {
       </div>
       <div class="panel island-games"><h3>Spellen op dit eiland</h3><div class="mini-games">${GAMES.filter(gm => gm.subjects.includes(sid)).map(gm => `<a class="mini-game" href="#/game/${gm.id}" style="--c:${gm.color}"><i>${Art.game[gm.id]}</i><b>${gm.name}</b></a>`).join('')}</div></div>`;
     $('#all', m).onchange = e => { SS.set('showAll', e.target.checked ? '1' : '0'); this.route(); };
-    setTimeout(() => { const h = $('.here', m); if (h && h.getBoundingClientRect().top > innerHeight * .7) h.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300);
+    setTimeout(() => { const h = $('.here', m); if (h && h.getBoundingClientRect().top > innerHeight * .7) scrollToEl(h, 'center'); }, 300);
   },
   vPlay(m, tid) {
     const t = TOPIC[tid], p = Store.profile; if (!t) return this.go('#/home');

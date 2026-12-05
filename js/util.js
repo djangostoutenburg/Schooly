@@ -304,3 +304,12 @@ function ask(msg, yes = 'Ja', no = 'Nee') {
   });
 }
 const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return SS['_' + k] || null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { SS['_' + k] = v; } } };
+
+/* Scrol alleen binnen Slimzy zelf. scrollIntoView scrolt op de iPhone ook het venster eromheen
+   (bijvoorbeeld de app waarin Slimzy draait), waardoor alles even verspringt. */
+function scrollToEl(el, block = 'start', offset = 0) {
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const top = block === 'center' ? scrollY + r.top - (innerHeight - r.height) / 2 : scrollY + r.top - offset;
+  scrollTo({ top: Math.max(0, Math.round(top)), behavior: 'smooth' });
+}
