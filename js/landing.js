@@ -212,8 +212,9 @@
     setTimeout(() => {
       const p = fresh ? ps[ps.length - 1] : last;
       Store.data.current = p.id; Store.save(); Sound.good();
-      this.pendingLoader = ov; this.loading = false;
-      this.go('#/home');
+      /* de app wordt onder het laadscherm opgebouwd; pas als alles staat, vervaagt het laadscherm */
+      this.underCover = true; this.go('#/home');
+      setTimeout(() => { this.underCover = false; this.loading = false; ov.classList.add('out'); setTimeout(() => ov.remove(), 500); }, 450);
     }, steps.length * per + 150);
   };
 

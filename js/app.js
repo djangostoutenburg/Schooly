@@ -149,8 +149,6 @@ const App = {
     this.say = null; Speech.stop();
     document.body.dataset.tod = dayPart().key;
     const render = () => {
-      /* laadscherm weg: bij een schermovergang verdwijnt het in de animatie, anders zelf laten vervagen */
-      if (this.pendingLoader) { const ov = this.pendingLoader; this.pendingLoader = null; if (this.vtRunning) ov.remove(); else { ov.classList.add('out'); setTimeout(() => ov.remove(), 450); } }
       document.body.dataset.view = view;
       const showHud = p && view !== 'profiles' && !PUB.includes(view), showNav = showHud && !focus && view !== 'parents';
       $('#hudwrap').innerHTML = showHud ? this.hud(p) : ''; $('#hudwrap').classList.remove('away');
@@ -164,11 +162,11 @@ const App = {
       fn.call(this, m, a, b);
     };
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /* onder een laadscherm: direct opbouwen, zonder overgang (het laadscherm vervaagt daarna zelf) */
+    if (this.underCover) { this.underCover = false; render(); this.started = true; return; }
     if (this.started && !calm && document.startViewTransition) {
-      /* na het laadscherm: geen landingspagina meer laten doorschemeren */
-      document.documentElement.dataset.dir = this.pendingLoader ? 'load' : dir;
-      this.vtRunning = true;
-      try { const vt = document.startViewTransition(render); [vt.ready, vt.updateCallbackDone].forEach(x => x && x.catch(() => { })); vt.finished.catch(() => { }).finally(() => { this.vtRunning = false; }); } catch (e) { this.vtRunning = false; render(); }
+      document.documentElement.dataset.dir = dir;
+      try { const vt = document.startViewTransition(render); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(x => x && x.catch(() => { })); } catch (e) { render(); }
     } else {
       render();
       if (this.started && !calm) { const m = $('#main'); m.classList.remove('enter-fwd', 'enter-back', 'enter-up', 'enter-down', 'enter-fade', 'enter-app', 'enter-exit'); void m.offsetWidth; m.classList.add('enter-' + dir); }
