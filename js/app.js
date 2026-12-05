@@ -356,15 +356,25 @@ const App = {
     const ts = topicsFor(sid, p.group, showAll);
     const got = ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0);
     const next = ts.find(t => (p.stars[t.id] || 0) < 3 && p.group >= t.g[0] && p.group <= t.g[1]) || ts[0];
-    const gap = 215, H = ts.length * gap + 60;
-    const pts = ts.map((_, i) => [50 + 28 * Math.sin(i * 1.15), 110 + i * gap]);
-    const path = pts.map(([x, y], i) => i ? `C ${pts[i - 1][0]} ${pts[i - 1][1] + gap / 2} ${x} ${y - gap / 2} ${x} ${y}` : `M ${x} ${y}`).join(' ');
+    /* compact slingerpad: rijen van links naar rechts, dan terug, passend op elk scherm */
+    const W = Math.min(1100, Math.max(300, (m.clientWidth || innerWidth) - 32));
+    const small = W < 520, cols = small ? 2 : Math.max(3, Math.min(6, Math.floor(W / 185))), pad = small ? 54 : 80;
+    const cw = (W - pad * 2) / Math.max(1, cols - 1), rowGap = small ? 206 : 196, top = 128;
+    const pts = ts.map((_, i) => { const r = Math.floor(i / cols), c = i % cols, cc = r % 2 ? cols - 1 - c : c; return [pad + cc * cw, top + r * rowGap + (!small && c % 2 ? 22 : 0), r]; });
+    const H = (pts.length ? pts[pts.length - 1][1] : top) + 150;
+    const path = pts.map(([x, y, r], i) => {
+      if (!i) return `M ${x} ${y}`;
+      const [px, py, pr] = pts[i - 1];
+      if (pr === r) { const d = (x - px) / 2; return `C ${px + d} ${py} ${x - d} ${y} ${x} ${y}`; }
+      const side = x > W / 2 ? 1 : -1, b = Math.min(pad - 6, 70) * side;
+      return `C ${px + b} ${py + 30} ${x + b} ${y - 30} ${x} ${y}`;
+    }).join(' ');
     m.innerHTML = `${head(s.name + '-eiland', `${Ico.mini('ster')} ${got} van de ${ts.length * 3} sterren verzameld`, Art.icons[sid], s.color)}
       <label class="toggle"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> Laat ook oefeningen van andere groepen zien</label>
-      <div class="levelpath" style="height:${H}px;--c:${s.color}">
-        <svg class="lp-line" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path d="${path}" vector-effect="non-scaling-stroke"/></svg>
+      <div class="levelpath ${small ? 'small' : ''}" style="height:${H}px;width:${W}px;--c:${s.color}">
+        <svg class="lp-line" viewBox="0 0 ${W} ${H}"><path d="${path}"/></svg>
         ${ts.map((t, i) => { const st = p.stars[t.id] || 0, [x, y] = pts[i], out = p.group < t.g[0] || p.group > t.g[1];
-          return `<a class="lvl-node ${st === 3 ? 'gold' : ''} ${out ? 'out' : ''}" href="#/play/${t.id}" style="left:${x}%;top:${y}px">
+          return `<a class="lvl-node ${st === 3 ? 'gold' : ''} ${out ? 'out' : ''}" href="#/play/${t.id}" style="left:${x}px;top:${y}px">
             ${t === next ? `<span class="here">${Art.kidHead(p.look, 52)}</span>` : ''}
             <span class="ln-btn"><span class="ln-ic">${Art.topic[t.id] || t.icon}</span></span>
             <span class="ln-stars">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}">${Art.icons.ster}</i>`).join('')}</span>
@@ -372,6 +382,9 @@ const App = {
       </div>
       <div class="panel island-games"><h3>Spellen op dit eiland</h3><div class="mini-games">${GAMES.filter(gm => gm.subjects.includes(sid)).map(gm => `<a class="mini-game" href="#/game/${gm.id}" style="--c:${gm.color}"><i>${Art.game[gm.id]}</i><b>${gm.name}</b></a>`).join('')}</div></div>`;
     $('#all', m).onchange = e => { SS.set('showAll', e.target.checked ? '1' : '0'); this.route(); };
+    /* draai je het scherm, dan past het pad zich aan */
+    let rw = W; const onRs = () => { const nw = Math.min(1100, Math.max(300, (m.clientWidth || innerWidth) - 32)); if (Math.abs(nw - rw) > 40 && document.body.dataset.view === 'subject') { rw = nw; this.route(); } };
+    addEventListener('resize', onRs); const oldClean = this.cleanup; this.cleanup = () => { removeEventListener('resize', onRs); if (oldClean) oldClean(); };
     setTimeout(() => { const h = $('.here', m); if (h && h.getBoundingClientRect().top > innerHeight * .7) scrollToEl(h, 'center'); }, 300);
   },
   vPlay(m, tid) {
