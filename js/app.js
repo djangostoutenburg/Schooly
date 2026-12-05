@@ -451,6 +451,7 @@ const App = {
         if (k >= words.length) { clearInterval(timer); el.classList.remove('typing'); }
       };
       timer = setInterval(tick, 60); tick();
+      if (lines[i + 1]) Speech.prefetch(plain(lines[i + 1])); /* volgende uitleg alvast maken terwijl je leest */
       if (opts.spot) { const sp = typeof opts.spot === 'function' ? opts.spot(i) : opts.spot; $$('.spot').forEach(x => x.classList.remove('spot')); if (sp) { sp.classList.add('spot'); if (opts.scroll !== false) scrollToEl(sp, 'center'); } }
     };
     const onHash = () => close();

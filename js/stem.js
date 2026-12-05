@@ -150,7 +150,24 @@ const Stem = {
 
   /* maakt één zin en geeft een WAV-adres terug.
      mood (zie Speech.mood): tempo, toonhoogte en een pauze erna, zodat Olli blij, rustig of vragend klinkt */
-  async speak(key, text, { tempo = 1, english = false, mood = null, steps = this.rtf > .85 ? 4 : this.STEPS } = {}) {
+  /* Eén rekenklus tegelijk, in een wachtrij. Voorlezen gaat altijd voor; 'vooruit maken' (bg) alleen als Olli stil is,
+     zodat het nooit het voorlezen ophoudt. */
+  queue: [], running: false,
+  speak(key, text, opts = {}, bg = false) {
+    const job = { run: () => this.make(key, text, opts), bg };
+    const p = new Promise((res, rej) => { job.res = res; job.rej = rej; });
+    p.job = job; this.put(job); this.pump(); return p;
+  },
+  put(job) { const k = job.bg ? -1 : this.queue.findIndex(j => j.bg); if (k < 0) this.queue.push(job); else this.queue.splice(k, 0, job); },
+  promote(job) { const k = this.queue.indexOf(job); if (k < 0 || !job.bg) return; this.queue.splice(k, 1); job.bg = false; this.put(job); this.pump(); },
+  pump() {
+    if (this.running) return;
+    const busy = document.body.classList.contains('talking');
+    const k = this.queue.findIndex(j => !j.bg || !busy); if (k < 0) return;
+    const job = this.queue.splice(k, 1)[0]; this.running = true;
+    job.run().then(job.res, job.rej).finally(() => { this.running = false; setTimeout(() => this.pump(), 0); });
+  },
+  async make(key, text, { tempo = 1, english = false, mood = null, steps = this.rtf > .85 ? 4 : this.STEPS } = {}) {
     await this.load(key);
     const t0 = performance.now();
     const ort = window.ort, cfg = this.cfg, v = this.voice(key), st = this.styles[v.style] || this.styles.vrouw;

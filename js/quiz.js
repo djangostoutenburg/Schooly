@@ -103,6 +103,7 @@ class Quiz {
     /* twee keer fout op rij? Dan laat Olli zien dat hij kan helpen */
     if (this.wrongRow >= 2) { $('#qhelp', this.el).classList.add('wave'); $('#qowl', this.el).classList.add('wave'); }
     App.say = btn => this.readQ(btn || $('#qspeak', this.el));
+    { const hf = this.o.topicId ? hulpFor(this.o.topicId) : null; if (hf) setTimeout(() => { if (this.q === q) Speech.prefetch(hf[0]); }, 2500); } /* Olli's hulp alvast klaarzetten */
     if (q.autoSpeak && q.speak) setTimeout(() => Speech.speak(q.speak, q.lang || 'nl-NL', .9, null, true), 350);
     /* groep 3 en 4 kunnen nog niet (goed) lezen: de vraag wordt vanzelf voorgelezen */
     else if (this.p.group <= 4) setTimeout(() => { if (this.q === q && !this.answered) { Speech.stop(); this.readQ($('#qspeak', this.el)); } }, 450);

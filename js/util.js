@@ -104,7 +104,7 @@ const Speech = {
     t.split(/(?<=[.!?])\s+/).forEach(sn => { if ((cur + ' ' + sn).length > 220 && cur) { out.push(cur); cur = sn; } else cur = cur ? cur + ' ' + sn : sn; });
     if (cur) out.push(cur); return out;
   },
-  on(x, btn) { document.body.classList.toggle('talking', x); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); if (x && btn) btn.classList.add('talking-btn'); },
+  on(x, btn) { document.body.classList.toggle('talking', x); if (!x && typeof Stem !== 'undefined') setTimeout(() => Stem.pump(), 50); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); if (x && btn) btn.classList.add('talking-btn'); },
   /* Zin voor zin maken en afspelen; de volgende zin wordt al gemaakt terwijl de vorige klinkt.
      Het afspelen gaat via één vast audio-element dat bij de eerste tik is 'ontgrendeld' (iPhone/iPad). */
   speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false, voice = null) {
@@ -124,17 +124,17 @@ const Speech = {
       VoiceLoad.hide();
       if (g !== this.gen) return;
       const parts = this.groups(this.sentences(t)), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);
-      const make = k => k < parts.length ? Stem.speak(key, parts[k], { tempo, english, mood: english ? null : this.mood(parts[k]) }) : Promise.resolve(null);
+      const make = k => k < parts.length ? this.synth(key, parts[k], tempo, english, false) : Promise.resolve(null);
       let i = 0, next = make(0);
       const total = parts.join(' ').length || 1; this.pos = { g, done: 0, len: 0, total, el };
       const step = async () => {
-        const url = await next; if (g !== this.gen) { if (url) URL.revokeObjectURL(url); return; }
+        const url = await next; if (g !== this.gen) return;
         if (!url) { this.on(false); return; }
         /* pas verder rekenen als het geluid echt speelt: het rekenen houdt de pagina bezig,
            en dan zou het afspelen pas beginnen als de volgende zin klaar is (gat tussen zinnen) */
         i++; let begun = false; const go = () => { if (!begun && g === this.gen) { begun = true; next = make(i); } };
         el.onplaying = () => setTimeout(go, 30); setTimeout(go, 700);
-        el.onended = () => { go(); URL.revokeObjectURL(url); step().catch(fail); };
+        el.onended = () => { go(); step().catch(fail); };
         el.onerror = () => this.on(false);
         if (this.pos && this.pos.g === g) { this.pos.done += this.pos.len; this.pos.len = parts[i - 1].length + 1; }
         el.src = url; el.volume = 1;
@@ -144,6 +144,26 @@ const Speech = {
       step().catch(fail);
     }).catch(() => { VoiceLoad.hide(); if (g === this.gen) { this.on(false); if (!quiet) toast('De stem kon niet geladen worden. Controleer de internetverbinding en probeer het nog eens.', 4000); } });
     return true;
+  },
+  /* Gemaakte stukjes stem worden onthouden: nog een keer horen (of 'Volgende' als hij al vooruit gemaakt is) gaat meteen */
+  cache: new Map(), pending: new Map(),
+  synth(key, part, tempo, english, bg) {
+    const c = key + '|' + tempo.toFixed(2) + '|' + (english ? 1 : 0) + '|' + part;
+    if (this.cache.has(c)) { const u = this.cache.get(c); this.cache.delete(c); this.cache.set(c, u); return Promise.resolve(u); }
+    if (this.pending.has(c)) { const p = this.pending.get(c); if (!bg && p.job) Stem.promote(p.job); return p; }
+    const job = Stem.speak(key, part, { tempo, english, mood: english ? null : this.mood(part) }, bg);
+    const p = job.then(u => {
+      this.pending.delete(c);
+      if (u) { this.cache.set(c, u); while (this.cache.size > 40) { const [k0, u0] = this.cache.entries().next().value; this.cache.delete(k0); URL.revokeObjectURL(u0); } }
+      return u;
+    }, e => { this.pending.delete(c); throw e; });
+    p.job = job.job; this.pending.set(c, p); return p;
+  },
+  /* alvast maken (bijv. de volgende uitleg van Olli), zodat hij straks zonder wachten praat */
+  prefetch(text, lang = 'nl-NL', rate = .9) {
+    const key = this.voice, t = this.clean(text); if (!t || key === 'apparaat' || !Stem.ready()) return;
+    const english = /^en/i.test(lang), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);
+    for (const p of this.groups(this.sentences(t))) this.synth(key, p, tempo, english, true).catch(() => { });
   },
   /* Hoeveel van de tekst is al uitgesproken (0..1)? null als we het niet weten (bijv. apparaatstem of nog niet begonnen) */
   spoken() {
