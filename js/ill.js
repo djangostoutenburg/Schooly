@@ -165,6 +165,34 @@
       ${P('M30 14 C 34 6 30 4 34 2 M44 30 C 52 28 54 32 60 30', 'none', 'stroke="#ff7b9c" stroke-width="2.6"')}${sparkle(48, 6, .7)}`)
   };
 
+  /* ---------- spelletjes ---------- */
+  const game = {
+    tafelrace: S(`${P('M2 30 H10 M0 38 H8 M4 46 H10', 'none', 'stroke="#fff" stroke-width="3"')}${P('M12 44 V34 C 12 30 14 28 18 28 L26 18 C 28 16 30 15 34 15 H44 C 48 15 50 17 52 20 L56 28 C 60 29 62 32 62 36 V44Z', '#4c9aff')}
+      ${P('M28 27 L33 19 H43 L47 27Z', '#bfe6ff', 'stroke-width="2"')}${C(38, 36, 6, '#fff', 'stroke-width="2"')}${T(38, 40.5, '7', 11)}${C(22, 46, 7, '#3b3355')}${C(52, 46, 7, '#3b3355')}${C(22, 46, 2.6, '#c9c4d9', N)}${C(52, 46, 2.6, '#c9c4d9', N)}
+      ${hl('M16 33 h10 v3 h-10z')}${eye(55, 33, 2)}`),
+    ballonnen: S(`${P('M14 40 C 12 48 18 52 14 60 M32 44 C 30 52 36 56 32 62 M50 40 C 48 48 54 52 50 60', 'none', 'stroke-width="2"')}${E(14, 26, 10, 13, '#4c9aff')}${E(50, 26, 10, 13, '#2ecc71')}${E(32, 26, 13, 17, '#ffcc33')}
+      ${P('M29 43 L32 46 L35 43Z', '#ffcc33', 'stroke-width="2"')}${T(32, 33, '9', 17)}${hl('M24 16 a8 10 0 0 1 5 -6 l1.5 2 a6 8 0 0 0 -4 5z')}${hl('M8 20 a6 8 0 0 1 3 -5 l1.5 1.5 a4 6 0 0 0 -2 4z')}${sparkle(56, 6, .8, '#fff')}`),
+    memory: S(`${R(4, 10, 28, 40, 6, '#ff7b9c', 'transform="rotate(-10 18 30)"')}${P('M10 22 L24 18 M11 30 L25 26 M12 38 L26 34', 'none', 'stroke="#fff" stroke-width="2" opacity=".6" transform="rotate(-10 18 30)"')}${T(18, 36, '?', 18, '#fff')}
+      ${R(30, 14, 28, 40, 6, '#fff', 'transform="rotate(10 44 34)"')}${star(44, 33, 10, '#ffcc33')}${sparkle(56, 8, .8)}`),
+    woordzoeker: S(`${R(4, 4, 44, 44, 6, '#fff')}${T(13, 18, 'K', 9)}${T(25, 18, 'A', 9)}${T(37, 18, 'T', 9)}${T(13, 30, 'O', 9)}${T(25, 30, 'B', 9)}${T(37, 30, 'E', 9)}${T(13, 42, 'R', 9)}${T(25, 42, 'S', 9)}${T(37, 42, 'P', 9)}
+      ${R(7, 9.5, 37, 12, 6, '#ffcc33', 'opacity=".55" stroke="none"')}${P('M44 44 L58 58', 'none', 'stroke="#8a5a2b" stroke-width="7"')}${C(38, 38, 12, '#bfe6ff', 'opacity=".9"')}${C(38, 38, 12, 'none', 'stroke="#ff5a5f" stroke-width="4.5"')}${C(38, 38, 14.3, 'none')}${hl('M31 33 a7 7 0 0 1 4 -4 l1 2 a5 5 0 0 0 -3 3z')}`),
+    woordraden: S(`${R(2, 22, 18, 22, 5, '#fff')}${R(23, 22, 18, 22, 5, '#ffcc33')}${R(44, 22, 18, 22, 5, '#fff')}${T(11, 38, 'K', 14)}${T(32, 38, '?', 16)}${T(53, 38, 'T', 14)}
+      ${C(32, 8, 6, '#fff6a8', 'stroke-width="2"')}${P('M30 14 h4', 'none', 'stroke-width="2"')}${P('M22 6 l-3 -2 M42 6 l3 -2 M32 0 v0', 'none', 'stroke="#fff" stroke-width="2"')}${P('M6 52 H18 M27 52 H37 M48 52 H58', 'none', 'stroke="#fff" stroke-width="3.5"')}`),
+    slang: S(`${P('M8 52 C 8 40 30 44 32 34 C 34 24 14 26 16 16 C 18 8 34 6 42 10', 'none', 'stroke-width="13"')}${P('M8 52 C 8 40 30 44 32 34 C 34 24 14 26 16 16 C 18 8 34 6 42 10', 'none', 'stroke="#ffcc33" stroke-width="8"')}
+      ${C(11, 45, 2, '#ff7a59', N)}${C(28, 38, 2, '#ff7a59', N)}${C(20, 24, 2, '#ff7a59', N)}${E(46, 12, 12, 9, '#ffcc33')}${eye(44, 10, 2)}${eye(51, 10, 2)}${P('M48 17 Q50 19 53 17', 'none', 'stroke-width="1.8"')}${P('M58 13 L62 12 M58 13 L62 16', 'none', 'stroke="#ff5a5f" stroke-width="2"')}
+      ${C(46, 44, 8, '#fff')}${T(46, 48.5, '+3', 10)}`),
+    vangen: S(`${C(16, 10, 6, '#4c9aff')}${C(34, 18, 6, '#ffcc33')}${C(50, 8, 6, '#2ecc71')}${P('M16 2 V-2 M34 10 V6', 'none', 'stroke="#fff" stroke-width="2"')}
+      ${P('M6 36 H58 L52 60 H12Z', '#c98a4b')}${P('M8 44 H56 M10 52 H54 M22 36 L24 60 M32 36 V60 M42 36 L40 60', 'none', 'stroke-width="2" opacity=".5"')}${R(4, 32, 56, 7, 3, '#e0a868')}${C(28, 30, 6, '#ff5a5f')}${hl('M25 27 a3 3 0 0 1 3 -2 v2z')}`),
+    zinnen: S(`${R(4, 42, 28, 16, 4, '#ff5a5f')}${R(34, 42, 26, 16, 4, '#ffcc33')}${R(14, 24, 36, 16, 4, '#2ecc71')}${R(20, 6, 24, 16, 4, '#fff')}
+      ${T(18, 54, 'de', 10, '#fff')}${T(47, 54, 'kat', 10)}${T(32, 36, 'speelt', 10, '#fff')}${T(32, 18, 'Ik', 10)}${hl('M8 45 h6 v2 h-6z')}${hl('M18 27 h6 v2 h-6z')}`),
+    klokzetter: S(`${C(32, 34, 24, '#fff')}${C(32, 34, 24, 'none', 'stroke="#6c5ce7" stroke-width="5"')}${C(32, 34, 26.5, 'none')}${C(32, 34, 21.5, 'none', 'stroke-width="1.6"')}
+      ${P('M32 16 v3 M50 34 h-3 M32 52 v-3 M14 34 h3', 'none', 'stroke-width="2.4"')}${P('M32 34 V22 M32 34 L42 40', 'none', 'stroke-width="3.4"')}${P('M32 34 L42 40', 'none', 'stroke="#ff5a5f" stroke-width="2"')}${C(32, 34, 2.6, O, N)}
+      ${P('M50 6 A30 30 0 0 1 60 22', 'none', 'stroke="#ffcc33" stroke-width="4"')}${P('M54 22 L61 24 L62 16', '#ffcc33', 'stroke-width="2"')}`),
+    flitsquiz: S(`${R(27, 2, 10, 7, 2, '#ff5a5f')}${P('M50 14 L54 10', 'none', 'stroke-width="4"')}${C(32, 36, 24, '#fff')}${C(32, 36, 24, 'none', 'stroke="#ff5a5f" stroke-width="5"')}${C(32, 36, 26.5, 'none')}
+      ${P('M36 18 L22 38 H31 L27 54 L43 32 H34Z', '#ffcc33', 'stroke-width="2.2"')}${hl('M14 28 a19 19 0 0 1 6 -8 l2 2 a16 16 0 0 0 -5 7z')}`)
+  };
+
+  Art.game = Object.assign(Art.game || {}, game);
   Art.subj = subj;
   Art.topic = top;
   /* de vakiconen overal in de app vervangen door de nieuwe getekende versies */
