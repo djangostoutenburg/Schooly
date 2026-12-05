@@ -59,14 +59,13 @@ const Haptic = { go(pat) { try { if (Store.data?.settings?.haptic !== false && n
   const f = Sound[k]; Sound[k] = function () { Haptic.go(pat); return f.apply(this, arguments); };
 });
 
-/* ---------- Voorlezen (natuurlijke stemmen, zie js/piper-voice.js) ---------- */
+/* ---------- Voorlezen (natuurlijke stemmen, zie js/stem.js) ---------- */
 const Speech = {
   ok: true, gen: 0,
   /* 'apparaat' = de mooiste Nederlandse stem die gratis op het apparaat zelf zit (alleen als er een goede is) */
   get VOICES() { return [['man', 'Man'], ['vrouw', 'Vrouw'], ['kind', 'Kind'], ...(DeviceVoice.best() ? [['apparaat', 'Apparaat (natuurlijk)']] : [])]; },
   TEMPO: [['rustig', 'Rustig', 1.15], ['normaal', 'Normaal', 1], ['vlot', 'Vlot', .88]],
-  /* nog niets gekozen en het apparaat heeft een hele natuurlijke stem? Dan die. */
-  get voice() { const v = Store.data?.settings?.voiceName; if (!v && DeviceVoice.best() && DeviceVoice.score(DeviceVoice.best()) >= 6) return 'apparaat'; return v === 'apparaat' && DeviceVoice.best() ? v : PiperVoice.VOICES[v] ? v : 'man'; },
+  get voice() { const v = Store.data?.settings?.voiceName; return v === 'apparaat' && DeviceVoice.best() ? v : Stem.VOICES[v] ? v : 'vrouw'; },
   get tempo() { return (this.TEMPO.find(x => x[0] === (Store.data?.settings?.voiceTempo || 'normaal')) || this.TEMPO[1])[2]; },
   /* maak tekst geschikt om voor te lezen: geen HTML, geen emoji, rekentekens als woorden */
   clean(t) {
@@ -104,16 +103,16 @@ const Speech = {
       DeviceVoice.speak(this.sentences(t), english ? lang : 'nl-NL', rate, g).then(() => { if (g === this.gen) this.on(false); });
       return true;
     }
-    if (quiet && !PiperVoice.ready(key)) return false;
+    if (quiet && !Stem.ready(key)) return false;
     const g = ++this.gen, el = AudioFix.player();
     try { el.pause(); } catch (e) { }
     this.on(true, btn); /* meteen laten zien dat er iets gebeurt */
     /* het laadbalkje komt alleen als er echt gedownload wordt; staat de stem al op het apparaat, dan niet */
-    PiperVoice.load(key, p => { if (p < 1) VoiceLoad.show(key); VoiceLoad.set(p); }).then(() => {
+    Stem.load(key, p => { if (p < 1) VoiceLoad.show(key); VoiceLoad.set(p); }).then(() => {
       VoiceLoad.hide();
       if (g !== this.gen) return;
       const parts = this.sentences(t), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);
-      const make = k => k < parts.length ? PiperVoice.speak(key, parts[k], { tempo, english, mood: english ? null : this.mood(parts[k]) }) : Promise.resolve(null);
+      const make = k => k < parts.length ? Stem.speak(key, parts[k], { tempo, english, mood: english ? null : this.mood(parts[k]) }) : Promise.resolve(null);
       let i = 0, next = make(0);
       const step = async () => {
         const url = await next; if (g !== this.gen) { if (url) URL.revokeObjectURL(url); return; }
@@ -198,7 +197,7 @@ const AudioFix = {
   beepFile() { try { const a = new Audio(this.wav(660, .5, .4)); a.setAttribute('playsinline', ''); return a.play(); } catch (e) { return Promise.reject(e); } }
 };
 
-/* Voortgangsbalkje terwijl een stem (eenmalig ±80 MB) wordt geladen */
+/* Voortgangsbalkje terwijl een stem (eenmalig ±130 MB) wordt geladen */
 const VoiceLoad = {
   el: null,
   show(key) {

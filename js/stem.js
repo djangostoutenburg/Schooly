@@ -1,0 +1,192 @@
+/* Slimzy – de voorleesstem van Olli: Supertonic 3 (neuraal, natuurlijk, met intonatie), helemaal op het apparaat.
+   Bestanden: js/vendor/supertonic/ (zie LICENTIES.txt daar). Alles wordt pas geladen als het nodig is, één keer
+   (± 127 MB, daarna bewaard op het apparaat). Er wordt niets verstuurd.
+   De drie stemmen (vrouw, man, kind) gebruiken hetzelfde model, alleen een andere stemkleur: één download voor alle drie.
+
+   Hoe het werkt: tekst -> tekens -> duur voorspellen -> tekst-codering -> in een paar stappen van ruis naar spraak
+   (vector_estimator) -> vocoder maakt er geluid van. */
+const Stem = {
+  base: 'js/vendor/supertonic/',
+  ORT: 'ort-wasm-simd-threaded-1.31.1',
+  /* kind = de lichtste vrouwenstem, iets hoger afgespeeld */
+  VOICES: { vrouw: { style: 'vrouw', pitch: 1 }, man: { style: 'man', pitch: 1 }, kind: { style: 'kind', pitch: 1.12 } },
+  STEPS: 8,
+  state: 'none', waiters: [], progress: 0,
+
+  voice(key) { return this.VOICES[key] || this.VOICES.vrouw; },
+  ready() { return this.state === 'ready'; },
+
+  script(src) {
+    return new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = src; s.async = true;
+      s.onload = res; s.onerror = () => rej(new Error('kon ' + src + ' niet laden'));
+      document.head.appendChild(s);
+    });
+  },
+  async buf(url, onBytes) {
+    const r = await fetch(url); if (!r.ok) throw new Error(url + ': ' + r.status);
+    if (!r.body || !onBytes) return new Uint8Array(await r.arrayBuffer());
+    const rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onBytes(value.length); }
+    const out = new Uint8Array(got); let o = 0; parts.forEach(p => { out.set(p, o); o += p.length; }); return out;
+  },
+  /* delen zijn verpakt als WebAssembly-datamodule (zie tools/wasmpack_lib.py): uitpakken naar gewone bytes */
+  async unwrap(bytes, len) {
+    const { instance } = await WebAssembly.instantiate(bytes);
+    return new Uint8Array(instance.exports.m.buffer, 0, len).slice();
+  },
+
+  /* ---------- blijvend bewaren op het apparaat (Cache Storage, anders IndexedDB) ---------- */
+  DB: 'schooly-stemmen-v1',
+  ck(key) { return location.origin + '/__schooly-stem/' + encodeURIComponent(key); },
+  idb(op, key, val) {
+    return new Promise((res, rej) => {
+      const q = indexedDB.open(this.DB, 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('f');
+      q.onerror = () => rej(q.error);
+      q.onsuccess = () => {
+        const db = q.result, tx = db.transaction('f', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('f');
+        const r = op === 'get' ? st.get(key) : op === 'del' ? st.delete(key) : st.put(val, key);
+        r.onsuccess = () => { res(op === 'get' ? (r.result ? new Uint8Array(r.result) : null) : true); db.close(); };
+        r.onerror = () => { rej(r.error); db.close(); };
+      };
+    });
+  },
+  async kept(key) {
+    try { if (self.caches) { const r = await (await caches.open(this.DB)).match(this.ck(key)); if (r) return new Uint8Array(await r.arrayBuffer()); } } catch (e) { }
+    try { if (self.indexedDB) return await this.idb('get', key); } catch (e) { }
+    return null;
+  },
+  async keep(key, bytes) {
+    try { if (self.caches) { await (await caches.open(this.DB)).put(this.ck(key), new Response(bytes)); return true; } } catch (e) { }
+    try { if (self.indexedDB) { await this.idb('put', key, bytes); return true; } } catch (e) { }
+    return false;
+  },
+  /* de oude Piper-stemmen (± 77 MB per stem) opruimen: die worden niet meer gebruikt */
+  async cleanOld() {
+    try {
+      if (!self.caches) return; const c = await caches.open(this.DB);
+      for (const r of await c.keys()) { const k = decodeURIComponent(r.url.split('/__schooly-stem/')[1] || ''); if (/^model-(man|vrouw)-nl_|^piper_phonemize|^cfg-(man|vrouw)$/.test(k)) await c.delete(r); }
+    } catch (e) { }
+  },
+  async fetchAll(items, onProgress) {
+    const out = await Promise.all(items.map(it => this.kept(it.key)));
+    const missing = items.filter((_, k) => !out[k]);
+    if (missing.length) {
+      const total = missing.reduce((a, it) => a + it.size, 0); let done = 0;
+      const tick = n => { done += n; this.progress = Math.min(.99, done / total); if (onProgress) onProgress(this.progress); };
+      await Promise.all(items.map(async (it, k) => {
+        if (out[k]) return;
+        out[k] = await it.get(tick);
+        await this.keep(it.key, out[k]);
+      }));
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+    }
+    return out;
+  },
+  async config() {
+    if (this.cfg) return this.cfg;
+    try { this.cfg = await (await fetch(this.base + 'stem.json')).json(); this.keep('cfg-supertonic', new TextEncoder().encode(JSON.stringify(this.cfg))); }
+    catch (e) { const b = await this.kept('cfg-supertonic'); if (!b) throw e; this.cfg = JSON.parse(new TextDecoder().decode(b)); }
+    return this.cfg;
+  },
+  partKey(short, cfg) { return 'st-' + short + '-' + cfg.name + '-' + cfg.models[short].size; },
+  /* staat de stem al op het apparaat? */
+  async isKept() { try { const cfg = await this.config(); return !!(await this.kept(this.partKey('voc', cfg))); } catch (e) { return false; } },
+
+  load(key, onProgress) {
+    if (this.state === 'ready') return Promise.resolve(this);
+    const p = new Promise((res, rej) => this.waiters.push([res, rej]));
+    this.onProgress = onProgress || this.onProgress;
+    if (this.state === 'loading') return p;
+    this.state = 'loading'; this.progress = 0;
+    const prog = x => { this.progress = x; if (this.onProgress) this.onProgress(x); };
+    (async () => {
+      const cfg = await this.config();
+      await this.script(this.base + 'ort.wasm.min.js');
+      const items = [
+        { key: this.ORT, size: 14848852, get: t => this.buf(this.base + 'ort-wasm-simd-threaded.wasm', t) },
+        { key: 'st-tekens-' + cfg.name, size: 212141, get: t => this.buf(this.base + 'tekens.json', t) },
+        ...['dp', 'te', 've', 'voc'].map(s => ({ key: this.partKey(s, cfg), size: cfg.models[s].size, get: async t => {
+          const parts = await Promise.all(cfg.models[s].partSizes.map((len, i) => this.buf(this.base + s + i + '.wasm', t).then(b => this.unwrap(b, len))));
+          const all = new Uint8Array(cfg.models[s].size); let o = 0; parts.forEach(x => { all.set(x, o); o += x.length; }); return all;
+        } }))
+      ];
+      const [ortWasm, tekens, dp, te, ve, voc] = await this.fetchAll(items, x => prog(x * .92));
+      const ort = window.ort;
+      ort.env.wasm.wasmPaths = new URL(this.base, location.href).href;
+      ort.env.wasm.wasmBinary = ortWasm.buffer.byteLength === ortWasm.length ? ortWasm.buffer : ortWasm.slice().buffer;
+      ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+      ort.env.wasm.proxy = false;
+      this.indexer = JSON.parse(new TextDecoder().decode(tekens));
+      const opt = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }, mk = b => ort.InferenceSession.create(b, opt);
+      this.dp = await mk(dp); prog(.94); this.te = await mk(te); prog(.95); this.ve = await mk(ve); prog(.98); this.voc = await mk(voc);
+      this.styles = {};
+      for (const [k, s] of Object.entries(cfg.styles)) this.styles[k] = { ttl: new ort.Tensor('float32', Float32Array.from(s.ttl.data), s.ttl.dims), dp: new ort.Tensor('float32', Float32Array.from(s.dp.data), s.dp.dims) };
+      this.state = 'ready'; prog(1);
+      this.waiters.splice(0).forEach(([r]) => r(this));
+      this.cleanOld();
+    })().catch(e => {
+      console.warn('Stem laden mislukt:', e);
+      this.state = 'none'; this.rtFail = e;
+      this.waiters.splice(0).forEach(([, j]) => j(e));
+    });
+    return p;
+  },
+
+  /* tekst klaarmaken zoals het model hem kent (zelfde stappen als de Supertonic-bibliotheek) */
+  prep(text, lang) {
+    let t = text.normalize('NFKD');
+    const rep = { '–': '-', '‑': '-', '—': '-', '¯': ' ', '_': ' ', '“': '"', '”': '"', '‘': "'", '’': "'", '´': "'", '`': "'", '[': ' ', ']': ' ', '|': ' ', '/': ' ', '#': ' ', '→': ' ', '←': ' ' };
+    for (const [a, b] of Object.entries(rep)) t = t.split(a).join(b);
+    t = t.replace(/[\u2665\u2606\u2661\u00a9\\]/g, '').replace(/ ([,.!?;:'])/g, '$1').replace(/(["'`])\1+/g, '$1').replace(/\s+/g, ' ').trim();
+    if (!/[.!?;:,'")\]}…]$/.test(t)) t += '.';
+    t = `<${lang}>${t}</${lang}>`;
+    const ids = []; for (const ch of t) { const c = ch.codePointAt(0); const v = c < this.indexer.length ? this.indexer[c] : -1; if (v >= 0) ids.push(v); }
+    return ids;
+  },
+  randn(n) { const a = new Float32Array(n); for (let i = 0; i < n; i += 2) { const u = 1 - Math.random(), v = Math.random(), r = Math.sqrt(-2 * Math.log(u)); a[i] = r * Math.cos(2 * Math.PI * v); if (i + 1 < n) a[i + 1] = r * Math.sin(2 * Math.PI * v); } return a; },
+
+  /* maakt één zin en geeft een WAV-adres terug.
+     mood (zie Speech.mood): tempo, toonhoogte en een pauze erna, zodat Olli blij, rustig of vragend klinkt */
+  async speak(key, text, { tempo = 1, english = false, mood = null } = {}) {
+    await this.load(key);
+    const ort = window.ort, cfg = this.cfg, v = this.voice(key), st = this.styles[v.style] || this.styles.vrouw;
+    const md = mood || { pitch: 1, len: 1, pause: .2 }, pitch = v.pitch * md.pitch;
+    const ids = this.prep(text, english ? 'en' : 'nl'); if (!ids.length) return null;
+    const L = ids.length;
+    const textIds = new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, L]);
+    const textMask = new ort.Tensor('float32', new Float32Array(L).fill(1), [1, 1, L]);
+    const [durT] = Object.values(await this.dp.run({ text_ids: textIds, style_dp: st.dp, text_mask: textMask }));
+    /* tempo: groter = langzamer. Hoger afspelen (toonhoogte) maakt het ook sneller: dat wordt hier gecompenseerd */
+    const speed = Math.max(.7, Math.min(2, 1.05 / (tempo * md.len) / pitch));
+    const dur = durT.data[0] / speed;
+    const [emb] = Object.values(await this.te.run({ text_ids: textIds, style_ttl: st.ttl, text_mask: textMask }));
+    const sr = cfg.sampleRate, chunk = cfg.baseChunk * cfg.compress, len = Math.max(1, Math.ceil(dur * sr / chunk)), dim = cfg.latentDim * cfg.compress;
+    let xt = new ort.Tensor('float32', this.randn(dim * len), [1, dim, len]);
+    const lmask = new ort.Tensor('float32', new Float32Array(len).fill(1), [1, 1, len]), total = new ort.Tensor('float32', Float32Array.from([this.STEPS]), [1]);
+    for (let s = 0; s < this.STEPS; s++) {
+      const out = await this.ve.run({ noisy_latent: xt, text_emb: emb, style_ttl: st.ttl, text_mask: textMask, latent_mask: lmask, current_step: new ort.Tensor('float32', Float32Array.from([s]), [1]), total_step: total });
+      xt = Object.values(out)[0];
+    }
+    const [wav] = Object.values(await this.voc.run({ latent: xt }));
+    const n = Math.min(wav.data.length, Math.round(dur * sr) + Math.round(sr * .05));
+    return this.wavUrl(wav.data.subarray(0, n), Math.round(sr * pitch), md.pause);
+  },
+
+  wavUrl(pcm, rate, pause = 0) {
+    /* zachte uitloop + korte stilte erachter: klinkt als ademhalen tussen zinnen */
+    const tail = Math.round(rate * pause), fade = Math.min(pcm.length, Math.round(rate * .03));
+    const x = new Float32Array(pcm.length + tail); x.set(pcm);
+    for (let i = 0; i < fade; i++) x[pcm.length - 1 - i] *= i / fade;
+    const n = x.length;
+    let peak = 0; for (let i = 0; i < n; i++) { const a = Math.abs(x[i]); if (a > peak) peak = a; }
+    const gain = peak > 0 ? Math.min(3, .92 / peak) : 1;
+    const b = new DataView(new ArrayBuffer(44 + n * 2));
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, rate, true); b.setUint32(28, rate * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i] * gain)) * 32767, true);
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+};

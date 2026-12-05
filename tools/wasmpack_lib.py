@@ -1,5 +1,5 @@
 """Verpakt bytes als een geldige WebAssembly-module met één datasegment en een geëxporteerd geheugen 'm'.
-De app leest de bytes terug met WebAssembly.instantiate (zie PiperVoice.unwrap in js/piper-voice.js)."""
+De app leest de bytes terug met WebAssembly.instantiate (zie Stem.unwrap in js/stem.js)."""
 
 def leb(n):
     b = bytearray()

@@ -1,0 +1,12 @@
+Onderdelen in js/vendor/supertonic/ (de voorleesstem van Olli in Slimzy):
+
+- onnxruntime-web 1.31.1 (ort.wasm.min.js, ort-wasm-simd-threaded.*) - (c) Microsoft - MIT-licentie
+  https://github.com/microsoft/onnxruntime
+- Supertonic 3 (Supertone Inc.) - model onder de BigScience OpenRAIL-M-licentie, voorbeeldcode MIT
+  https://huggingface.co/Supertone/supertonic-3
+  Gebruiksbeperkingen van OpenRAIL-M gelden ook voor Slimzy: niet gebruiken om iemand na te doen zonder toestemming,
+  niet om te misleiden of te intimideren, en vermelden dat de spraak door een computer is gemaakt (zie Instellingen).
+  Voor Slimzy verkleind (tools/shrink_supertonic.py) en opgesplitst in delen, verpakt als WebAssembly-datamodules
+  (dp0.wasm, te0.wasm, ve0-2.wasm, voc0-2.wasm) zodat ze geserveerd kunnen worden (tools/build_supertonic.py).
+  stem.json bevat de instellingen en drie stemkleuren: vrouw = F1, man = M1, kind = F4.
+  tekens.json is de tekentabel (unicode_indexer) van het model.
