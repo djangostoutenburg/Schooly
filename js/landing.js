@@ -60,7 +60,7 @@
         <h1>Ontdek hoe leuk oefenen kan zijn</h1>
         <p>Schooly heeft ${GAMES.length} leerspellen en honderden oefenvragen voor rekenen, taal, spelling, Engels en wereldoriëntatie. In het ouderportaal volg je eenvoudig de voortgang.</p>
         <div class="ln-hnote"><span>${IC.star}</span>14 dagen gratis proberen · daarna €4,99 per maand · geen betaalgegevens nodig</div>
-        <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="${NEW}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p></div></a>`).join('')}</div>
+        <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="${NEW}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
       <section class="ln-blk"><div class="ln-in">
@@ -115,6 +115,8 @@
         <div class="ln-brand">${Art.owl('happy', 34)}<b>Schooly<small>spelend leren</small></b></div>
         <nav><a href="${LOGIN}">Inloggen</a><button data-price>Prijs</button><button data-faq>Veelgestelde vragen</button></nav>
         <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
+    /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
+    if (!Cloud.on) $$('.ln-yel, .ln-gc', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(+a.dataset.groep || 5); });
     $('[data-faq]', m).onclick = () => $('.ln-faqs', m).scrollIntoView({ behavior: 'smooth', block: 'start' });
     $('[data-price]', m).onclick = () => $('.ln-price', m).scrollIntoView({ behavior: 'smooth', block: 'start' });
     /* koptekst krijgt een schaduw zodra je scrolt */
@@ -185,6 +187,15 @@
     $('#cback', ov).onclick = close;
     ov.onclick = e => { if (e.target === ov) close(); };
   }
+
+  /* meteen spelen: verder met de laatste speler, of maak er snel een aan (naam en figuur pas je later aan) */
+  App.quickStart = function (group) {
+    const ps = Store.data.profiles, last = ps[ps.length - 1];
+    if (last && last.code) return this.go('#/profiles');
+    if (last) { Store.data.current = last.id; Store.save(); Sound.good(); return this.go('#/home'); }
+    const p = Store.newProfile('Speler', group, ''); p.look = Art.defaultLook(); p.owned = []; Store.save();
+    Sound.good(); this.go('#/home');
+  };
 
   App.logout = function () { if (Cloud.user) return Cloud.signOut(); Store.data.current = null; Store.save(); this.go('#/welkom'); };
 })();
