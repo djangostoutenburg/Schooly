@@ -578,3 +578,16 @@ html[data-dir=down]::view-transition-new(main) { animation-name: vtGrow; }
 .bounce { animation: bounceA .4s; }
 .pop-in { animation: popIn .35s cubic-bezier(.3, 1.4, .5, 1); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Ouderportaal: knoppen onderaan in nette blokken */
+.set-sec { margin-top: 22px; padding-top: 18px; border-top: 2px dashed #ecebf7; }
+.set-sec h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1.05rem; }
+.set-sec h4 svg { width: 20px; height: 20px; }
+.set-sec > .muted { margin: -4px 0 10px; }
+.pin-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-grid .btn, .btn.block { width: 100%; padding-left: 12px; padding-right: 12px; }
+.btn.block { margin-top: 16px; }
+.set-sec + .btn.block { margin-top: 24px; }
+.danger-zone { background: #fff6f6; border: 2px solid #ffe0e0; border-radius: 20px; padding: 14px; }
+@media (max-width: 380px) { .btn-grid { grid-template-columns: 1fr; } }

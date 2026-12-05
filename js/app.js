@@ -506,6 +506,7 @@ const App = {
       <div class="panel"><h3>Instellingen</h3>
         <label class="lbl" for="sname">Naam</label><input class="field" id="sname" value="${esc(p.name)}" maxlength="16">
         <label class="lbl">Groep</label><div class="chips" id="sgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === p.group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>
+        <button class="btn primary block" id="ssave">Naam en groep opslaan</button>
         <label class="lbl">Geluid en voorlezen</label>
         <div class="row" style="margin-top:0"><label class="toggle"><input type="checkbox" id="ssound" ${Store.data.settings.sound !== false ? 'checked' : ''}> Geluidjes en trillen aan</label><button class="btn" id="svoice">${Art.icons.speaker.replaceAll('#fff', '#6c4ef2')} Geluidstest</button></div>
         <ol class="sndtest" id="sndtest" hidden></ol>
@@ -514,10 +515,14 @@ const App = {
         <p class="muted">Tik op een stem om hem te horen. Een stem wordt de eerste keer eenmalig gedownload (±77 MB, liefst via wifi) en werkt daarna op dit apparaat zelf. Er wordt niets verstuurd.</p>
         <label class="lbl">Tempo</label>
         <div class="chips" id="stempo">${Speech.TEMPO.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.voiceTempo || 'normaal') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <label class="lbl" for="spin">Pincode ouderportaal (4 cijfers)</label>
-        <div class="row" style="margin-top:0"><input class="field" id="spin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Nieuwe pincode" style="max-width:220px"><button class="btn" id="spinsave">Pincode wijzigen</button></div>
-        <div class="row"><button class="btn primary" id="ssave">Opslaan</button><button class="btn" id="sexport">Kopieer voortgang</button><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button><a class="btn" href="#/profiles">Andere speler</a><button class="btn" id="slock">${Art.icons.slot} Vergrendelen</button></div>
-        <p class="muted">Alle gegevens blijven alleen op dit apparaat. Er wordt niets verstuurd.</p></div>`;
+        <div class="set-sec"><h4>${Art.icons.slot} Pincode ouderportaal</h4>
+          <div class="pin-row"><input class="field" id="spin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="4 nieuwe cijfers"><button class="btn" id="spinsave">Wijzigen</button></div></div>
+        <div class="set-sec"><h4>Speler en voortgang</h4>
+          <div class="btn-grid"><button class="btn" id="sexport">Kopieer voortgang</button><a class="btn" href="#/profiles">Andere speler</a></div></div>
+        <div class="set-sec danger-zone"><h4>Opnieuw beginnen</h4><p class="muted">Let op: dit kun je niet ongedaan maken.</p>
+          <div class="btn-grid"><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button></div></div>
+        <button class="btn primary block" id="slock">${Art.icons.slot} Klaar, vergrendelen</button>
+        <p class="muted center">Alle gegevens blijven alleen op dit apparaat. Er wordt niets verstuurd.</p></div>`;
     let g = p.group;
     $('#ssound', m).onchange = e => { Store.data.settings.sound = e.target.checked; Store.data.settings.haptic = e.target.checked; Store.save(); if (e.target.checked) Sound.good(); };
     $('#svoice', m).onclick = e => this.soundTest(e.currentTarget, $('#sndtest', m));
