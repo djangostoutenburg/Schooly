@@ -37,20 +37,32 @@ function plusMinQ(max, lvl, minA = 0) {
   }
   return { q: '5 + 5', a: 10, spoken: '5 plus 5' };
 }
+/* --- plaatjes voor de jongste groepen (groep 3 en 4): rekenen met dingen die je kunt tellen --- */
+const OBJ_KINDS = [['appel', 'appels'], ['koek', 'koekjes'], ['ster', 'sterren'], ['bal', 'ballen'], ['vis', 'visjes'], ['bloem', 'bloemen']];
+/* n voorwerpen in rijtjes van 5 (zoals een rekenrek); de laatste 'weg' zijn doorgestreept */
+function objRow(n, kind, weg = 0) {
+  return `<span class="objs">${Array.from({ length: n }, (_, i) => `<i class="${i >= n - weg ? 'weg' : ''}${i % 5 === 4 && i < n - 1 ? ' g5' : ''}">${Art.obj[kind]}</i>`).join('')}</span>`;
+}
+/* MAB-blokjes: staven van 10 en losse blokjes */
+function mab(n) {
+  const t = Math.floor(n / 10), e = n % 10;
+  return `<span class="mab">${'<i class="ten"></i>'.repeat(t)}<span class="ones">${'<i></i>'.repeat(e)}</span></span>`;
+}
+const BIG = t => `<div class="big-eq">${t}</div>`;
+
 const NAMEN = ['Sara', 'Daan', 'Emma', 'Noah', 'Lotte', 'Sem', 'Julia', 'Liam', 'Mila', 'Finn', 'Yara', 'Mohammed', 'Zoë', 'Lucas', 'Fatima', 'Jesse'];
 
 const TOPICS = [
   /* ===================== REKENEN ===================== */
   { id: 'tellen', s: 'rekenen', name: 'Tellen', icon: '🍎', g: [3, 3], gen(g, l) {
-    const items = [['🍎', 'appels'], ['⭐', 'sterren'], ['🐟', 'vissen'], ['🚗', 'auto\'s'], ['🎈', 'ballonnen'], ['🐞', 'lieveheersbeestjes'], ['🍓', 'aardbeien'], ['⚽', 'ballen']];
-    const [e, name] = pick(items), n = rnd(2, [10, 15, 20][l - 1]);
-    const vis = `<div class="count-grid">${Array.from({ length: n }, () => `<span>${e}</span>`).join('')}</div>`;
-    return MC(`Hoeveel ${name} zie je?`, n, numWrongs(n, 3, 1), { visual: vis });
+    const [kind, name] = pick(OBJ_KINDS), n = rnd(2, [10, 15, 20][l - 1]);
+    const vis = `<div class="obj-card">${objRow(n, kind)}</div>`;
+    return MC(`Hoeveel ${name} zie je?`, n, numWrongs(n, 3, 1), { visual: vis, young: true });
   } },
   { id: 'splitsen', s: 'rekenen', name: 'Splitsen', icon: '🏠', g: [3, 3], gen(g, l) {
     const tot = l === 1 ? rnd(4, 10) : rnd(10, 20), a = rnd(0, tot);
     const vis = `<div class="split"><div class="roof">${tot}</div><div class="cells"><span>${a}</span><span>?</span></div></div>`;
-    return NUM(`Splits ${tot}. Wat moet er op het vraagteken?`, tot - a, { visual: vis, explain: `${a} + ${tot - a} = ${tot}` });
+    return NUM(`Splits ${tot}. Wat moet er op het vraagteken?`, tot - a, { visual: vis, young: true, explain: `${a} + ${tot - a} = ${tot}` });
   } },
   { id: 'plusmin20', s: 'rekenen', name: 'Plussen & minnen tot 20', icon: '➕', g: [3, 4], gen(g, l) {
     const max = l === 1 ? 10 : 20;
@@ -59,11 +71,19 @@ const TOPICS = [
     else if (plus) { a = rnd(0, max); b = rnd(0, max - a); }
     else { a = rnd(1, max); b = rnd(0, a); }
     const ans = plus ? a + b : a - b;
-    return mcOrInput(`${a} ${plus ? '+' : '−'} ${b} = ?`, ans, numWrongs(ans, 3), l, { speak: `${a} ${plus ? 'plus' : 'min'} ${b}` });
+    const [kind, name] = pick(OBJ_KINDS);
+    /* plus: twee groepjes; min: de weggehaalde zijn doorgestreept */
+    const vis = `<div class="obj-card">${plus ? `${objRow(a, kind)}${a && b ? '<b class="op">+</b>' : ''}${objRow(b, kind)}` : objRow(a, kind, b)}</div>`;
+    const say = plus ? `Je hebt ${a} ${name} en je krijgt er ${b} bij. Hoeveel ${name} heb je nu? ${a} plus ${b} is?` : `Je hebt ${a} ${name}. Er gaan er ${b} weg. Hoeveel ${name} heb je nog? ${a} min ${b} is?`;
+    return mcOrInput(BIG(`${a} ${plus ? '+' : '−'} ${b} = ?`), ans, numWrongs(ans, 3), g <= 3 ? 1 : l, { visual: vis, young: true, say });
   } },
   { id: 'vergelijken', s: 'rekenen', name: 'Groter of kleiner', icon: '🐊', g: [3, 5], gen(g, l) {
     const max = g <= 3 ? 20 : g === 4 ? 100 : 1000;
     const a = rnd(0, max), b = Math.random() < .15 ? a : rnd(0, max);
+    if (g <= 3) {
+      const kind = pick(OBJ_KINDS)[0];
+      return MC(BIG(`${a} … ${b}`), a > b ? '>' : a < b ? '<' : '=', ['<', '>', '='], { n: 3, young: true, visual: `<div class="obj-card cmp"><div>${objRow(a, kind)}</div><b class="op">?</b><div>${objRow(b, kind)}</div></div>`, say: `Welk teken hoort op de stippen? ${a} of ${b}. Het krokodillenbekje gaat open naar het grootste getal.`, explain: 'De bek van het krokodilletje gaat altijd open naar het grootste getal.' });
+    }
     return MC(`Welk teken hoort op de stippen?<div class="big-eq">${a} … ${b}</div>`, a > b ? '>' : a < b ? '<' : '=', ['<', '>', '='], { n: 3, explain: 'De bek van het krokodilletje gaat altijd open naar het grootste getal.' });
   } },
   { id: 'getallenrij', s: 'rekenen', name: 'Getallenrijen', icon: '🔢', g: [3, 8], gen(g, l) {
@@ -81,13 +101,23 @@ const TOPICS = [
   } },
   { id: 'tot100', s: 'rekenen', name: 'Rekenen tot 100', icon: '💯', g: [4, 5], gen(g, l) {
     const p = plusMinQ(100, l, 10);
+    if (g <= 4) {
+      const [x, op, y] = p.q.split(' ');
+      return mcOrInput(BIG(`${p.q} = ?`), p.a, numWrongs(p.a, 2, 0, 3, 10).concat(numWrongs(p.a, 3, 0, 6)), l, { young: true, say: `${p.spoken} is?`, visual: `<div class="obj-card">${mab(+x)}<b class="op">${op}</b>${mab(+y)}</div>` });
+    }
     return mcOrInput(`${p.q} = ?`, p.a, numWrongs(p.a, 2, 0, 3, 10).concat(numWrongs(p.a, 3, 0, 6)), l, { speak: p.spoken });
   } },
   { id: 'tafels', s: 'rekenen', name: 'Tafels', icon: '✖️', g: [4, 7], gen(g, l) {
     const pool = g === 4 ? [1, 2, 3, 4, 5, 10] : g === 5 ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [2, 3, 4, 5, 6, 7, 8, 9, 11, 12];
-    const a = rnd(1, 10), b = pick(pool), c = a * b, v = l === 3 ? rnd(0, 2) : l === 2 ? rnd(0, 1) : 0;
+    let a = rnd(1, 10), b = pick(pool), c = a * b, v = l === 3 ? rnd(0, 2) : l === 2 ? rnd(0, 1) : 0;
     let vis = '';
-    if (g === 4 && l === 1 && c <= 30) vis = `<div class="groups">${Array.from({ length: a }, () => `<span>${'🍪'.repeat(b)}</span>`).join('')}</div>`;
+    if (g <= 4) {
+      /* groep 4: altijd met plaatjes, bijvoorbeeld 3 bordjes met elk 2 koekjes */
+      v = 0; a = rnd(1, b >= 10 ? 4 : b >= 5 ? 6 : 8); c = a * b;
+      const [kind, name] = pick(OBJ_KINDS);
+      vis = `<div class="groups2">${Array.from({ length: a }, () => `<span class="plate">${objRow(b, kind)}</span>`).join('')}</div>`;
+      return mcOrInput(BIG(`${a} × ${b} = ?`), c, [c + b, c - b, c + 1, c - 1, (a + 1) * b].filter(x => x >= 0), l, { visual: vis, young: true, say: `${a} groepjes met elk ${b} ${name}. Hoeveel ${name} zijn het samen? ${a} keer ${b} is?`, explain: `${a} groepjes van ${b} is ${c}.` });
+    }
     if (v === 0) return mcOrInput(`${a} × ${b} = ?`, c, [c + b, c - b, c + 1, c - 1, (a + 1) * (b + 1)].filter(x => x >= 0), l, { visual: vis, speak: `${a} keer ${b}`, explain: `${a} groepjes van ${b} is ${c}.` });
     if (v === 1) return NUM(`? × ${b} = ${c}`, a, { explain: `${a} × ${b} = ${c}` });
     return mcOrInput(`${c} : ${b} = ?`, a, numWrongs(a, 3, 0), l, { explain: `Want ${a} × ${b} = ${c}.` });
@@ -125,11 +155,11 @@ const TOPICS = [
     return INP(`Het is ${t(start)}. Hoe laat is het over ${add} minuten?`, t(end), { accept: [t(end).replace(':', '.')], explain: `${t(start)} + ${add} min = ${t(end)}` });
   } },
   { id: 'geld', s: 'rekenen', name: 'Rekenen met geld', icon: '💶', g: [4, 7], gen(g, l) {
-    const v = g === 4 ? (l === 1 ? 0 : rnd(0, 1)) : rnd(0, 2);
+    const v = g <= 4 ? 0 : rnd(0, 2);
     if (v === 0) {
       const coinSet = g === 4 ? [10, 20, 50, 100, 200] : [5, 10, 20, 50, 100, 200, 500];
       const list = Array.from({ length: rnd(2, l + 3) }, () => pick(coinSet)).sort((a, b) => b - a), sum = list.reduce((a, b) => a + b, 0);
-      return MC('Hoeveel geld is dit samen?', euro(sum), numWrongs(sum, 3, 5, 6, pick([10, 20, 50])).map(euro), { visual: coinsHTML(list) });
+      return MC(g <= 4 ? BIG('€ = ?') : 'Hoeveel geld is dit samen?', euro(sum), numWrongs(sum, 3, 5, 6, pick([10, 20, 50])).map(euro), { visual: coinsHTML(list), young: g <= 4, say: 'Hoeveel geld is dit samen?' });
     }
     if (v === 1) {
       const price = g === 4 ? rnd(2, 19) * 25 : rnd(11, 199) * 5, pay = [100, 200, 500, 1000, 2000].find(x => x > price);

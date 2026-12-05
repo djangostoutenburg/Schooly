@@ -601,3 +601,31 @@ html[data-dir=down]::view-transition-new(main) { animation-name: vtGrow; }
 .qt-title .ill { width: 30px; height: 30px; }
 .seg-ic { display: inline-block; width: 20px; height: 20px; vertical-align: -4px; }
 .seg-ic .ill { width: 20px; height: 20px; }
+
+/* plaatjesvragen voor groep 3 en 4 */
+.obj-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; background: #f8f7ff; border-radius: 22px; padding: 14px 16px; max-width: 100%; }
+.objs { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 330px; }
+.objs i { width: 42px; height: 42px; display: inline-block; transition: opacity .2s; }
+.objs i.g5 { margin-right: 10px; }
+.objs i .obj { width: 100%; height: 100%; display: block; }
+.objs i.weg { position: relative; opacity: .35; }
+.objs i.weg::after { content: ''; position: absolute; left: -2px; right: -2px; top: 50%; height: 4px; margin-top: -2px; background: #ff5a5f; border-radius: 3px; transform: rotate(-35deg); }
+.obj-card .op { font-size: 2.2rem; color: var(--sc, #6c4ef2); line-height: 1; }
+.obj-card.cmp { flex-wrap: nowrap; width: 100%; }
+.obj-card.cmp .objs { max-width: 150px; }
+.obj-card.cmp > div { flex: 1; display: flex; justify-content: center; }
+.obj-card.cmp .objs i { width: 26px; height: 26px; }
+.obj-card.cmp .objs i.g5 { margin-right: 0; }
+.groups2 { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 520px; }
+.groups2 .plate { background: #fff; border: 3px solid #ecebf7; border-radius: 50%; min-width: 76px; min-height: 76px; padding: 10px; display: grid; place-items: center; box-shadow: 0 4px 0 #e3e0f5; }
+.groups2 .objs { max-width: 120px; }
+.groups2 .objs i { width: 30px; height: 30px; }
+.groups2 .objs i.g5 { margin-right: 4px; }
+.mab { display: inline-flex; align-items: flex-end; gap: 4px; }
+.mab .ten { width: 14px; height: 120px; background: repeating-linear-gradient(#4c9aff 0 10px, #2d6fd6 10px 12px); border: 2px solid #2d2550; border-radius: 4px; }
+.mab .ones { display: grid; grid-template-columns: repeat(2, 14px); gap: 3px; margin-left: 4px; }
+.mab .ones i { width: 14px; height: 14px; background: #ffcc33; border: 2px solid #2d2550; border-radius: 3px; }
+.quiz.young .qtext { font-size: 1.5rem; }
+.quiz.young .big-eq { font-size: clamp(2.4rem, 9vw, 3.2rem); margin: 0; }
+.quiz.young .opt { font-size: 1.5rem; }
+@media (max-width: 480px) { .objs i { width: 36px; height: 36px; } .obj-card.cmp .objs i { width: 26px; height: 26px; } .mab .ten { height: 96px; width: 12px; background: repeating-linear-gradient(#4c9aff 0 7.6px, #2d6fd6 7.6px 9.6px); } }

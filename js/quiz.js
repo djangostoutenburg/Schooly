@@ -45,6 +45,8 @@ class Quiz {
     if (Speech.busy) { Speech.stop(); return; }
     /* luister- en dicteevragen: alleen het woord/de zin; anders de vraag plus de antwoorden */
     if (q.speak && (q.autoSpeak || (q.speakAfter && this.answered))) return Speech.speak(q.speak, q.lang || 'nl-NL', (q.lang || '').startsWith('en') ? .85 : .9, btn);
+    /* plaatjesvragen voor de jongste groepen hebben een eigen, gesproken vraag */
+    if (q.say) return Speech.speak(q.say, 'nl-NL', .9, btn);
     const vis = $('.qvisual .reading', this.el), opts = $$('.opt .ot', this.el).map(o => Speech.clean(o.innerHTML));
     let t = (vis ? ($$('h4, p', vis).map(x => x.textContent).join('. ') || vis.textContent) + '. ' : '') + q.q;
     if (opts.length && !this.answered) t += '. Is het: ' + opts.map((o, k) => 'ABCD'[k] + ', ' + o).join('. ') + '?';
@@ -58,7 +60,7 @@ class Quiz {
     this.q = this.makeQ(); this.answered = false;
     const q = this.q;
     this.el.innerHTML = `
-      <div class="quiz" style="--sc:${this.o.color || 'var(--primary)'}">
+      <div class="quiz ${this.p.group <= 4 ? 'young' : ''}" style="--sc:${this.o.color || 'var(--primary)'}">
         <div class="quiz-top">
           <button class="round-btn" id="qx" aria-label="Stoppen">${Art.icons.kruis}</button>
           <div class="qt-title"><span>${this.o.icon || ''}</span> ${this.o.title}${this.o.topicId ? `<em class="lvl">Niveau ${this.lvl}</em>` : ''}</div>
@@ -78,6 +80,8 @@ class Quiz {
     $('#qspeak', this.el).onclick = e => this.readQ(e.currentTarget);
     App.say = btn => this.readQ(btn || $('#qspeak', this.el));
     if (q.autoSpeak && q.speak) setTimeout(() => Speech.speak(q.speak, q.lang || 'nl-NL', .9, null, true), 350);
+    /* groep 3 en 4 kunnen nog niet (goed) lezen: de vraag wordt vanzelf voorgelezen */
+    else if (this.p.group <= 4) setTimeout(() => { if (this.q === q && !this.answered) { Speech.stop(); this.readQ($('#qspeak', this.el)); } }, 450);
     const A = $('#answers', this.el);
     if (q.type === 'mc') {
       A.className = 'answers mc' + (q.options.length === 2 ? ' two' : '') + (q.options.length === 3 ? ' three' : '') + (q.options.some(o => o.length > 22) ? ' long' : '');

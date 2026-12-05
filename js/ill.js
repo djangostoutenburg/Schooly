@@ -192,6 +192,17 @@
       ${P('M36 18 L22 38 H31 L27 54 L43 32 H34Z', '#ffcc33', 'stroke-width="2.2"')}${hl('M14 28 a19 19 0 0 1 6 -8 l2 2 a16 16 0 0 0 -5 7z')}`)
   };
 
+  /* ---------- kleine telvoorwerpen (voor de jongste groepen) ---------- */
+  const o = body => `<svg viewBox="0 0 32 32" class="obj" aria-hidden="true"><g stroke="${O}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
+  Art.obj = {
+    appel: o(`${P('M16 9 C 12 5 4 7 4 16 C 4 24 10 30 16 28 C 22 30 28 24 28 16 C 28 7 20 5 16 9Z', '#ff5a5f')}${P('M16 9 C 16 6 17 4 19 3', 'none')}${P('M18 6 C 21 2 26 3 27 5 C 24 7 21 8 18 6Z', '#2ecc71', 'stroke-width="1.4"')}${hl('M8 13 a5 5 0 0 1 4 -3 l.6 1.6 a3.5 3.5 0 0 0 -3 2z')}`),
+    koek: o(`${C(16, 16, 12, '#e0a060')}${C(11, 12, 1.8, '#6b3e1f', N)}${C(19, 11, 1.8, '#6b3e1f', N)}${C(21, 19, 1.8, '#6b3e1f', N)}${C(12, 20, 1.8, '#6b3e1f', N)}${C(16, 15, 1.4, '#6b3e1f', N)}`),
+    ster: o(`${star(16, 16.5, 13, '#ffcc33')}${hl('M12 12 l2 -1 l.5 1.4 l-2 1z')}`),
+    bal: o(`${C(16, 16, 12, '#4c9aff')}${P('M4.5 13 C 12 16 20 16 27.5 13 M6 22 C 12 19 20 19 26 22', 'none', 'stroke="#fff" stroke-width="2.4"')}${C(16, 16, 12, 'none')}`),
+    vis: o(`${P('M4 16 C 8 8 20 8 24 16 C 20 24 8 24 4 16Z', '#ffb020')}${P('M23 16 L30 10 V22Z', '#ff7a59')}${eye(10, 15, 1.4)}${P('M14 11 C 15 14 15 18 14 21', 'none', 'stroke-width="1.4"')}`),
+    bloem: o(`${C(16, 8, 5, '#ff7b9c')}${C(24, 14, 5, '#ff7b9c')}${C(21, 23, 5, '#ff7b9c')}${C(11, 23, 5, '#ff7b9c')}${C(8, 14, 5, '#ff7b9c')}${C(16, 16, 5, '#ffcc33')}`)
+  };
+
   Art.game = Object.assign(Art.game || {}, game);
   Art.subj = subj;
   Art.topic = top;
