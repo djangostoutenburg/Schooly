@@ -1525,3 +1525,26 @@ select.field { appearance: auto; }
   .home #daily { gap: 12px; }
   .island-btns { display: none; }
 }
+
+/* ---------- opdrachten passen altijd op het scherm (zonder scrollen) ---------- */
+/* tijdens een opdracht is de bovenbalk weg: het bord krijgt alle ruimte (munten staan bij de joker) */
+body.in-quiz #hudwrap { display: none; }
+body.in-quiz .container { padding-top: calc(12px + env(safe-area-inset-top)); }
+/* korte antwoorden naast elkaar in plaats van onder elkaar */
+.answers.mc.three:not(.long) { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 560px) {
+  .answers.mc.short { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .answers.mc.three.short { grid-template-columns: repeat(3, 1fr); }
+  .answers.mc.short .opt { padding: 10px 8px; gap: 6px; }
+  .answers.mc.short .opt .k { width: 30px; height: 30px; font-size: .9rem; border-radius: 10px; }
+  .answers.mc.three.short .opt .k { display: none; }
+  .quiz .board { padding: 16px; }
+  .quiz .answers { margin-top: 14px; }
+  .quiz .emoji-big { width: 120px; height: 120px; }
+}
+@media (max-height: 760px) and (min-width: 700px) {
+  .q-stage { min-height: 0; }
+  .board { padding: 20px 26px; }
+  .answers { margin-top: 16px; }
+  .opt { min-height: 64px; }
+}

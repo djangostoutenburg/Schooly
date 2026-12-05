@@ -29,9 +29,23 @@ class Quiz {
     this.streak = 0; this.wrongRow = 0; this.start = Date.now(); this.usedJoker = false;
     this.keyHandler = e => this.onKey(e);
     document.addEventListener('keydown', this.keyHandler);
+    this.fitHandler = () => this.fitSoon();
+    addEventListener('resize', this.fitHandler);
+    document.body.classList.add('in-quiz');
     this.next();
   }
-  destroy() { document.removeEventListener('keydown', this.keyHandler); Speech.stop(); if (App.say) App.say = null; }
+  destroy() { document.body.classList.remove('in-quiz'); document.removeEventListener('keydown', this.keyHandler); removeEventListener('resize', this.fitHandler); Speech.stop(); if (App.say) App.say = null; }
+  /* De hele opdracht past op het scherm, zonder scrollen: is het bord te hoog, dan wordt het iets kleiner getoond */
+  fitSoon() { cancelAnimationFrame(this.fitRaf); this.fitRaf = requestAnimationFrame(() => requestAnimationFrame(() => this.fit())); }
+  fit() {
+    const st = $('.q-stage', this.el), board = $('#board', this.el);
+    if (!st || !board || !st.isConnected) return;
+    st.style.zoom = '';
+    const avail = innerHeight - Math.max(0, st.getBoundingClientRect().top) - 14;
+    const need = board.offsetHeight + 24;
+    const z = Math.max(.7, Math.min(1, avail / need));
+    if (z < .99) st.style.zoom = z.toFixed(3);
+  }
   makeQ() {
     if (this.o.questions) return this.o.questions[this.i];
     let q;
@@ -84,7 +98,7 @@ class Quiz {
     else if (this.p.group <= 4) setTimeout(() => { if (this.q === q && !this.answered) { Speech.stop(); this.readQ($('#qspeak', this.el)); } }, 450);
     const A = $('#answers', this.el);
     if (q.type === 'mc') {
-      A.className = 'answers mc' + (q.options.length === 2 ? ' two' : '') + (q.options.length === 3 ? ' three' : '') + (q.options.some(o => o.length > 22) ? ' long' : '');
+      A.className = 'answers mc' + (q.options.length === 2 ? ' two' : '') + (q.options.length === 3 ? ' three' : '') + (q.options.some(o => o.length > 22) ? ' long' : '') + (q.options.every(o => String(o).replace(/<[^>]+>/g, '').length <= 10) ? ' short' : '');
       A.innerHTML = q.options.map((o, k) => `<button class="opt" data-v="${esc(o)}" style="--oc:${ANS_COL[k % 4]}"><span class="k">${'ABCD'[k]}</span><span class="ot">${renderOpt(o)}</span></button>`).join('') +
         (q.options.length >= 4 ? `<button class="joker" id="joker" ${this.p.coins < 5 || this.usedJoker ? 'disabled' : ''}>50/50 joker <i>${Art.icons.munt}</i>5</button>` : '');
       $$('.opt', A).forEach(b => b.onclick = () => this.answer(b.dataset.v, b));
@@ -98,6 +112,7 @@ class Quiz {
       $$('.keypad button', A).forEach(b => b.onclick = () => { Sound.click(); inp.value = b.dataset.k === 'del' ? inp.value.slice(0, -1) : inp.value + b.dataset.k; });
       if (!('ontouchstart' in window)) setTimeout(() => inp.focus(), 50);
     }
+    this.fitSoon();
   }
   joker() {
     if (this.answered || this.usedJoker || this.p.coins < 5) return;
