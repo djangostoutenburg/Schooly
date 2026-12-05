@@ -214,7 +214,7 @@
       Store.data.current = p.id; Store.save(); Sound.good();
       /* de app wordt onder het laadscherm opgebouwd; pas als alles staat, vervaagt het laadscherm */
       this.underCover = true; this.go('#/home');
-      setTimeout(() => { this.underCover = false; this.loading = false; ov.classList.add('out'); setTimeout(() => ov.remove(), 500); }, 450);
+      setTimeout(() => { this.underCover = false; this.loading = false; ov.classList.add('out'); const gone = () => ov.isConnected && ov.remove(); ov.addEventListener('transitionend', e => { if (e.target === ov) gone(); }); setTimeout(gone, 600); }, 450);
     }, steps.length * per + 150);
   };
 
