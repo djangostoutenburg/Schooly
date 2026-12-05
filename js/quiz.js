@@ -32,6 +32,7 @@ class Quiz {
     this.fitHandler = () => this.fitSoon();
     addEventListener('resize', this.fitHandler);
     document.body.classList.add('in-quiz');
+    $('#coach')?.remove();
     this.next();
   }
   destroy() { document.body.classList.remove('in-quiz'); document.removeEventListener('keydown', this.keyHandler); removeEventListener('resize', this.fitHandler); Speech.stop(); if (App.say) App.say = null; }
@@ -239,8 +240,9 @@ class Quiz {
     const again = $('#again', this.el); if (again) again.onclick = () => App.route();
     $('#back', this.el).onclick = () => this.o.onQuit();
     App.checkBadges();
+    const h0 = location.hash, resEl = $('.result', this.el);
     if (this.o.topicId && this.o.unlocks && !this.o.wasOpen) setTimeout(() => {
-      if (!this.el.isConnected) return;
+      if (location.hash !== h0 || !resEl.isConnected) return;
       App.coach(stars >= 1
         ? [`Goed gedaan! Je hebt een voldoende gehaald.`, `Het slotje van <b>${this.o.unlocks}</b> is nu open. Je kunt verder naar het volgende onderdeel!`]
         : [`Bijna! Je had ${this.right} van de ${this.count} goed.`, `Haal minstens ${Math.ceil(this.count * .55)} goed, dan gaat het slotje van <b>${this.o.unlocks}</b> open. Probeer het nog een keer, je kunt het!`],

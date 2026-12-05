@@ -445,10 +445,12 @@ const App = {
       Speech.speak(plain(line), 'nl-NL', .9, say, auto);
       if (opts.spot) { const sp = typeof opts.spot === 'function' ? opts.spot(i) : opts.spot; $$('.spot').forEach(x => x.classList.remove('spot')); if (sp) { sp.classList.add('spot'); if (opts.scroll !== false) scrollToEl(sp, 'center'); } }
     };
-    const close = () => { clearInterval(timer); Speech.stop && Speech.stop(); $$('.spot').forEach(x => x.classList.remove('spot')); el.classList.add('out'); setTimeout(() => el.remove(), 220); if (opts.onClose) opts.onClose(); };
+    const onHash = () => close();
+    const close = () => { removeEventListener('hashchange', onHash); clearInterval(timer); Speech.stop && Speech.stop(); $$('.spot').forEach(x => x.classList.remove('spot')); el.classList.add('out'); setTimeout(() => el.remove(), 220); if (opts.onClose) opts.onClose(); };
     nxt.onclick = () => { if (i < lines.length - 1) { i++; show(false); } else close(); };
     say.onclick = () => { if (Speech.busy) Speech.stop(); else Speech.speak(plain(lines[i]), 'nl-NL', .9, say); };
     $('.coach-x', el).onclick = close;
+    addEventListener('hashchange', onHash); /* ga je naar een ander scherm, dan gaat Olli ook weg */
     el.onclick = e => { if (e.target === el) close(); };
     show(!opts.speakNow);
     return close;
