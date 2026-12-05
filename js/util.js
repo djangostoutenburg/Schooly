@@ -1,3 +1,5 @@
+/* lettertype van Google: laadt op de achtergrond en wordt actief zodra het er is (blokkeert het opstarten niet) */
+(function () { const l = document.getElementById('fontcss'); if (!l) return; const on = () => { l.media = 'all'; }; if (l.sheet) on(); else l.addEventListener('load', on); })();
 /* Slimzy – hulpfuncties, geluid, spraak, opslag, confetti */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
