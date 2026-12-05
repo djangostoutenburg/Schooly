@@ -115,6 +115,7 @@
     luidspreker: `${P('M8 24 H18 L32 12 V52 L18 40 H8Z', '#4c9aff')}${P('M40 22 C 46 28 46 36 40 42 M46 16 C 56 26 56 38 46 48', 'none', 'stroke-width="4"')}`,
     vink: `${P('M12 34 L26 48 L52 18', 'none', 'stroke="#fff" stroke-width="8"')}`,
     menu: `${R(10, 14, 44, 8, 4, '#7a5cff')}${R(10, 28, 44, 8, 4, '#7a5cff')}${R(10, 42, 44, 8, 4, '#7a5cff')}`,
+    slot: `${P('M20 30 V22 Q20 10 32 10 Q44 10 44 22 V30', 'none', 'stroke="#9aa4b8" stroke-width="7"')}${R(12, 28, 40, 30, 8, '#ffc93c')}${C(32, 41, 5, O)}${P('M32 44 V51', 'none', 'stroke-width="4"')}${hl('M17 33 H24')}`,
     inklap: `${P('M14 40 L32 22 L50 40', 'none', 'stroke="#7a5cff" stroke-width="8"')}`,
     /* dagdelen */
     ochtend: `${P('M8 48 H56', 'none', 'stroke-width="3"')}${P('M14 48 A18 18 0 0 1 50 48Z', '#ffd32a')}${P('M32 14 V22 M12 26 L18 31 M52 26 L46 31', 'none', 'stroke="#ffb020" stroke-width="4"')}${eye(26, 40)}${eye(38, 40)}`,

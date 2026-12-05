@@ -172,7 +172,7 @@ class Quiz {
   finish() {
     this.destroy();
     const secs = Math.round((Date.now() - this.start) / 1000), pct = this.right / this.count;
-    const stars = pct >= .9 ? 3 : pct >= .7 ? 2 : pct >= .5 ? 1 : 0;
+    const stars = pct >= .9 ? 3 : pct >= .7 ? 2 : pct >= .55 ? 1 : 0; /* 1 ster = voldoende: dan gaat de volgende opdracht op het eiland open */
     let coins = this.right * 2 + (stars === 3 ? 10 : 0), xp = this.right * 10 + stars * 5;
     if (this.o.mode === 'daily') { coins += 30; xp += 50; }
     const p = this.p;
@@ -196,6 +196,7 @@ class Quiz {
         <p class="score">${this.right} van de ${this.count} goed</p>
         <div class="rewards"><span class="pill big"><i>${Art.icons.munt}</i><b>+<span id="cc">0</span></b></span><span class="pill big xp"><b>+${xp} XP</b></span></div>
         ${this.o.mode === 'daily' ? '<p class="bonus">Dagopdracht-bonus binnen!</p>' : ''}
+        ${this.o.topicId && this.o.unlocks && !this.o.wasOpen ? (stars >= 1 ? `<p class="bonus">${Ico.mini('ster')} Voldoende! <b>${this.o.unlocks}</b> is nu open op het eiland.</p>` : `<p class="bonus lockmsg">${Ico.mini('slot')} Haal minstens ${Math.ceil(this.count * .55)} van de ${this.count} goed om <b>${this.o.unlocks}</b> open te maken.</p>`) : ''}
         <div class="row center">
           ${this.o.again !== false ? '<button class="btn primary big" id="again">Nog een keer</button>' : ''}
           <button class="btn big" id="back">Verder</button>

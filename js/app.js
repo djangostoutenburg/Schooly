@@ -355,7 +355,8 @@ const App = {
     const showAll = SS.get('showAll') === '1';
     const ts = topicsFor(sid, p.group, showAll);
     const got = ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0);
-    const next = ts.find(t => (p.stars[t.id] || 0) < 3 && p.group >= t.g[0] && p.group <= t.g[1]) || ts[0];
+    const open = this.openTopics(ts, p);
+    const next = ts.find(t => open.has(t.id) && (p.stars[t.id] || 0) < 1 && this.inGroup(t, p)) || ts.find(t => open.has(t.id) && (p.stars[t.id] || 0) < 3 && this.inGroup(t, p)) || ts[0];
     /* compact slingerpad: rijen van links naar rechts, dan terug, passend op elk scherm */
     const W = Math.min(1100, Math.max(300, (m.clientWidth || innerWidth) - 32));
     const small = W < 520, cols = small ? 2 : Math.max(3, Math.min(6, Math.floor(W / 185))), pad = small ? 54 : 80;
@@ -394,20 +395,36 @@ const App = {
       <label class="toggle"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> Laat ook oefeningen van andere groepen zien</label>
       <div class="levelpath ${small ? 'small' : ''}" style="height:${H}px;width:${W}px;--c:${s.color}">
         <svg class="lp-line" viewBox="0 0 ${W} ${H}">${segs.map(d => `<path class="lp-edge" d="${d}"/>`).join('')}${segs.map((d, j) => `<path class="lp-seg ${j < nextIdx ? 'done' : ''}" d="${d}"/>`).join('')}<g class="lp-steps"></g></svg>
-        ${ts.map((t, i) => { const st = p.stars[t.id] || 0, [x, y] = pts[i], out = p.group < t.g[0] || p.group > t.g[1];
-          return `<a class="lvl-node ${st === 3 ? 'gold' : ''} ${out ? 'out' : ''}" href="#/play/${t.id}" style="left:${x}px;top:${y}px">
+        ${ts.map((t, i) => { const st = p.stars[t.id] || 0, [x, y] = pts[i], out = !this.inGroup(t, p), locked = !open.has(t.id);
+          return `<a class="lvl-node ${st === 3 ? 'gold' : ''} ${out ? 'out' : ''} ${locked ? 'locked' : ''}" href="${locked ? '#/subject/' + sid : '#/play/' + t.id}" data-lock="${locked ? esc(open.prev[t.id] || '') : ''}" style="left:${x}px;top:${y}px">
+            ${locked ? `<span class="ln-lock">${Ico.slot}</span>` : ''}
             ${t === next ? `<span class="here">${Art.kidHead(p.look, 52)}</span>` : ''}
             <span class="ln-btn"><span class="ln-ic">${Art.topic[t.id] || t.icon}</span></span>
             <span class="ln-stars">${[1, 2, 3].map(k => `<i class="${k <= st ? 'on' : ''}">${Art.icons.ster}</i>`).join('')}</span>
             <span class="ln-name">${t.name}</span></a>`; }).join('')}
       </div>
       <div class="panel island-games"><h3>Spellen op dit eiland</h3><div class="mini-games">${GAMES.filter(gm => gm.subjects.includes(sid)).map(gm => `<a class="mini-game" href="#/game/${gm.id}" style="--c:${gm.color}"><i>${Art.game[gm.id]}</i><b>${gm.name}</b></a>`).join('')}</div></div>`;
+    $$('.lvl-node.locked', m).forEach(a => a.onclick = e => { e.preventDefault(); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake');
+      toast(`${Ico.mini('slot')} Nog op slot. Haal eerst een voldoende (minstens 1 ster) bij <b>${a.dataset.lock}</b>`); });
     $('#all', m).onchange = e => { SS.set('showAll', e.target.checked ? '1' : '0'); this.route(); };
     this.footsteps($('.lp-line', m));
     /* draai je het scherm, dan past het pad zich aan */
     let rw = W; const onRs = () => { const nw = Math.min(1100, Math.max(300, (m.clientWidth || innerWidth) - 32)); if (Math.abs(nw - rw) > 40 && document.body.dataset.view === 'subject') { rw = nw; this.route(); } };
     addEventListener('resize', onRs); const oldClean = this.cleanup; this.cleanup = () => { removeEventListener('resize', onRs); if (oldClean) oldClean(); };
     setTimeout(() => { const h = $('.here', m); if (h && h.getBoundingClientRect().top > innerHeight * .7) scrollToEl(h, 'center'); }, 300);
+  },
+  inGroup(t, p) { return p.group >= t.g[0] && p.group <= t.g[1]; },
+  /* welke opdrachten op het eiland open zijn: de eerste altijd, daarna pas als je bij de vorige een voldoende (minstens 1 ster) hebt.
+     Opdrachten waar je al sterren voor hebt blijven open. Oefeningen van andere groepen (extra) tellen niet mee in de volgorde. */
+  openTopics(ts, p) {
+    const open = new Set(), prev = {}; let last = null, ok = true;
+    ts.forEach(t => {
+      const st = p.stars[t.id] || 0;
+      if (!this.inGroup(t, p)) { open.add(t.id); return; }
+      if (ok || st > 0) open.add(t.id); else prev[t.id] = last ? last.name : '';
+      ok = st >= 1; last = t;
+    });
+    open.prev = prev; return open;
   },
   /* voetstappen langs het pad: links en rechts om en om, in de looprichting gedraaid.
      Het stuk dat je al gelopen hebt is donkerder dan het stuk dat nog komt. */
@@ -438,7 +455,10 @@ const App = {
   vPlay(m, tid) {
     const t = TOPIC[tid], p = Store.profile; if (!t) return this.go('#/home');
     const s = SUBJECTS.find(x => x.id === t.s), g = clamp(p.group, t.g[0], t.g[1]);
-    const q = new Quiz(m, { title: t.name, icon: Art.topic[t.id] || t.icon, color: s.color, topicId: tid, count: p.group <= 3 ? 8 : 10, gen: (i, lvl) => t.gen(g, lvl), onQuit: () => this.go('#/subject/' + t.s) });
+    /* mag je hier al spelen? En welke opdracht gaat hierna open? */
+    const ts = topicsFor(t.s, p.group, true);
+    const own = ts.filter(x => this.inGroup(x, p)), nx = own[own.indexOf(t) + 1];
+    const q = new Quiz(m, { unlocks: this.inGroup(t, p) && nx ? nx.name : '', wasOpen: (p.stars[t.id] || 0) >= 1, title: t.name, icon: Art.topic[t.id] || t.icon, color: s.color, topicId: tid, count: p.group <= 3 ? 8 : 10, gen: (i, lvl) => t.gen(g, lvl), onQuit: () => this.go('#/subject/' + t.s) });
     this.cleanup = () => q.destroy();
   },
   vDaily(m) {
