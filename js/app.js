@@ -118,7 +118,7 @@ const App = {
   },
   /* Richting van de schermovergang */
   direction(view) {
-    const depth = { welkom: 0, aanmelden: 0, inloggen: 0, wachtwoord: 0, 'nieuw-wachtwoord': 0, profiles: 0, home: 1, games: 1, shop: 1, badges: 1, parents: 1, subject: 2, play: 3, daily: 3, review: 3, game: 3, toets: 2, lezen: 2, pauze: 2 };
+    const depth = { welkom: 0, aanmelden: 0, inloggen: 0, wachtwoord: 0, 'nieuw-wachtwoord': 0, profiles: 0, home: 1, games: 1, shop: 1, badges: 1, parents: 1, subject: 2, play: 3, daily: 3, review: 3, game: 3, toets: 2, lezen: 2, pauze: 2, doorstroom: 2 };
     const tabs = ['home', 'games', 'shop', 'badges', 'parents'];
     const prev = this.prevView; if (!prev) return 'fade';
     const d0 = depth[prev] ?? 1, d1 = depth[view] ?? 1;
@@ -141,8 +141,8 @@ const App = {
     if (Cloud.on && !Cloud.user && !PUB.includes(view)) return this.go(view === 'profiles' ? '#/inloggen' : '#/welkom');
     if (!p && view !== 'profiles' && !PUB.includes(view)) return this.go('#/welkom');
     if (p) this.touchStreak();
-    const focus = ['play', 'daily', 'review', 'game', 'pauze'].includes(view) || (view === 'toets' && a === 'start');
-    const fn = { welkom: this.vWelkom, aanmelden: this.vAanmelden, inloggen: this.vInloggen, wachtwoord: this.vWachtwoord, 'nieuw-wachtwoord': this.vNieuwWachtwoord, profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents, toets: this.vToets, lezen: this.vLezen, pauze: this.vPauze }[view] || this.vHome;
+    const focus = ['play', 'daily', 'review', 'game', 'pauze'].includes(view) || (view === 'toets' && a === 'start') || (view === 'doorstroom' && ['lezen', 'taal', 'rekenen'].includes(a));
+    const fn = { welkom: this.vWelkom, aanmelden: this.vAanmelden, inloggen: this.vInloggen, wachtwoord: this.vWachtwoord, 'nieuw-wachtwoord': this.vNieuwWachtwoord, profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents, toets: this.vToets, lezen: this.vLezen, pauze: this.vPauze, doorstroom: this.vDoorstroom }[view] || this.vHome;
     const dir = this.direction(view);
     this.prevView = view;
     if (view !== 'parents') this.parentOk = false;
