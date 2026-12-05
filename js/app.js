@@ -75,7 +75,13 @@ const App = {
     const sp = $('#splash'); if (!sp) return;
     $('.sp-owl', sp).innerHTML = Art.owl('happy', 150);
     sp.classList.add('go');
-    setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.parentNode && sp.parentNode.removeChild(sp), 600); }, 1300);
+    /* weg met dezelfde overgang als tussen pagina's: er blijft daarna niets over dat nog moet verdwijnen (dat gaf op de iPhone een flits) */
+    setTimeout(() => {
+      const gone = () => { if (sp.parentNode) sp.parentNode.removeChild(sp); document.documentElement.style.background = 'transparent'; };
+      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return gone();
+      document.documentElement.dataset.dir = 'fade';
+      try { const vt = document.startViewTransition(gone); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(x => x && x.catch(() => { })); } catch (e) { gone(); }
+    }, 1300);
   },
   /* Vanaf de linkerrand vegen = terug (zoals in een app) */
   swipeBack() {
