@@ -47,6 +47,7 @@ const App = {
     document.addEventListener('pointerdown', unlock, true); document.addEventListener('touchend', unlock, true);
     document.addEventListener('click', e => { if (e.target.closest('.bottomnav a, .band-head .back, .tabs a')) Sound.click(); });
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.installEvt = e; if (document.body.dataset.view === 'home') this.route(); });
+    addEventListener('appinstalled', () => { this.installEvt = null; document.body.classList.add('installed'); toast('Slimzy staat nu op je beginscherm'); });
     /* bovenbalk: verdwijnt zodra je naar beneden scrolt en komt pas terug als je weer helemaal boven bent */
     addEventListener('scroll', () => { const w = $('#hudwrap'); if (!w) return; const y = scrollY; w.classList.toggle('scrolled', y > 8); w.classList.toggle('away', w.classList.contains('away') ? y > 24 : y > 70); }, { passive: true });
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.body.classList.add('standalone');
@@ -55,7 +56,10 @@ const App = {
     /* staat de gekozen stem al op het apparaat? dan alvast klaarzetten, zodat hij meteen kan praten (zonder download) */
     setTimeout(() => { PiperVoice.isKept(Speech.voice).then(k => { if (k) PiperVoice.load(Speech.voice).catch(() => { }); }); }, 2500);
     /* elk nieuw bezoek begint op de landingspagina en je logt opnieuw in (binnen hetzelfde bezoek blijf je waar je was) */
-    try { if (!sessionStorage.getItem('slimzy_bezoek')) { sessionStorage.setItem('slimzy_bezoek', '1'); Store.data.current = null; Store.save(); history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
+    try { if (!sessionStorage.getItem('slimzy_bezoek')) { sessionStorage.setItem('slimzy_bezoek', '1'); Store.data.current = null; Store.save();
+      /* als geïnstalleerde app: meteen kiezen wie er speelt; op de website: eerst de landingspagina */
+      const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+      history.replaceState(null, '', app && (Store.data.profiles.length || Cloud.on) ? (Cloud.on ? '#/inloggen' : '#/profiles') : '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
     if (Cloud.on) {
       /* met accounts: de spelers komen uit het account; zonder inloggen is er niets */
       const cur = Store.data.current; Store.key = 'slimzy_gast'; Store.data = Store.empty();
@@ -145,6 +149,7 @@ const App = {
     this.say = null; Speech.stop();
     document.body.dataset.tod = dayPart().key;
     const render = () => {
+      if (this.pendingLoader) { this.pendingLoader.remove(); this.pendingLoader = null; }
       document.body.dataset.view = view;
       const showHud = p && view !== 'profiles' && !PUB.includes(view), showNav = showHud && !focus && view !== 'parents';
       $('#hudwrap').innerHTML = showHud ? this.hud(p) : ''; $('#hudwrap').classList.remove('away');

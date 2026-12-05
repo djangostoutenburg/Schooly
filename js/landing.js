@@ -39,6 +39,7 @@
     ['Groep 7 en 8', 'Breuken, procenten en Engels. Klaar voor de middelbare school.']
   ];
   const ARROW = LI('<path d="M5 12h14M13 6l6 6-6 6"/>');
+  const DL = LI('<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>');
   const USER = LI('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>');
   /* golvende overgang tussen twee kleuren */
   const wave = (cls, d) => `<svg class="ln-wave ${cls}" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -53,6 +54,7 @@
     m.innerHTML = `<div class="ln">
       <header class="ln-top"><div class="ln-in">
         <a class="ln-brand" href="#/welkom">${Art.owl('happy', 40)}<b>Slimzy<small>spelend leren</small></b></a>
+        <button class="ln-dl" id="lndl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>
         <a class="ln-login" href="${LOGIN}" aria-label="Inloggen"><i>${USER}</i><span>Inloggen</span></a>
         <a class="ln-yel" href="${NEW}">Account aanmaken</a></div></header>
 
@@ -117,6 +119,7 @@
         <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
     if (!Cloud.on) $$('.ln-yel, .ln-gc', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(+a.dataset.groep || 5); });
+    $('#lndl', m).onclick = () => this.installApp();
     $('[data-faq]', m).onclick = () => $('.ln-faqs', m).scrollIntoView({ behavior: 'smooth', block: 'start' });
     $('[data-price]', m).onclick = () => $('.ln-price', m).scrollIntoView({ behavior: 'smooth', block: 'start' });
     /* koptekst krijgt een schaduw zodra je scrolt */
@@ -190,11 +193,50 @@
 
   /* meteen spelen: verder met de laatste speler, of maak er snel een aan (naam en figuur pas je later aan) */
   App.quickStart = function (group) {
+    if (this.loading) return;
     const ps = Store.data.profiles, last = ps[ps.length - 1];
     if (last && last.code) return this.go('#/profiles');
-    if (last) { Store.data.current = last.id; Store.save(); Sound.good(); return this.go('#/home'); }
-    const p = Store.newProfile('Speler', group, ''); p.look = Art.defaultLook(); p.owned = []; Store.save();
-    Sound.good(); this.go('#/home');
+    const fresh = !last;
+    /* laadscherm terwijl het account wordt klaargezet, daarna de app in */
+    const steps = fresh ? ['Account aanmaken', 'Figuur klaarzetten', 'Spellen inladen', 'Klaar!'] : ['Inloggen', 'Voortgang ophalen', 'Klaar!'];
+    const ov = h(`<div class="ld-ov" role="status" aria-live="polite"><div class="ld-in">
+      <div class="ld-owl">${Art.owl('cheer', 120)}</div><div class="ld-shadow"></div>
+      <b class="ld-logo">Slimzy</b><p class="ld-step">${steps[0]}…</p>
+      <div class="ld-bar"><span></span></div>
+      <div class="ld-dots"><i></i><i></i><i></i></div></div></div>`);
+    document.body.appendChild(ov); this.loading = true;
+    requestAnimationFrame(() => ov.classList.add('on'));
+    const per = fresh ? 520 : 480, txt = $('.ld-step', ov);
+    steps.forEach((s, i) => i && setTimeout(() => { txt.classList.remove('ld-sw'); void txt.offsetWidth; txt.classList.add('ld-sw'); txt.textContent = s === 'Klaar!' ? s : s + '…'; }, i * per));
+    if (fresh) { const p = Store.newProfile('Speler', group, ''); p.look = Art.defaultLook(); p.owned = []; Store.data.current = null; Store.save(); }
+    setTimeout(() => {
+      const p = fresh ? ps[ps.length - 1] : last;
+      Store.data.current = p.id; Store.save(); Sound.good();
+      this.pendingLoader = ov; this.loading = false;
+      this.go('#/home');
+      /* zonder schermovergangen: laadscherm zelf laten vervagen */
+      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => { if (ov.isConnected) { ov.classList.add('out'); setTimeout(() => ov.remove(), 450); this.pendingLoader = null; } }, 60);
+    }, steps.length * per + 150);
+  };
+
+  /* knop "App downloaden": installeren als web-app (of uitleg per toestel) */
+  App.installApp = async function () {
+    if (this.installEvt) { const e = this.installEvt; this.installEvt = null; e.prompt(); try { await e.userChoice; } catch (x) { } return; }
+    const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const android = /android/i.test(ua), framed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+    const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+    const steps = framed ? [`Open Slimzy op de eigen website. In dit voorbeeld kan de browser de app niet installeren.`, `Daar tik je op <b>App downloaden</b> en staat Slimzy met één tik op je beginscherm.`]
+      : ios ? [`Tik onderin Safari op het deel-icoon <span class="ins-ic">${SHARE}</span>`, `Scrol en kies <b>Zet op beginscherm</b>`, `Tik rechtsboven op <b>Voeg toe</b>`]
+      : android ? [`Tik rechtsboven op het menu <b>⋮</b>`, `Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>`, `Tik op <b>Installeren</b>`]
+      : [`Klik in de adresbalk op het installatie-icoon <span class="ins-ic">⊕</span>, of open het menu van je browser`, `Kies <b>Slimzy installeren</b>`, `Slimzy opent voortaan als eigen app`];
+    const ov = h(`<div class="ins-ov"><div class="ins-sheet pop-in" role="dialog" aria-label="App downloaden">
+      <button class="ins-x" aria-label="Sluiten">×</button>
+      <div class="ins-head"><span class="ins-app">${Art.owl('happy', 54)}</span><div><b>Slimzy als app</b><small>Gratis · werkt ook offline · geen app store nodig</small></div></div>
+      <ol>${steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
+      <button class="auth-btn ins-ok">Begrepen</button></div></div>`);
+    document.body.appendChild(ov);
+    const close = () => { ov.classList.add('out'); setTimeout(() => ov.remove(), 250); };
+    $('.ins-x', ov).onclick = close; $('.ins-ok', ov).onclick = close; ov.onclick = e => { if (e.target === ov) close(); };
   };
 
   App.logout = function () { if (Cloud.user) return Cloud.signOut(); Store.data.current = null; Store.save(); this.go('#/welkom'); };
