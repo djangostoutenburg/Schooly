@@ -1264,6 +1264,10 @@ html[data-dir=exit]::view-transition-new(root) { animation: vtFadeIn .45s ease-o
 .ld-ov { position: fixed; inset: 0; z-index: 200; overflow: hidden; contain: strict; display: grid; place-items: center; background: radial-gradient(70% 50% at 50% 30%, #8a6cff, #6c4cf5 60%, #5a3be0); color: #fff; opacity: 0; transition: opacity .3s; }
 .ld-ov.on { opacity: 1; } .ld-ov.out { opacity: 0; transition: opacity .45s ease; }
 .ld-ov.out .ld-in { transform: scale(1.08); transition: transform .45s ease; }
+body[data-view="laden"] { background: #6c4cf5; }
+body[data-view="laden"] #scene { display: none; }
+body[data-view="laden"] #main { max-width: none; padding: 0; view-transition-name: none; }
+.ld-ov.ld-page { position: relative; inset: auto; z-index: auto; contain: none; min-height: 100vh; min-height: 100svh; opacity: 1; transition: none; }
 .ld-in { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ld-owl { animation: ldHop .9s cubic-bezier(.3, 0, .3, 1) infinite; } .ld-owl svg { display: block; }
 .ld-shadow { width: 80px; height: 12px; border-radius: 50%; background: rgba(0, 0, 0, .18); margin-top: -6px; animation: ldShadow .9s cubic-bezier(.3, 0, .3, 1) infinite; }

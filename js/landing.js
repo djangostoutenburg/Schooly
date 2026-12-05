@@ -191,32 +191,53 @@
     ov.onclick = e => { if (e.target === ov) close(); };
   }
 
-  /* meteen spelen: verder met de laatste speler, of maak er snel een aan (naam en figuur pas je later aan) */
-  App.quickStart = function (group) {
+  /* meteen spelen: verder met de laatste speler, of maak er snel een aan (naam en figuur pas je later aan).
+     Het laadscherm is een gewone pagina in de app (geen laag erbovenop) en alles gaat met rustige vervagingen:
+     eerst de landingspagina weg, dan het laadscherm, dan de app. Er verdwijnt aan het einde dus niets meer
+     dat over de app heen ligt, en het naar boven springen gebeurt terwijl het scherm egaal paars is. */
+  App.quickStart = async function (group) {
     if (this.loading) return;
     const ps = Store.data.profiles, last = ps[ps.length - 1];
     if (last && last.code) return this.go('#/profiles');
-    const fresh = !last;
-    /* laadscherm terwijl het account wordt klaargezet, daarna de app in */
+    this.loading = true;
+    const fresh = !last, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const parts = [$('#app'), $('#scene')];
+    const fade = (to, ms) => calm ? Promise.resolve() : Promise.all(parts.map(el => el.animate([{ opacity: to ? 0 : 1 }, { opacity: to }], { duration: ms, easing: 'ease', fill: 'forwards' }).finished.catch(() => { })));
+    const wait = ms => new Promise(r => setTimeout(r, ms));
     const steps = fresh ? ['Account aanmaken', 'Figuur klaarzetten', 'Spellen inladen', 'Klaar!'] : ['Inloggen', 'Voortgang ophalen', 'Klaar!'];
-    const ov = h(`<div class="ld-ov" role="status" aria-live="polite"><div class="ld-in">
+
+    /* 1. landingspagina vervaagt naar paars, laadscherm vervaagt in */
+    await fade(0, 220);
+    if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
+    document.body.dataset.view = 'laden';
+    const m = $('#main');
+    m.innerHTML = `<div class="ld-ov ld-page" role="status" aria-live="polite"><div class="ld-in">
       <div class="ld-owl">${Art.owl('cheer', 120)}</div><div class="ld-shadow"></div>
       <b class="ld-logo">Slimzy</b><p class="ld-step">${steps[0]}…</p>
       <div class="ld-bar"><span></span></div>
-      <div class="ld-dots"><i></i><i></i><i></i></div></div></div>`);
-    document.body.appendChild(ov); this.loading = true;
-    requestAnimationFrame(() => ov.classList.add('on'));
-    const per = fresh ? 520 : 480, txt = $('.ld-step', ov);
-    steps.forEach((s, i) => i && setTimeout(() => { txt.classList.remove('ld-sw'); void txt.offsetWidth; txt.classList.add('ld-sw'); txt.textContent = s === 'Klaar!' ? s : s + '…'; }, i * per));
+      <div class="ld-dots"><i></i><i></i><i></i></div></div></div>`;
+    scrollTo(0, 0);
     if (fresh) { const p = Store.newProfile('Speler', group, ''); p.look = Art.defaultLook(); p.owned = []; Store.save(); }
     Store.data.current = (fresh ? ps[ps.length - 1] : last).id; Store.save();
-    /* zodra het laadscherm dicht is, wordt de app eronder opgebouwd en naar boven gezet. Zo gebeurt elk verspringen
-       (ook van het venster eromheen, zoals de kopbalk in de iPhone-app) achter het laadscherm en niet erna */
-    setTimeout(() => { this.underCover = true; this.go('#/home'); }, 380);
-    setTimeout(() => {
-      this.underCover = false; this.loading = false; Sound.good(); ov.classList.add('out');
-      const gone = () => ov.isConnected && ov.remove(); ov.addEventListener('transitionend', e => { if (e.target === ov) gone(); }); setTimeout(gone, 600);
-    }, steps.length * per + 300);
+    await fade(1, 260);
+
+    /* 2. stappen */
+    const per = fresh ? 520 : 480, txt = $('.ld-step', m);
+    for (let i = 1; i < steps.length; i++) {
+      await wait(per);
+      txt.classList.remove('ld-sw'); void txt.offsetWidth; txt.classList.add('ld-sw');
+      txt.textContent = steps[i] === 'Klaar!' ? steps[i] : steps[i] + '…';
+    }
+    await wait(per);
+
+    /* 3. laadscherm vervaagt, de app wordt opgebouwd en vervaagt in */
+    await fade(0, 220);
+    this.underCover = true; this.go('#/home');
+    for (let i = 0; i < 40 && document.body.dataset.view !== 'home'; i++) await wait(25);
+    Sound.good();
+    await fade(1, 380);
+    parts.forEach(el => el.getAnimations().forEach(x => x.cancel()));
+    this.loading = false;
   };
 
   /* knop "App downloaden": installeren als web-app (of uitleg per toestel) */
