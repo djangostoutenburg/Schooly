@@ -362,17 +362,18 @@ const App = {
     const cw = (W - pad * 2) / Math.max(1, cols - 1), rowGap = small ? 206 : 196, top = 128;
     const pts = ts.map((_, i) => { const r = Math.floor(i / cols), c = i % cols, cc = r % 2 ? cols - 1 - c : c; return [pad + cc * cw, top + r * rowGap + (!small && c % 2 ? 22 : 0), r]; });
     const H = (pts.length ? pts[pts.length - 1][1] : top) + 150;
-    const path = pts.map(([x, y, r], i) => {
-      if (!i) return `M ${x} ${y}`;
-      const [px, py, pr] = pts[i - 1];
-      if (pr === r) { const d = (x - px) / 2; return `C ${px + d} ${py} ${x - d} ${y} ${x} ${y}`; }
+    /* één stukje pad per stap van opdracht naar opdracht; daarlangs komen voetstappen */
+    const segs = pts.slice(1).map(([x, y, r], j) => {
+      const [px, py, pr] = pts[j];
+      if (pr === r) { const d = (x - px) / 2; return `M ${px} ${py} C ${px + d} ${py} ${x - d} ${y} ${x} ${y}`; }
       const side = x > W / 2 ? 1 : -1, b = Math.min(pad - 6, 70) * side;
-      return `C ${px + b} ${py + 30} ${x + b} ${y - 30} ${x} ${y}`;
-    }).join(' ');
+      return `M ${px} ${py} C ${px + b} ${py + 30} ${x + b} ${y - 30} ${x} ${y}`;
+    });
+    const nextIdx = ts.indexOf(next);
     m.innerHTML = `${head(s.name + '-eiland', `${Ico.mini('ster')} ${got} van de ${ts.length * 3} sterren verzameld`, Art.icons[sid], s.color)}
       <label class="toggle"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> Laat ook oefeningen van andere groepen zien</label>
       <div class="levelpath ${small ? 'small' : ''}" style="height:${H}px;width:${W}px;--c:${s.color}">
-        <svg class="lp-line" viewBox="0 0 ${W} ${H}"><path d="${path}"/></svg>
+        <svg class="lp-line" viewBox="0 0 ${W} ${H}">${segs.map((d, j) => `<path class="lp-seg ${j < nextIdx ? 'done' : ''}" d="${d}"/>`).join('')}<g class="lp-steps"></g></svg>
         ${ts.map((t, i) => { const st = p.stars[t.id] || 0, [x, y] = pts[i], out = p.group < t.g[0] || p.group > t.g[1];
           return `<a class="lvl-node ${st === 3 ? 'gold' : ''} ${out ? 'out' : ''}" href="#/play/${t.id}" style="left:${x}px;top:${y}px">
             ${t === next ? `<span class="here">${Art.kidHead(p.look, 52)}</span>` : ''}
@@ -382,10 +383,34 @@ const App = {
       </div>
       <div class="panel island-games"><h3>Spellen op dit eiland</h3><div class="mini-games">${GAMES.filter(gm => gm.subjects.includes(sid)).map(gm => `<a class="mini-game" href="#/game/${gm.id}" style="--c:${gm.color}"><i>${Art.game[gm.id]}</i><b>${gm.name}</b></a>`).join('')}</div></div>`;
     $('#all', m).onchange = e => { SS.set('showAll', e.target.checked ? '1' : '0'); this.route(); };
+    this.footsteps($('.lp-line', m));
     /* draai je het scherm, dan past het pad zich aan */
     let rw = W; const onRs = () => { const nw = Math.min(1100, Math.max(300, (m.clientWidth || innerWidth) - 32)); if (Math.abs(nw - rw) > 40 && document.body.dataset.view === 'subject') { rw = nw; this.route(); } };
     addEventListener('resize', onRs); const oldClean = this.cleanup; this.cleanup = () => { removeEventListener('resize', onRs); if (oldClean) oldClean(); };
     setTimeout(() => { const h = $('.here', m); if (h && h.getBoundingClientRect().top > innerHeight * .7) scrollToEl(h, 'center'); }, 300);
+  },
+  /* voetstappen langs het pad: links en rechts om en om, in de looprichting gedraaid.
+     Het stuk dat je al gelopen hebt is donkerder dan het stuk dat nog komt. */
+  footsteps(svg) {
+    if (!svg) return; const g = svg.querySelector('.lp-steps'), gap = 34, skip = 52;
+    const foot = '<ellipse cx="0" cy="3" rx="5.2" ry="8"/><ellipse cx="0.6" cy="-8.6" rx="3.6" ry="3.4"/><circle cx="-4.6" cy="-10.6" r="1.7"/><circle cx="-1.6" cy="-13.4" r="1.8"/><circle cx="2" cy="-14" r="1.9"/><circle cx="5.2" cy="-12" r="1.7"/>';
+    let side = 1, out = '';
+    /* zelf rekenen in plaats van getTotalLength: dat werkt ook als de pagina nog niet zichtbaar is */
+    svg.querySelectorAll('.lp-seg').forEach(seg => {
+      const [x0, y0, x1, y1, x2, y2, x3, y3] = seg.getAttribute('d').match(/-?[\d.]+/g).map(Number), done = seg.classList.contains('done');
+      const at = t => { const u = 1 - t; return [u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]; };
+      const tab = [[0, 0]]; let L = 0, prev = at(0);
+      for (let q = 1; q <= 80; q++) { const c = at(q / 80); L += Math.hypot(c[0] - prev[0], c[1] - prev[1]); tab.push([L, q / 80]); prev = c; }
+      const tOf = l => { let q = 1; while (q < tab.length - 1 && tab[q][0] < l) q++; const [la, ta] = tab[q - 1], [lb, tb] = tab[q]; return ta + (tb - ta) * ((l - la) / ((lb - la) || 1)); };
+      const n = Math.max(1, Math.floor((L - skip * 2) / gap)), st = (L - (n - 1) * gap) / 2;
+      for (let k = 0; k < n; k++) {
+        const t = tOf(st + k * gap), [ax, ay] = at(t), [bx, by] = at(Math.min(1, t + .01)), ang = Math.atan2(by - ay, bx - ax), a = { x: ax, y: ay };
+        const ox = -Math.sin(ang) * 7 * side, oy = Math.cos(ang) * 7 * side, deg = ang * 180 / Math.PI + 90;
+        out += `<g class="fs ${done ? 'done' : ''}" transform="translate(${(a.x + ox).toFixed(1)} ${(a.y + oy).toFixed(1)}) rotate(${deg.toFixed(1)})${side < 0 ? ' scale(-1 1)' : ''}">${foot}</g>`;
+        side = -side;
+      }
+    });
+    g.innerHTML = out;  
   },
   vPlay(m, tid) {
     const t = TOPIC[tid], p = Store.profile; if (!t) return this.go('#/home');
