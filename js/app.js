@@ -489,7 +489,7 @@ const App = {
     const subj = SUBJECTS.map(s => { const ts = TOPICS.filter(t => t.s === s.id); const r = ts.reduce((a, t) => a + (p.stats[t.id]?.r || 0), 0), w = ts.reduce((a, t) => a + (p.stats[t.id]?.w || 0), 0); return { s, r, w, acc: r + w ? Math.round(r / (r + w) * 100) : null }; });
     const rows = TOPICS.filter(t => p.stats[t.id]).map(t => { const st = p.stats[t.id]; return { t, st, acc: st.r + st.w ? Math.round(st.r / (st.r + st.w) * 100) : 0 }; }).sort((a, b) => a.acc - b.acc);
     const weak = rows.filter(x => x.st.r + x.st.w >= 8 && x.acc < 65);
-    m.innerHTML = `${head('Ouderportaal', `Voortgang van ${esc(p.name)}, groep ${p.group}`, Art.icons.ouders, '#607d8b')}
+    m.innerHTML = `${head('Ouderportaal', `${esc(p.name)} · groep&nbsp;${p.group}`, Art.icons.ouders, '#607d8b')}
       <div class="kpi-row">
         <div class="kpi panel"><b>${totR + totW}</b><small>vragen gemaakt</small></div>
         <div class="kpi panel"><b>${acc}%</b><small>goed beantwoord</small></div>
