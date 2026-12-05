@@ -1,5 +1,5 @@
-/* lettertype van Google: laadt op de achtergrond en wordt actief zodra het er is (blokkeert het opstarten niet) */
-(function () { const l = document.getElementById('fontcss'); if (!l) return; const on = () => { l.media = 'all'; }; if (l.sheet) on(); else l.addEventListener('load', on); })();
+/* lettertype van Google op de achtergrond laden, zodat het opstarten er niet op wacht (anders blijft het scherm eerst wit) */
+(function () { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap'; document.head.appendChild(l); })();
 /* Slimzy – hulpfuncties, geluid, spraak, opslag, confetti */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
