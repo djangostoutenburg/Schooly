@@ -1488,11 +1488,36 @@ select.field { appearance: auto; }
   .container { padding-bottom: 40px; }
   .hud-top .hide-s { display: none; }
   /* kaart */
-  .home { grid-template-columns: repeat(3, 1fr) 260px; }
+  /* kaart iets kleiner (70% van de breedte), uil rechts, daaronder de opdrachten 4 naast elkaar */
+  .home { grid-template-columns: repeat(20, 1fr); gap: 16px; align-items: stretch; }
   .home-side { display: contents; }
-  .home .map-wrap { grid-column: 1 / 4; grid-row: 1; order: 0; }
-  .home .owl-talk { grid-column: 4; grid-row: 1; flex-direction: column; align-items: center; align-self: start; }
+  .home .map-wrap { grid-column: 1 / 15; grid-row: 1; order: 0; align-self: start; }
+  .home .owl-talk { grid-column: 15 / 21; grid-row: 1; flex-direction: column; align-items: center; align-self: start; }
   .home .owl-talk .speech { margin-bottom: 0; order: 2; }
   .home .owl-talk .speech::before { left: 50%; top: -12px; bottom: auto; margin-left: -10px; border: 10px solid transparent; border-bottom-color: #fff; border-top: 0; }
+  .home .quest, .home .goal-card { grid-column: span 5; min-height: 96px; margin: 0; }
+  /* opdrachtknoppen: allemaal even groot, met een eigen kleur, icoon in een gekleurd vlak en een pijltje */
+  .home .quest.small, .home .goal-card { --c: #6c4ef2; position: relative; background: #fff; border-radius: 24px; padding: 14px 16px; gap: 14px; box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 30%, #d9d6ee), 0 12px 26px rgba(43, 42, 74, .10); border: 2px solid color-mix(in srgb, var(--c) 18%, #fff); }
+  .home .quest.small .q-ic { width: 58px; height: 58px; border-radius: 18px; padding: 8px; background: color-mix(in srgb, var(--c) 15%, #fff); box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--c) 22%, #fff); }
+  .home .quest.small .q-txt b { font-size: 1.12rem; line-height: 1.2; color: var(--ink); }
+  .home .quest.small .q-txt small { font-size: .86rem; line-height: 1.3; color: #6b6890; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .home a.quest.small::after { content: ''; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l7 7-7 7' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 18px no-repeat; box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 70%, #000); }
+  .home a.quest.small[href="#/review"] { --c: #7a5cff; }
+  .home a.quest.small[href="#/lezen"] { --c: #2f7be0; }
+  .home a.quest.small[href="#/toets"] { --c: #00a3a3; }
+  .home a.quest.small[href="#/doorstroom"] { --c: #1e3a8a; }
+  .home a.quest.small[href^="#/play/"] { --c: #e84393; }
+  .home .quest.season { --c: #d63031; }
+  .home .quest.season .cnt { position: absolute; top: 12px; right: 16px; font-size: .85rem; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); padding: 2px 9px; border-radius: 10px; }
+  .home .quest.season .q-txt { padding-right: 40px; }
+  .home .goal-card { --c: #22c55e; display: flex; flex-direction: column; justify-content: center; }
+  .home .goal-card .goal-top b { font-size: 1.12rem; }
+  .home .goal-card .goal-top span { font-weight: 700; color: #1f9d55; font-size: .95rem; }
+  .home .goal-card .goalbar { height: 14px; }
+  .home #daily { border-radius: 24px; padding: 14px 16px; box-shadow: 0 6px 0 #e08e00, 0 12px 26px rgba(224, 142, 0, .25); }
+  .home #daily .q-ic { width: 58px; height: 58px; border-radius: 18px; padding: 8px; }
+  .home #daily .q-txt b { font-size: 1.12rem; } .home #daily .q-txt small { font-size: .82rem; line-height: 1.3; }
+  .home #daily .go { padding: 8px 12px; border-radius: 14px; box-shadow: 0 3px 0 rgba(0, 0, 0, .12); }
+  .home #daily { gap: 12px; }
   .island-btns { display: none; }
 }
