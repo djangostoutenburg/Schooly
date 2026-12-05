@@ -482,9 +482,10 @@ const App = {
       const pin = String(Store.data.settings.pin || '0000');
       let cur = '', busy = false;
       m.innerHTML = `<div class="panel center pop-in narrow pin-box">
+        <button class="btn pin-back" id="pinback" aria-label="Terug naar de app"><i>${Art.icons.terug}</i>Terug</button>
         <div class="pin-lock">${Art.icons.slot}</div><h2>Ouderportaal</h2><p class="muted">Alleen voor ouders en verzorgers.<br>Voer de pincode in.</p>
         <div class="pin-dots" id="pd" aria-live="polite">${'<i></i>'.repeat(4)}</div>
-        <div class="pin-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="x" class="pk-x" aria-label="Terug">${Art.icons.terug}</button><button data-k="0">0</button><button data-k="del" class="pk-del" aria-label="Wissen">⌫</button></div></div>`;
+        <div class="pin-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}<span aria-hidden="true"></span><button data-k="0">0</button><button data-k="del" class="pk-del" aria-label="Wissen">⌫</button></div></div>`;
       const dots = () => $$('#pd i', m).forEach((d, k) => d.classList.toggle('on', k < cur.length));
       const press = k => {
         if (busy) return;
@@ -499,6 +500,7 @@ const App = {
         }
       };
       $$('.pin-pad button', m).forEach(b => b.onclick = () => press(b.dataset.k));
+      $('#pinback', m).onclick = () => { Sound.click(); history.length > 1 ? history.back() : this.go('#/home'); };
       const kh = e => { if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); else if (e.key === 'Escape') press('x'); };
       document.addEventListener('keydown', kh);
       this.cleanup = () => document.removeEventListener('keydown', kh);

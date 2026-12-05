@@ -1011,3 +1011,8 @@ html[data-dir=down]::view-transition-new(main) { animation-name: vtGrow; }
   .marquee .qtext { font-size: 1.25rem; }
   .w-owl.host { display: none; } .gw-show { padding-bottom: 22px; }
 }
+/* terugknop op het pincodescherm van het ouderportaal */
+.pin-box { position: relative; padding-top: 64px; }
+.pin-back { position: absolute; left: 14px; top: 14px; min-height: 42px; padding: 6px 16px 6px 8px; gap: 4px; font-weight: 700; background: #f3f1ff; box-shadow: 0 4px 0 #dcd6fb; }
+.pin-back i { width: 26px; height: 26px; display: block; }
+.pin-back .ico path { stroke: var(--primary); }
