@@ -59,15 +59,13 @@ const Haptic = { go(pat) { try { if (Store.data?.settings?.haptic !== false && n
   const f = Sound[k]; Sound[k] = function () { Haptic.go(pat); return f.apply(this, arguments); };
 });
 
-/* ---------- Voorlezen (Web Speech API) ---------- */
+/* ---------- Voorlezen (natuurlijke stemmen, zie js/piper-voice.js) ---------- */
 const Speech = {
-  ok: 'speechSynthesis' in window, voices: [],
-  load() { try { this.voices = speechSynthesis.getVoices() || []; } catch (e) { this.voices = []; } },
-  pick(lang) {
-    const L = lang.toLowerCase(), two = L.slice(0, 2), norm = v => v.lang.replace('_', '-').toLowerCase();
-    const vs = this.voices.filter(v => norm(v).startsWith(two));
-    return vs.find(v => norm(v) === L && /google|natural|online|siri|premium|enhanced|neural/i.test(v.name)) || vs.find(v => norm(v) === L) || vs[0];
-  },
+  ok: true, gen: 0,
+  VOICES: [['man', 'Man'], ['vrouw', 'Vrouw'], ['kind', 'Kind']],
+  TEMPO: [['rustig', 'Rustig', 1.15], ['normaal', 'Normaal', 1], ['vlot', 'Vlot', .88]],
+  get voice() { const v = Store.data?.settings?.voiceName; return PiperVoice.VOICES[v] ? v : 'man'; },
+  get tempo() { return (this.TEMPO.find(x => x[0] === (Store.data?.settings?.voiceTempo || 'normaal')) || this.TEMPO[1])[2]; },
   /* maak tekst geschikt om voor te lezen: geen HTML, geen emoji, rekentekens als woorden */
   clean(t) {
     return String(t).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, 'en')
@@ -77,58 +75,47 @@ const Speech = {
       .replace(/(\d)\s*[−-]\s*(?=\d|\?)/g, '$1 min ').replace(/(\d)\s*\+\s*(?=\d|\?)/g, '$1 plus ')
       .replace(/\s=\s*\?/g, ' is hoeveel?').replace(/\s=\s/g, ' is ').replace(/€\s?/g, 'euro ').replace(/\s+/g, ' ').replace(/([?!.])\s*\./g, '$1').trim();
   },
-  /* Welke stem? 'auto' = stem van het apparaat, en als die niet werkt de ingebouwde Schooly-stem */
-  get mode() { return Store.data?.settings?.voice || 'auto'; },
-  useBuiltin() {
-    const m = this.mode;
-    if (m === 'builtin' || !this.ok) return true;
-    if (m === 'device') return false;
-    return !!Store.data?.settings?.deviceVoiceFailed || (this.voices.length === 0 && performance.now() > 2500);
+  chunks(t) {
+    const out = []; let cur = '';
+    t.split(/(?<=[.!?])\s+/).forEach(sn => { if ((cur + ' ' + sn).length > 220 && cur) { out.push(cur); cur = sn; } else cur = cur ? cur + ' ' + sn : sn; });
+    if (cur) out.push(cur); return out;
   },
   on(x, btn) { document.body.classList.toggle('talking', x); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); if (x && btn) btn.classList.add('talking-btn'); },
-  /* Belangrijk: speak() moet DIRECT in de tik gebeuren (iPhone/iPad en Chrome blokkeren het anders) */
-  speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false) {
+  /* Zin voor zin maken en afspelen; de volgende zin wordt al gemaakt terwijl de vorige klinkt.
+     Het afspelen gaat via één vast audio-element dat bij de eerste tik is 'ontgrendeld' (iPhone/iPad). */
+  speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false, voice = null) {
     const t = this.clean(text); if (!t) return false;
-    this.load();
-    if (this.useBuiltin()) { if (quiet && !BuiltinVoice.ready) return false; BuiltinVoice.speak(t, lang, rate, btn, quiet); return true; }
-    const ss = speechSynthesis;
-    try { if (ss.speaking || ss.pending) ss.cancel(); if (ss.paused) ss.resume(); } catch (e) { }
-    BuiltinVoice.stop();
-    const u = new SpeechSynthesisUtterance(t);
-    u.lang = lang; u.rate = rate; u.pitch = 1.1; u.volume = 1;
-    const v = this.pick(lang); if (v) u.voice = v;
-    let started = false, done = false;
-    /* lukt de stem van het apparaat niet? dan meteen de ingebouwde stem, en voortaan die */
-    const fallback = why => {
-      if (done || started) return; done = true;
-      try { ss.cancel(); } catch (e) { }
-      if (this.mode === 'auto') { Store.data.settings.deviceVoiceFailed = true; Store.save(); }
-      if (!quiet) BuiltinVoice.speak(t, lang, rate, btn, false);
-    };
-    u.onstart = () => { started = true; this.on(true, btn); };
-    u.onend = () => this.on(false);
-    u.onerror = e => { this.on(false); if (e && ['interrupted', 'canceled'].includes(e.error)) return; if (this.mode === 'device') { if (!quiet) this.fail(e && e.error); } else fallback(e && e.error); };
-    this.cur = u; /* bewaren, anders ruimt Chrome hem soms op voordat hij klaar is */
-    try { ss.speak(u); } catch (e) { fallback('exception'); return true; }
-    /* Chrome-bug: lange teksten stoppen na ~15 s; af en toe 'resume' houdt hem wakker */
-    clearInterval(this.keep); this.keep = setInterval(() => { try { if (!ss.speaking) clearInterval(this.keep); else if (!/iPhone|iPad|Mac/.test(navigator.userAgent)) { ss.pause(); ss.resume(); } } catch (e) { } }, 10000);
-    clearTimeout(this.chk); this.chk = setTimeout(() => { if (!started && this.cur === u) { if (this.mode === 'device') { if (!quiet) this.fail('nostart'); } else fallback('nostart'); } }, 1500);
+    const key = voice || this.voice, english = /^en/i.test(lang);
+    if (quiet && !PiperVoice.ready(key)) return false;
+    const g = ++this.gen, el = AudioFix.player();
+    try { el.pause(); } catch (e) { }
+    this.on(true, btn); /* meteen laten zien dat er iets gebeurt */
+    if (!PiperVoice.ready(key)) VoiceLoad.show(key);
+    PiperVoice.load(key, p => VoiceLoad.set(p)).then(() => {
+      VoiceLoad.hide();
+      if (g !== this.gen) return;
+      const parts = this.chunks(t), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);
+      const make = k => k < parts.length ? PiperVoice.speak(key, parts[k], { tempo, english }) : Promise.resolve(null);
+      let i = 0, next = make(0);
+      const step = async () => {
+        const url = await next; if (g !== this.gen) { if (url) URL.revokeObjectURL(url); return; }
+        if (!url) { this.on(false); return; }
+        i++; next = make(i);
+        el.onended = () => { URL.revokeObjectURL(url); step().catch(fail); };
+        el.onerror = () => this.on(false);
+        el.src = url; el.volume = 1;
+        const pr = el.play(); if (pr && pr.catch) pr.catch(() => { this.on(false); if (!quiet) toast('Tik nog een keer op de luidspreker om voor te lezen.'); });
+      };
+      const fail = e => { console.warn(e); if (g === this.gen) this.on(false); };
+      step().catch(fail);
+    }).catch(() => { VoiceLoad.hide(); if (g === this.gen) { this.on(false); if (!quiet) toast('De stem kon niet geladen worden. Controleer de internetverbinding en probeer het nog eens.', 4000); } });
     return true;
   },
-  fail(why) {
-    if (why === 'not-allowed') { toast('Tik nog een keer op de luidspreker om voor te lezen.'); return; }
-    toast('De stem van dit apparaat werkt niet. Kies bij Ouders de Schooly-stem.', 5000);
-  },
-  /* Eerste tik: stem en geluid 'ontgrendelen' (nodig op iPhone/iPad) */
-  unlock() {
-    AudioFix.unlock();
-    if (this.unlocked || !this.ok) return; this.unlocked = true;
-    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { }
-  },
+  /* Eerste tik: geluid 'ontgrendelen' (nodig op iPhone/iPad) */
+  unlock() { AudioFix.unlock(); },
   get busy() { return document.body.classList.contains('talking'); },
-  stop() { try { if (this.ok) speechSynthesis.cancel(); } catch (e) { } BuiltinVoice.stop(); this.on(false); }
+  stop() { this.gen++; if (AudioFix.el) { try { AudioFix.el.pause(); } catch (e) { } } this.on(false); }
 };
-if (Speech.ok) { Speech.load(); try { speechSynthesis.addEventListener('voiceschanged', () => Speech.load()); } catch (e) { } }
 
 /* iPhone/iPad: zonder dit blijft geluid stil als de stille modus aan staat.
    Een (stil) audio-element afspelen zet de app in 'afspeel'-modus, net als een video. */
@@ -147,104 +134,18 @@ const AudioFix = {
   unlock() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
     if (this.done) return; this.done = true;
-    /* hetzelfde audio-element wordt later gebruikt voor de ingebouwde stem: eenmaal 'ontgrendeld' mag het altijd spelen */
+    /* hetzelfde audio-element wordt later gebruikt voor de voorleesstem: eenmaal 'ontgrendeld' mag het altijd spelen */
     try { const a = this.player(); a.src = this.wav(0, .2); a.volume = 0.01; const pr = a.play(); if (pr && pr.catch) pr.catch(() => { this.done = false; }); a.onended = () => { a.volume = 1; }; } catch (e) { this.done = false; }
   },
   beepFile() { try { const a = new Audio(this.wav(660, .5, .4)); a.setAttribute('playsinline', ''); return a.play(); } catch (e) { return Promise.reject(e); } }
 };
 
-/* Ingebouwde Schooly-stem (eSpeak, js/vendor/mespeak.js). Wordt pas geladen als hij nodig is.
-   Werkt zonder internet en zonder stem van het apparaat; speelt af via een gewoon audio-element. */
-const BuiltinVoice = {
-  state: 'none', gen: 0, waiters: [],
-  get ready() { return this.state === 'ready'; },
-  load() {
-    if (this.state === 'ready') return Promise.resolve();
-    return new Promise((res, rej) => {
-      this.waiters.push([res, rej]);
-      if (this.state === 'loading') return;
-      this.state = 'loading';
-      const sc = document.createElement('script'); sc.src = 'js/vendor/mespeak.js'; sc.async = true;
-      const done = ok => { this.state = ok ? 'ready' : 'error'; this.waiters.splice(0).forEach(([r, j]) => ok ? r() : j(new Error('laden mislukt'))); if (!ok) this.state = 'none'; };
-      sc.onload = () => done(!!window.meSpeak); sc.onerror = () => done(false);
-      document.head.appendChild(sc);
-    });
-  },
-  chunks(t) {
-    const out = []; let cur = '';
-    t.split(/(?<=[.!?])\s+/).forEach(sn => { if ((cur + ' ' + sn).length > 220 && cur) { out.push(cur); cur = sn; } else cur = cur ? cur + ' ' + sn : sn; });
-    if (cur) out.push(cur); return out;
-  },
-  VOICES: [['natuurlijk', 'Natuurlijk (Pim)'], ['schooly-vrolijk', 'Vrolijk'], ['schooly-juf', 'Juf'], ['schooly-meester', 'Meester'], ['schooly-kind', 'Kind'], ['', 'Robot']],
-  TEMPO: [['rustig', 'Rustig', 140], ['normaal', 'Normaal', 160], ['vlot', 'Vlot', 180]],
-  wav(text, lang, rate) {
-    const en = /^en/i.test(lang), st = Store.data?.settings || {};
-    let variant = st.builtinVoice ?? 'natuurlijk'; if (variant === 'natuurlijk') variant = 'schooly-vrolijk';
-    const base = (this.TEMPO.find(x => x[0] === (st.voiceTempo || 'normaal')) || this.TEMPO[1])[2];
-    const opts = { rawdata: 'array', voice: en ? 'en/en' : 'nl', speed: Math.round(base * rate / .9), pitch: variant ? 50 : 58, amplitude: 120, wordgap: 0 };
-    if (variant) opts.variant = variant;
-    const arr = window.meSpeak.speak(text, opts);
-    return arr ? URL.createObjectURL(new Blob([new Uint8Array(arr)], { type: 'audio/wav' })) : null;
-  },
-  get natural() { return (Store.data?.settings?.builtinVoice ?? 'natuurlijk') === 'natuurlijk' && typeof PiperVoice !== 'undefined'; },
-  tempo() { const t = Store.data?.settings?.voiceTempo || 'normaal'; return t === 'rustig' ? 1.15 : t === 'vlot' ? .88 : 1; },
-  /* Natuurlijke stem (Piper): zin voor zin maken en afspelen; de volgende zin wordt al gemaakt terwijl de vorige klinkt */
-  speakNatural(text, btn, quiet, g) {
-    const el = AudioFix.player();
-    if (!PiperVoice.ready) { if (quiet) { Speech.on(false); return; } VoiceLoad.show(); }
-    PiperVoice.load(p => VoiceLoad.set(p)).then(async () => {
-      VoiceLoad.hide();
-      if (g !== this.gen) return;
-      const parts = this.chunks(text), ls = this.tempo();
-      const make = k => k < parts.length ? PiperVoice.synth(parts[k], ls).then(pcm => PiperVoice.wavUrl(pcm)) : Promise.resolve(null);
-      let i = 0, next = make(0);
-      const step = async () => {
-        const url = await next; if (g !== this.gen) { if (url) URL.revokeObjectURL(url); return; }
-        if (!url) { Speech.on(false); return; }
-        i++; next = make(i);
-        el.onended = () => { URL.revokeObjectURL(url); step(); };
-        el.onerror = () => Speech.on(false);
-        el.src = url; el.volume = 1;
-        const pr = el.play(); if (pr && pr.catch) pr.catch(() => { Speech.on(false); if (!quiet) toast('Tik nog een keer op de luidspreker om voor te lezen.'); });
-      };
-      step().catch(e => { console.warn(e); if (g === this.gen) this.speakRobot(text, 'nl-NL', .9, btn, quiet, g); });
-    }).catch(() => { VoiceLoad.hide(); if (g === this.gen) { if (!quiet) toast('De natuurlijke stem kon niet geladen worden; ik gebruik de gewone Schooly-stem.', 3500); this.speakRobot(text, 'nl-NL', .9, btn, quiet, g); } });
-  },
-  speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false) {
-    const g = ++this.gen, el = AudioFix.player();
-    try { el.pause(); } catch (e) { }
-    Speech.on(true, btn); /* meteen laten zien dat er iets gebeurt */
-    if (this.natural && !/^en/i.test(lang)) return this.speakNatural(text, btn, quiet, g);
-    this.speakRobot(text, lang, rate, btn, quiet, g);
-  },
-  speakRobot(text, lang, rate, btn, quiet, g) {
-    const el = AudioFix.player();
-    if (!this.ready && !quiet) toast('De Schooly-stem wordt geladen…', 1800);
-    this.load().then(() => {
-      if (g !== this.gen) return;
-      const parts = this.chunks(text); let i = 0, next = null;
-      const make = k => k < parts.length ? this.wav(parts[k], lang, rate) : null;
-      const play = url => {
-        if (g !== this.gen) return;
-        if (!url) { Speech.on(false); return; }
-        el.onended = () => { URL.revokeObjectURL(url); i++; play(next); };
-        el.onerror = () => { Speech.on(false); };
-        el.src = url; el.volume = 1;
-        const pr = el.play(); if (pr && pr.catch) pr.catch(() => { Speech.on(false); if (!quiet) toast('Tik nog een keer op de luidspreker om voor te lezen.'); });
-        setTimeout(() => { if (g === this.gen) next = make(i + 1); }, 30); /* volgende zin alvast maken */
-      };
-      play(make(0));
-    }).catch(() => { if (g === this.gen) { Speech.on(false); if (!quiet) toast('De Schooly-stem kon niet geladen worden.'); } });
-  },
-  stop() { this.gen++; if (AudioFix.el) { try { AudioFix.el.pause(); } catch (e) { } } }
-};
-
-/* Voortgangsbalkje terwijl de natuurlijke stem (eenmalig ±80 MB) wordt geladen */
+/* Voortgangsbalkje terwijl een stem (eenmalig ±80 MB) wordt geladen */
 const VoiceLoad = {
   el: null,
-  show() {
+  show(key) {
     if (!this.el) { this.el = h(`<div class="vload" role="status"><b>Olli's stem wordt geladen…</b><span class="vl-bar"><i></i></span><small>Alleen de eerste keer. Even geduld!</small></div>`); document.body.appendChild(this.el); }
-    this.el.classList.add('show'); this.set(PiperVoice.progress);
+    this.el.classList.add('show'); this.set(0);
   },
   set(p) { if (this.el) this.el.querySelector('i').style.width = Math.round(p * 100) + '%'; },
   hide() { if (this.el) this.el.classList.remove('show'); }

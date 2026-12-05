@@ -51,7 +51,7 @@ const App = {
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.body.classList.add('standalone');
     this.swipeBack();
     /* heeft dit apparaat geen (werkende) stem? laad de Schooly-stem alvast op de achtergrond */
-    setTimeout(() => { if (Speech.mode !== 'device' && (Speech.useBuiltin() || (Speech.ok && Speech.voices.length === 0))) (BuiltinVoice.natural ? PiperVoice.load().catch(() => { }) : BuiltinVoice.load().catch(() => { })); }, 3500);
+    setTimeout(() => { PiperVoice.load(Speech.voice).catch(() => { }); }, 3500);
     this.route();
     this.splash();
     try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
@@ -97,25 +97,10 @@ const App = {
     row(`<b>1. Piepjes</b> (spelgeluiden): ${on ? (Sound.ctx ? 'afgespeeld' : 'niet ondersteund') : 'staan UIT bij Geluidjes'} <small>(audio: ${st})</small>`, on && !!Sound.ctx);
     const r2 = row('<b>2. Geluidsbestand</b>: bezig...');
     setTimeout(() => AudioFix.beepFile().then(() => { r2.innerHTML = '<b>2. Geluidsbestand</b>: afgespeeld'; r2.className = 'ok'; }).catch(err => { r2.innerHTML = `<b>2. Geluidsbestand</b>: geblokkeerd (${esc(err && err.name || 'fout')})`; r2.className = 'nok'; }), 900);
-    if (!Speech.ok) { row('<b>3. Voorleesstem</b>: deze browser heeft geen voorleesstem', false); }
-    else {
-      Speech.load();
-      const all = Speech.voices.length, nl = Speech.voices.filter(v => /^nl/i.test(v.lang)).length;
-      const r3 = row(`<b>3. Voorleesstem</b>: ${all} stemmen gevonden, waarvan ${nl} Nederlands. Bezig...`);
-      const u = new SpeechSynthesisUtterance('Hallo! Ik ben Olli de uil. Hoor je mij?');
-      u.lang = 'nl-NL'; u.rate = .9; u.volume = 1; const v = Speech.pick('nl-NL'); if (v) u.voice = v;
-      let started = false;
-      u.onstart = () => { started = true; r3.innerHTML = `<b>3. Voorleesstem</b>: spreekt nu${v ? ' (' + esc(v.name) + ')' : ''}. ${all} stemmen, ${nl} Nederlands.`; r3.className = 'ok'; btn.classList.add('talking-btn'); };
-      u.onend = () => btn.classList.remove('talking-btn');
-      u.onerror = ev => { r3.innerHTML = `<b>3. Voorleesstem</b>: fout "${esc(ev.error || '?')}". ${all} stemmen, ${nl} Nederlands.`; r3.className = 'nok'; btn.classList.remove('talking-btn'); };
-      Speech.cur = u;
-      try { speechSynthesis.cancel(); speechSynthesis.resume(); speechSynthesis.speak(u); } catch (e) { r3.innerHTML = '<b>3. Voorleesstem</b>: kon niet starten'; r3.className = 'nok'; }
-      setTimeout(() => { if (!started && r3.className !== 'nok') { r3.innerHTML = `<b>3. Voorleesstem</b>: start niet (${all} stemmen, ${nl} Nederlands).`; r3.className = 'nok'; } }, 4000);
-    }
-    const r4 = row('<b>4. Schooly-stem</b> (ingebouwd): wordt zo afgespeeld...');
-    setTimeout(() => { BuiltinVoice.speak('Hallo! Ik ben de Schooly-stem. Hoor je mij?', 'nl-NL', .9, btn);
-      const t0 = Date.now(), iv = setInterval(() => { if (AudioFix.el && AudioFix.el.src.startsWith('blob:') && !AudioFix.el.paused) { r4.innerHTML = '<b>4. Schooly-stem</b> (ingebouwd): spreekt nu'; r4.className = 'ok'; clearInterval(iv); } else if (Date.now() - t0 > 120000) { r4.innerHTML = '<b>4. Schooly-stem</b>: lukte niet'; r4.className = 'nok'; clearInterval(iv); } }, 300); }, 5200);
-    row('<small>Hoor je 1 en 2 niet? Dan staat het geluid van het apparaat uit of zacht (iPhone/iPad: ook de stille modus). Hoor je 3 niet maar 4 wel? Kies dan hieronder de Schooly-stem (of laat hem op Automatisch).</small>');
+    const r3 = row('<b>3. Voorleesstem</b>: wordt zo afgespeeld...');
+    setTimeout(() => { Speech.speak('Hallo! Ik ben Olli de uil. Hoor je mij?', 'nl-NL', .9, btn);
+      const t0 = Date.now(), iv = setInterval(() => { if (AudioFix.el && AudioFix.el.src.startsWith('blob:') && !AudioFix.el.paused) { r3.innerHTML = '<b>3. Voorleesstem</b>: spreekt nu'; r3.className = 'ok'; clearInterval(iv); } else if (Date.now() - t0 > 120000) { r3.innerHTML = '<b>3. Voorleesstem</b>: lukte niet'; r3.className = 'nok'; clearInterval(iv); } }, 300); }, 2000);
+    row('<small>Hoor je 1 en 2 niet? Dan staat het geluid van het apparaat uit of zacht (iPhone/iPad: ook de stille modus).</small>');
     const ua = navigator.userAgent, where = /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'onbekend';
     row(`<small>Apparaat: ${where} · ${/CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : 'andere browser'}${window.top !== window ? ' · binnen een app/venster' : ''}</small>`);
   },
@@ -524,12 +509,10 @@ const App = {
         <div class="row" style="margin-top:0"><label class="toggle"><input type="checkbox" id="ssound" ${Store.data.settings.sound !== false ? 'checked' : ''}> Geluidjes en trillen aan</label><button class="btn" id="svoice">${Art.icons.speaker.replaceAll('#fff', '#6c4ef2')} Geluidstest</button></div>
         <ol class="sndtest" id="sndtest" hidden></ol>
         <label class="lbl">Voorleesstem</label>
-        <div class="chips" id="svoicemode">${[['auto', 'Automatisch'], ['device', 'Stem van dit apparaat'], ['builtin', 'Schooly-stem (werkt altijd)']].map(([v, l]) => `<button data-v="${v}" class="chipbtn ${Speech.mode === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <p class="muted">De Schooly-stem zit in de app zelf en werkt ook zonder internet of als dit apparaat geen voorleesstem heeft.</p>
-        <label class="lbl">Welke Schooly-stem? <small class="muted">(tik om te horen)</small></label>
-        <div class="chips" id="sbvoice">${BuiltinVoice.VOICES.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.builtinVoice ?? 'natuurlijk') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="chips" id="sbvoice">${Speech.VOICES.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${Speech.voice === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <p class="muted">Tik op een stem om hem te horen. Een stem wordt de eerste keer eenmalig gedownload (±77 MB, liefst via wifi) en werkt daarna op dit apparaat zelf. Er wordt niets verstuurd.</p>
         <label class="lbl">Tempo</label>
-        <div class="chips" id="stempo">${BuiltinVoice.TEMPO.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.voiceTempo || 'normaal') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="chips" id="stempo">${Speech.TEMPO.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.voiceTempo || 'normaal') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <label class="lbl" for="spin">Pincode ouderportaal (4 cijfers)</label>
         <div class="row" style="margin-top:0"><input class="field" id="spin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Nieuwe pincode" style="max-width:220px"><button class="btn" id="spinsave">Pincode wijzigen</button></div>
         <div class="row"><button class="btn primary" id="ssave">Opslaan</button><button class="btn" id="sexport">Kopieer voortgang</button><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button><a class="btn" href="#/profiles">Andere speler</a><button class="btn" id="slock">${Art.icons.slot} Vergrendelen</button></div>
@@ -539,16 +522,11 @@ const App = {
     $('#svoice', m).onclick = e => this.soundTest(e.currentTarget, $('#sndtest', m));
     const sample = ['Hoi! Ik ben Olli de uil. Zullen we samen gaan rekenen?', 'Goed zo! Dat is helemaal goed. Op naar de volgende!', 'Wat is zeven keer acht? Denk goed na!'];
     const pickChip = (id, key) => $$(id + ' button', m).forEach(b => b.onclick = () => {
-      Store.data.settings[key] = b.dataset.v; if (key === 'builtinVoice') { Store.data.settings.voice = Store.data.settings.voice === 'device' ? 'builtin' : (Store.data.settings.voice || 'auto'); }
+      Store.data.settings[key] = b.dataset.v;
       Store.save(); $$(id + ' button', m).forEach(x => x.classList.toggle('on', x === b));
-      BuiltinVoice.speak(Speech.clean(pick(sample)), 'nl-NL', .9, b);
+      Speech.speak(pick(sample), 'nl-NL', .9, b);
     });
-    pickChip('#sbvoice', 'builtinVoice'); pickChip('#stempo', 'voiceTempo');
-    $$('#svoicemode button', m).forEach(b => b.onclick = () => {
-      Store.data.settings.voice = b.dataset.v; Store.data.settings.deviceVoiceFailed = false; Store.save();
-      $$('#svoicemode button', m).forEach(x => x.classList.toggle('on', x === b));
-      Speech.speak('Hallo! Zo klink ik nu. Veel plezier met leren!', 'nl-NL', .9, b);
-    });
+    pickChip('#sbvoice', 'voiceName'); pickChip('#stempo', 'voiceTempo');
     $('#spinsave', m).onclick = () => { const v = $('#spin', m).value.trim(); if (!/^\d{4}$/.test(v)) { $('#spin', m).classList.add('shake'); toast('Kies een pincode van precies 4 cijfers.'); return; } Store.data.settings.pin = v; Store.save(); $('#spin', m).value = ''; toast('Nieuwe pincode opgeslagen'); };
     $('#slock', m).onclick = () => { this.parentOk = false; this.go('#/home'); };
     $$('#sgroup button', m).forEach(b => b.onclick = () => { g = +b.dataset.g; $$('#sgroup button', m).forEach(x => x.classList.toggle('on', x === b)); });

@@ -395,7 +395,7 @@ const TOPICS = [
   } },
   { id: 'dictee', s: 'spelling', name: 'Dictee (luisteren & typen)', icon: '🎧', g: [3, 8], gen(g, l) {
     const lvlG = clamp(g + (l - 2), 3, 8), w = pick(C.dictee[lvlG]);
-    return INP(`Luister goed en typ het woord.${Speech.ok ? '' : `<div class="hint-box">Je apparaat kan niet voorlezen. Hint: ${w.length} letters, begint met “${w[0]}”: <b>${w}</b></div>`}`, w, { speak: w, autoSpeak: true, dictee: true });
+    return INP(`Luister goed en typ het woord.`, w, { speak: w, autoSpeak: true, dictee: true });
   } },
 
   /* ===================== ENGELS ===================== */
