@@ -147,7 +147,7 @@ const App = {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (this.started && !calm && document.startViewTransition) {
       document.documentElement.dataset.dir = dir;
-      try { document.startViewTransition(render); } catch (e) { render(); }
+      try { const vt = document.startViewTransition(render); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(x => x && x.catch(() => { })); } catch (e) { render(); }
     } else {
       render();
       if (this.started && !calm) { const m = $('#main'); m.classList.remove('enter-fwd', 'enter-back', 'enter-up', 'enter-down', 'enter-fade'); void m.offsetWidth; m.classList.add('enter-' + dir); }
