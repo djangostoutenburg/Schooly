@@ -161,7 +161,7 @@
       if (price > 0 && !owns(p, key)) {
         if (p.coins < price) { toast(`Je hebt nog ${price - p.coins} munten tekort. Oefen nog even!`); Sound.bad(); return; }
         if (!(await ask(`Wil je dit kopen voor <b>${price} munten</b>?`, 'Kopen!', 'Nee'))) return;
-        p.coins -= price; p.owned.push(key); Sound.coin(); confetti(1000);
+        p.coins -= price; p.owned.push(key); confetti.buy(b);
       }
       if (tab === 'behang') r.behang = id; else r[tab] = r[tab] === id ? null : id;
       Store.save(); this.updateTop && this.updateTop();

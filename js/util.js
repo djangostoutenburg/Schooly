@@ -50,12 +50,13 @@ const Sound = {
   coin() { this.tone(988, .08, 'square', .05); this.tone(1319, .2, 'square', .05, .08); },
   pop() { this.tone(300, .08, 'sawtooth', .08); this.tone(900, .05, 'sine', .06, .03); },
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .25, 'sine', .12, i * .12)); },
+  buy() { this.tone(988, .08, 'square', .05); this.tone(1319, .22, 'square', .05, .08); [1568, 2093, 2637].forEach((f, i) => this.tone(f, .12, 'sine', .06, .2 + i * .06)); },
   lose() { [400, 330, 260].forEach((f, i) => this.tone(f, .3, 'triangle', .12, i * .15)); }
 };
 
 /* Trillen bij tikken (op telefoons die het ondersteunen) */
 const Haptic = { go(pat) { try { if (Store.data?.settings?.haptic !== false && navigator.vibrate) navigator.vibrate(pat); } catch (e) { } } };
-[['good', 18], ['bad', [40, 50, 40]], ['click', 8], ['coin', 12], ['pop', 10], ['win', [20, 60, 20, 60, 80]], ['lose', [60, 40, 60]]].forEach(([k, pat]) => {
+[['good', 18], ['bad', [40, 50, 40]], ['click', 8], ['coin', 12], ['pop', 10], ['win', [20, 60, 20, 60, 80]], ['buy', [12, 40, 12, 40, 30]], ['lose', [60, 40, 60]]].forEach(([k, pat]) => {
   const f = Sound[k]; Sound[k] = function () { Haptic.go(pat); return f.apply(this, arguments); };
 });
 
@@ -313,26 +314,170 @@ function toast(msg, ms = 2600) {
   const t = $('#toast'); t.innerHTML = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
-function confetti(ms = 2500) {
-  const cv = $('#confetti'), ctx = cv.getContext('2d');
-  cv.width = innerWidth; cv.height = innerHeight; cv.style.display = 'block';
-  const colors = ['#ff7675', '#fdcb6e', '#00b894', '#0984e3', '#a29bfe', '#fd79a8', '#e17055'];
-  const parts = Array.from({ length: 160 }, () => ({
-    x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .5,
-    vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 4, r: 4 + Math.random() * 6,
-    a: Math.random() * 6, va: (Math.random() - .5) * .3, c: pick(colors)
-  }));
-  const end = performance.now() + ms;
-  (function frame(t) {
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    parts.forEach(p => {
-      p.x += p.vx; p.y += p.vy; p.a += p.va; p.vy += .05;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c;
-      ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore();
+/* Feest! Confetti met echte natuurkunde: papiertjes die omdraaien en dwarrelen, sterretjes en munten
+   in Slimzy-stijl (donkere rand), krullende linten, glinsters, een lichtflits en een schokgolf.
+   confetti(ms)                  groot feest: kanonnen links en rechts + regen van boven (ms = hoe lang het regent)
+   confetti(ms, { at: el })      ontploffing vanaf een knop of plek ({x, y} mag ook)
+   confetti.buy(el)              iets gekocht: flits, schokgolf, munten en confetti vanaf het item
+   confetti.win()                iets gehaald: groot feest */
+const Feest = {
+  INK: '#2d2550',
+  COLORS: ['#ff6b6b', '#ffd43b', '#51cf66', '#339af0', '#9775fa', '#f783ac', '#ff922b', '#22d3ee'],
+  parts: [], fx: [], cv: null, ctx: null, raf: 0, rainUntil: 0, last: 0, dpr: 1,
+  calm() { return matchMedia('(prefers-reduced-motion: reduce)').matches; },
+  setup() {
+    const cv = this.cv = $('#confetti'); this.ctx = cv.getContext('2d');
+    this.dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = innerWidth * this.dpr; cv.height = innerHeight * this.dpr;
+    cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; cv.style.display = 'block';
+  },
+  r: (a, b) => a + Math.random() * (b - a),
+  /* één deeltje; kind: papier, rondje, ster, lint, munt, glinster */
+  add(kind, x, y, ang, speed, o = {}) {
+    if (this.parts.length > 420) return;
+    const r = this.r;
+    this.parts.push({
+      kind, x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
+      c: o.c || pick(this.COLORS), size: o.size || (kind === 'munt' ? r(9, 13) : kind === 'ster' ? r(7, 11) : kind === 'glinster' ? r(5, 10) : r(5, 9)),
+      rot: r(0, 6.28), vrot: r(-.25, .25), flip: r(0, 6.28), vflip: r(.08, .22),
+      sway: r(.02, .06), swayA: r(0, 6.28), born: performance.now(), life: o.life || (kind === 'glinster' ? r(500, 1100) : r(2600, 4200)),
+      drag: kind === 'munt' ? .985 : kind === 'lint' ? .955 : .965, g: kind === 'munt' ? .32 : kind === 'glinster' ? .03 : .16,
+      trail: kind === 'lint' ? [] : null
     });
-    if (t < end) requestAnimationFrame(frame); else { ctx.clearRect(0, 0, cv.width, cv.height); cv.style.display = 'none'; }
-  })(performance.now());
+  },
+  burst(x, y, { n = 90, power = 15, spread = Math.PI * 2, dir = -Math.PI / 2, coins = 0, stars = 10, ribbons = 8, sparks = 18 } = {}) {
+    const r = this.r, ang = () => dir + r(-spread / 2, spread / 2), sp = () => r(power * .35, power);
+    for (let i = 0; i < n; i++) this.add(Math.random() < .78 ? 'papier' : 'rondje', x, y, ang(), sp());
+    for (let i = 0; i < stars; i++) this.add('ster', x, y, ang(), sp(), { c: pick(['#ffd43b', '#ffd43b', '#f783ac', '#22d3ee']) });
+    for (let i = 0; i < ribbons; i++) this.add('lint', x, y, ang(), sp() * 1.1);
+    for (let i = 0; i < coins; i++) this.add('munt', x, y, dir + r(-.9, .9), r(power * .5, power * 1.05));
+    for (let i = 0; i < sparks; i++) this.add('glinster', x + r(-20, 20), y + r(-20, 20), r(0, 6.28), r(1, power * .5), { c: pick(['#fff', '#fff3bf', '#ffd43b']) });
+  },
+  flash(x, y, big = 1) { this.fx.push({ x, y, born: performance.now(), big }); },
+  rain(ms) { this.rainUntil = Math.max(this.rainUntil, performance.now() + ms); },
+  start() { if (!this.raf) { this.last = performance.now(); this.raf = requestAnimationFrame(t => this.frame(t)); } },
+  point(at) {
+    if (at && at.getBoundingClientRect) { const b = at.getBoundingClientRect(); if (b.width) return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
+    if (at && at.x != null) return at;
+    return { x: innerWidth / 2, y: innerHeight * .42 };
+  },
+  /* ---------- tekenen ---------- */
+  star(ctx, s, sp) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? s * (sp || .45) : s; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    ctx.closePath();
+  },
+  shade(hex, f) { const n = parseInt(hex.slice(1), 16), c = k => Math.max(0, Math.min(255, Math.round(((n >> k) & 255) * f))); return `rgb(${c(16)},${c(8)},${c(0)})`; },
+  draw(p, now) {
+    const ctx = this.ctx, age = Math.max(0, now - p.born), fade = Math.min(1, (p.life - age) / 500);
+    ctx.globalAlpha = Math.max(0, fade);
+    if (p.kind === 'lint') {
+      if (p.trail.length < 2) return;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = p.c; ctx.lineWidth = 3.2; ctx.beginPath();
+      p.trail.forEach(([x, y], i) => { const w = Math.sin(i * 1.3 + p.swayA) * 4; i ? ctx.lineTo(x + w, y) : ctx.moveTo(x + w, y); });
+      ctx.stroke(); return;
+    }
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    const s = p.size, f = Math.cos(p.flip);
+    if (p.kind === 'papier') {
+      ctx.scale(1, f); ctx.fillStyle = f > 0 ? p.c : this.shade(p.c, .72);
+      ctx.fillRect(-s * .6, -s * .35, s * 1.2, s * .7);
+    } else if (p.kind === 'rondje') {
+      ctx.scale(1, .45 + .55 * Math.abs(f)); ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(0, 0, s * .45, 0, 6.28); ctx.fill();
+    } else if (p.kind === 'ster') {
+      ctx.scale(.55 + .45 * Math.abs(f), 1);
+      this.star(ctx, s); ctx.fillStyle = p.c; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = this.INK; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(-s * .22, -s * .25, s * .16, 0, 6.28); ctx.fill();
+    } else if (p.kind === 'munt') {
+      ctx.rotate(-p.rot); ctx.scale(Math.max(.12, Math.abs(f)), 1);
+      ctx.fillStyle = f > 0 ? '#ffd43b' : '#fab005'; ctx.strokeStyle = this.INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, s, 0, 6.28); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#e8590c'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 0, s * .66, 0, 6.28); ctx.stroke();
+      this.star(ctx, s * .38, .5); ctx.fillStyle = '#e8590c'; ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(-s * .38, -s * .42, s * .2, s * .11, -.6, 0, 6.28); ctx.fill();
+    } else if (p.kind === 'glinster') {
+      const k = Math.max(.01, Math.sin(Math.min(1, age / p.life) * Math.PI)); ctx.scale(k, k);
+      ctx.fillStyle = p.c; ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? s * .22 : s; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  },
+  drawFx(e, now) {
+    const ctx = this.ctx, t = Math.max(0, (now - e.born) / 650); if (t >= 1) return false;
+    const R = (60 + 160 * e.big) * (1 - Math.pow(1 - t, 3));
+    /* lichtflits */
+    const gl = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, R * .9);
+    gl.addColorStop(0, `rgba(255,250,220,${.85 * (1 - t)})`); gl.addColorStop(1, 'rgba(255,250,220,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(e.x, e.y, R * .9, 0, 6.28); ctx.fill();
+    /* schokgolf: twee ringen */
+    ctx.lineWidth = 6 * (1 - t) + 1; ctx.strokeStyle = `rgba(255,212,59,${1 - t})`;
+    ctx.beginPath(); ctx.arc(e.x, e.y, R, 0, 6.28); ctx.stroke();
+    ctx.lineWidth = 3 * (1 - t) + .5; ctx.strokeStyle = `rgba(247,131,172,${.8 * (1 - t)})`;
+    ctx.beginPath(); ctx.arc(e.x, e.y, R * .7, 0, 6.28); ctx.stroke();
+    /* stralen */
+    ctx.strokeStyle = `rgba(255,255,255,${.9 * (1 - t)})`; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + .2; ctx.beginPath(); ctx.moveTo(e.x + Math.cos(a) * R * .45, e.y + Math.sin(a) * R * .45); ctx.lineTo(e.x + Math.cos(a) * R * .75, e.y + Math.sin(a) * R * .75); ctx.stroke(); }
+    return true;
+  },
+  frame(now) {
+    try { this.step(Math.max(now, this.last)); } catch (e) { console.warn(e); this.parts = []; this.fx = []; this.rainUntil = 0; this.raf = 0; this.cv.style.display = 'none'; }
+  },
+  step(now) {
+    const dt = Math.min(3, (now - this.last) / 16.7); this.last = now;
+    const ctx = this.ctx, W = innerWidth, H = innerHeight;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (now < this.rainUntil && Math.random() < .55 * dt) for (let i = 0; i < 2; i++) this.add(Math.random() < .85 ? 'papier' : 'ster', this.r(0, W), -12, Math.PI / 2, this.r(1, 3), { c: undefined });
+    this.fx = this.fx.filter(e => this.drawFx(e, now));
+    this.parts = this.parts.filter(p => {
+      const age = now - p.born; if (age > p.life || p.y > H + 40 || p.x < -60 || p.x > W + 60) return false;
+      const dr = Math.pow(p.drag, dt);
+      p.vx *= dr; p.vy = p.vy * dr + p.g * dt;
+      /* papier dwarrelt: maximale valsnelheid en heen-en-weer */
+      if (p.kind === 'papier' || p.kind === 'rondje' || p.kind === 'ster') { if (p.vy > 3.2) p.vy = 3.2 + (p.vy - 3.2) * .8; p.swayA += p.sway * dt * 3; p.x += Math.sin(p.swayA) * .9 * dt; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vrot * dt; p.flip += p.vflip * dt;
+      if (p.trail) { p.trail.push([p.x, p.y]); if (p.trail.length > 14) p.trail.shift(); }
+      this.draw(p, now); return true;
+    });
+    ctx.globalAlpha = 1;
+    if (this.parts.length || this.fx.length || now < this.rainUntil) this.raf = requestAnimationFrame(t => this.frame(t));
+    else { this.raf = 0; ctx.clearRect(0, 0, W, H); this.cv.style.display = 'none'; }
+  }
+};
+function confetti(ms = 2500, o = {}) {
+  try {
+    Feest.setup(); const calm = Feest.calm(), q = calm ? .35 : 1;
+    if (o.at) {
+      const { x, y } = Feest.point(o.at);
+      Feest.flash(x, y, o.big || .7);
+      Feest.burst(x, y, { n: 70 * q, power: 14, coins: (o.coins || 0) * q, stars: 10 * q, ribbons: 6 * q, sparks: 22 * q });
+    } else {
+      const W = innerWidth, H = innerHeight, p = Math.max(16, Math.min(26, H / 34));
+      /* kanonnen links en rechts onderin */
+      Feest.burst(0, H, { n: 75 * q, power: p, dir: -Math.PI / 3, spread: .75, stars: 10 * q, ribbons: 8 * q, sparks: 0, coins: (o.coins || 0) * q / 2 });
+      Feest.burst(W, H, { n: 75 * q, power: p, dir: -Math.PI * 2 / 3, spread: .75, stars: 10 * q, ribbons: 8 * q, sparks: 0, coins: (o.coins || 0) * q / 2 });
+      /* en een knal in het midden, iets later */
+      setTimeout(() => { const c = Feest.point(o.from); Feest.flash(c.x, c.y, 1); Feest.burst(c.x, c.y, { n: 60 * q, power: 13, stars: 14 * q, ribbons: 6 * q, sparks: 26 * q }); Feest.start(); }, calm ? 0 : 260);
+      if (!calm) Feest.rain(ms);
+    }
+    Feest.start();
+  } catch (e) { console.warn(e); }
 }
+/* iets gekocht: knal vanaf het item, met munten */
+confetti.buy = el => {
+  const keep = Feest.point(el); Sound.buy();
+  /* het scherm wordt na het kopen opnieuw getekend: knal vanaf je figuur (daar staat het nieuwe item), anders vanaf het item zelf */
+  setTimeout(() => {
+    const me = $('#me .kid') || $('#me'), b = me && me.getBoundingClientRect(), seen = b && b.width && b.bottom > 60 && b.top < innerHeight - 60;
+    confetti(0, { at: seen ? { x: b.left + b.width / 2, y: b.top + b.height * .45 } : keep, coins: 14, big: .9 });
+    if (!Feest.calm()) { Feest.rain(900); Feest.start(); }
+    if (seen && typeof Figuur !== 'undefined' && !/\/dans/.test(location.hash)) try { Figuur.dance($('#me .kid'), Store.profile?.equip?.dance || 'zwaai'); } catch (e) { }
+  }, 60);
+};
+/* iets gehaald: groot feest */
+confetti.win = (ms = 2200) => confetti(ms, { coins: 10 });
 
 /* ---------- Visuals ---------- */
 function clockSVG(hh, mm, size = 190, id = '') {

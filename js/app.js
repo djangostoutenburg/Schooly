@@ -564,7 +564,7 @@ const App = {
       const coins = Math.min(40, Math.max(1, Math.round(score * (g.coinRate || 1))));
       this.addReward(coins, Math.min(80, score * 3));
       Store.save(); this.updateTop(); this.checkBadges();
-      if (score > 0) { confetti(1800); Sound.win(); } else Sound.lose();
+      if (score > 0) { confetti.win(1800); Sound.win(); } else Sound.lose();
       stage.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="panel center pop-in">
         ${Art.owl(rec ? 'cheer' : score > 0 ? 'happy' : 'sad', 110)}<h2>${rec ? 'Nieuw record!' : score > 0 ? 'Goed gespeeld!' : 'Volgende keer beter!'}</h2>
         <p class="score">${score} ${label}</p><div class="rewards"><span class="pill big"><i>${Art.icons.munt}</i><b>+${coins}</b></span><span class="pill big"><i>${Art.icons.prijzen}</i><b>${Math.max(best, score)}</b></span></div>
@@ -614,7 +614,7 @@ const App = {
         if (price > 0 && !p.owned.includes(key)) {
           if (p.coins < price) { toast(`Je hebt nog ${price - p.coins} munten tekort. Oefen nog even!`); Sound.bad(); return; }
           if (!(await ask(`Wil je dit dansje kopen voor <b>${price} munten</b>?`, 'Kopen!', 'Nee'))) return;
-          p.coins -= price; p.owned.push(key); Sound.coin(); confetti(1000);
+          p.coins -= price; p.owned.push(key); confetti.buy(b);
         }
         p.equip.dance = id; Store.save(); this.route();
         setTimeout(() => Figuur.dance($('#me .kid'), id), 350);
@@ -631,7 +631,7 @@ const App = {
       if (!p.owned.includes(key)) {
         if (p.coins < price) { toast(`Je hebt nog ${price - p.coins} munten tekort. Oefen nog even!`); Sound.bad(); return; }
         if (!(await ask(`Wil je dit kopen voor <b>${price} munten</b>?`, 'Kopen!', 'Nee'))) return;
-        p.coins -= price; p.owned.push(key); Sound.coin(); confetti(1200);
+        p.coins -= price; p.owned.push(key); confetti.buy(b);
       }
       if (tab === 'pet') p.equip.pet = p.equip.pet === id ? null : id;
       else L[tab] = L[tab] === id ? null : id;

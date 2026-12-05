@@ -234,7 +234,7 @@ const Slim = {
     p.events = p.events || {};
     if (!p.events[s.key] && this.seasonProgress(p, s) >= s.goal) {
       p.events[s.key] = today(); p.coins += 100; Store.save();
-      setTimeout(() => { toast(`${Ico.mini(s.icon)} ${s.name} gehaald! Je krijgt 100 munten.`); Sound.win(); confetti(); }, 600);
+      setTimeout(() => { toast(`${Ico.mini(s.icon)} ${s.name} gehaald! Je krijgt 100 munten.`); Sound.win(); confetti.win(); }, 600);
     }
   },
 
@@ -279,7 +279,7 @@ const Slim = {
       ${weak.length ? `<p class="muted">Tip: oefen nog wat met ${weak.map(s => `<a href="#/subject/${s.id}">${s.name.toLowerCase()}</a>`).join(' en ')}.</p>` : '<p class="muted">Knap! Je bent goed voorbereid.</p>'}
       <div class="rewards"><span class="pill big"><i>${Art.icons.munt}</i><b>+${coins}</b></span><span class="pill big xp"><b>+${xp} XP</b></span></div>
       <div class="row center"><a class="btn primary big" href="#/toets">Klaar</a></div></div>`;
-    App.updateTop(); if (pct >= .65) { setTimeout(() => { confetti(); Sound.win(); }, 500); }
+    App.updateTop(); if (pct >= .65) { setTimeout(() => { confetti.win(); Sound.win(); }, 500); }
     App.checkBadges();
   },
   readDone(qz) {

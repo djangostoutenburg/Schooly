@@ -237,7 +237,7 @@ class Quiz {
       </div>`;
     setTimeout(() => $('.chest', this.el)?.classList.add('open'), 700);
     let c = 0; const ci = setInterval(() => { c = Math.min(coins, c + Math.ceil(coins / 20) || 1); const e = $('#cc', this.el); if (!e) return clearInterval(ci); e.textContent = c; if (c >= coins) { clearInterval(ci); App.updateTop(); } }, 50);
-    if (stars >= 2) { setTimeout(() => { confetti(); Sound.win(); }, 800); } else setTimeout(() => Sound.coin(), 800);
+    if (stars >= 2) { setTimeout(() => { confetti.win(); Sound.win(); }, 800); } else setTimeout(() => Sound.coin(), 800);
     const again = $('#again', this.el); if (again) again.onclick = () => App.route();
     $('#back', this.el).onclick = () => this.o.onQuit();
     App.checkBadges();
