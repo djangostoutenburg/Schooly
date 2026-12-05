@@ -78,10 +78,11 @@ class Quiz {
         <div class="quiz-top">
           <button class="round-btn" id="qx" aria-label="Stoppen">${Art.icons.kruis}</button>
           <div class="qt-title"><span>${this.o.icon || ''}</span> ${this.o.title}${this.o.topicId ? `<em class="lvl">Niveau ${this.lvl}</em>` : ''}</div>
+          <button class="q-help" id="qhelp" aria-label="Olli helpt je">${Art.owl('happy', 34)}<span>Hulp</span></button>
           ${this.dots()}
         </div>
         <div class="q-stage">
-          <div class="q-owl" id="qowl">${Art.owl('think', 110)}</div>
+          <button class="q-owl" id="qowl" aria-label="Olli helpt je">${Art.owl('think', 110)}<span class="q-owl-tip">Tik op mij voor hulp!</span></button>
           <div class="board pop-in" id="board">
             <div class="qtext">${q.q}<button class="speak" id="qspeak" aria-label="Voorlezen">${Art.icons.speaker}</button></div>
             ${q.visual ? `<div class="qvisual">${q.visual}</div>` : ''}
@@ -92,6 +93,14 @@ class Quiz {
       </div>`;
     $('#qx', this.el).onclick = async () => { if (this.i === 0 || await ask('Wil je stoppen? Je voortgang van deze ronde gaat verloren.', 'Stoppen', 'Doorgaan')) { this.destroy(); this.o.onQuit(); } };
     $('#qspeak', this.el).onclick = e => this.readQ(e.currentTarget);
+    $('#qowl', this.el).onclick = $('#qhelp', this.el).onclick = () => this.help();
+    /* de eerste keer bij een opdracht vertelt Olli vanzelf wat je gaat doen */
+    if (this.i === 0 && this.o.topicId && !(this.p.helpSeen || {})[this.o.topicId] && hulpFor(this.o.topicId)) {
+      this.p.helpSeen = this.p.helpSeen || {}; this.p.helpSeen[this.o.topicId] = 1; Store.save();
+      setTimeout(() => { if (this.q === q && !this.answered && this.el.isConnected) this.help(true); }, 600);
+    }
+    /* twee keer fout op rij? Dan laat Olli zien dat hij kan helpen */
+    if (this.wrongRow >= 2) { $('#qhelp', this.el).classList.add('wave'); $('#qowl', this.el).classList.add('wave'); }
     App.say = btn => this.readQ(btn || $('#qspeak', this.el));
     if (q.autoSpeak && q.speak) setTimeout(() => Speech.speak(q.speak, q.lang || 'nl-NL', .9, null, true), 350);
     /* groep 3 en 4 kunnen nog niet (goed) lezen: de vraag wordt vanzelf voorgelezen */
@@ -113,6 +122,28 @@ class Quiz {
       if (!('ontouchstart' in window)) setTimeout(() => inp.focus(), 50);
     }
     this.fitSoon();
+  }
+  /* Olli helpt: uitleg van de opdracht, een tip, en hulp bij deze vraag (of uitleg na een fout antwoord) */
+  help(intro = false) {
+    const q = this.q, hf = this.o.topicId ? hulpFor(this.o.topicId) : null, lines = [];
+    const plain = x => String(x || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (this.answered) {
+      const ok = this.marks[this.i];
+      if (ok) lines.push(`Goed gedaan! ${q.explain ? 'Zo zit het: ' + q.explain : 'Dat antwoord klopt helemaal.'}`);
+      else lines.push(`Geeft niks, daar leer je van! Het goede antwoord is <b>${esc(plain(q.answer))}</b>.`, ...(q.explain ? [`Kijk, zo zit het: ${q.explain}`] : []));
+      if (hf) lines.push(`Tip: ${hf[1]}`);
+      lines.push('Tik op Verder, dan gaan we door naar de volgende vraag.');
+    } else if (intro) {
+      lines.push(`Hoi ${esc(this.p.name)}! ${hf[0]}`, `Tip: ${hf[1]}`, `Je krijgt ${this.count} vragen. Kom je er niet uit? Tik dan op mij, dan help ik je!`);
+    } else {
+      if (hf) lines.push(hf[0], `Tip: ${hf[1]}`);
+      else lines.push('Ik help je! Lees de vraag rustig door.');
+      const k = q.type === 'mc' ? 'Kies het antwoord dat volgens jou klopt.' + (q.options.length >= 4 && !this.usedJoker ? ' Twijfel je echt? Met de 50/50 joker vallen er twee foute antwoorden af.' : ' Streep eerst in je hoofd de antwoorden weg die zeker niet kunnen.')
+        : q.numeric ? 'Typ je antwoord met de toetsen en tik op Check. Gebruik een komma voor kommagetallen.' : 'Typ je antwoord en tik op Check. Let goed op elke letter.';
+      lines.push(`Bij deze vraag: ${k} Wil je de vraag horen? Tik dan op de luidspreker.`);
+    }
+    $$('.wave', this.el).forEach(x => x.classList.remove('wave'));
+    App.coach(lines, { speakNow: !intro, done: this.answered ? 'Oké!' : 'Aan de slag!' });
   }
   joker() {
     if (this.answered || this.usedJoker || this.p.coins < 5) return;
@@ -145,7 +176,7 @@ class Quiz {
       $$('.answers button', this.el).forEach(b => b.disabled = true);
     }
     $('.qdots', this.el).outerHTML = this.dots();
-    $('#qowl', this.el).innerHTML = Art.owl(ok ? (this.streak >= 2 ? 'cheer' : 'happy') : 'sad', 110);
+    $('#qowl .owl', this.el).outerHTML = Art.owl(ok ? (this.streak >= 2 ? 'cheer' : 'happy') : 'sad', 110);
     $('#qowl', this.el).classList.add(ok ? 'jump' : 'droop');
     if (q.speakAfter && q.speak) setTimeout(() => Speech.speak(q.speak, q.lang || 'nl-NL'), 300);
     const fb = $('#fb', this.el);

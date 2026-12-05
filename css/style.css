@@ -1612,3 +1612,16 @@ body.in-quiz .container { padding-top: calc(12px + env(safe-area-inset-top)); }
 .lock-help { display: inline-flex; align-items: center; gap: 6px; }
 .lock-help i { width: 30px; display: inline-flex; }
 @media (prefers-reduced-motion: reduce) { .coach-owl, .coach.typing .coach-owl, .lvl-node.spot .ln-btn { animation: none; } }
+
+/* Olli helpt in de opdrachten */
+.q-help { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 3px 12px 3px 4px; border-radius: 999px; border: 3px solid #2d2550; background: #fff; font: inherit; font-weight: 800; color: #2d2550; cursor: pointer; box-shadow: 0 4px 0 rgba(45, 37, 80, .18); flex: none; }
+.q-help .owl { width: 34px; height: auto; }
+.q-help:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(45, 37, 80, .18); }
+button.q-owl { position: relative; border: 0; background: none; cursor: pointer; font: inherit; flex-direction: column; align-items: center; }
+.q-owl-tip { display: block; margin-top: 2px; background: #fff; border: 2.5px solid #2d2550; border-radius: 12px; padding: 3px 10px; font-size: .8rem; font-weight: 800; color: #2d2550; white-space: nowrap; }
+@media (hover: hover) { button.q-owl:hover .owl { transform: scale(1.05); } }
+.q-help.wave, .q-owl.wave .owl { animation: helpwave 1s ease-in-out infinite; }
+.q-owl.wave .q-owl-tip { background: #ffe066; }
+@keyframes helpwave { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg) scale(1.06); } 75% { transform: rotate(8deg) scale(1.06); } }
+@media (max-width: 720px) { .q-help { margin-left: auto; } }
+@media (max-width: 400px) { .q-help span { display: none; } .q-help { padding: 3px; } }
