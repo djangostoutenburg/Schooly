@@ -90,8 +90,8 @@ const Speech = {
     const g = ++this.gen, el = AudioFix.player();
     try { el.pause(); } catch (e) { }
     this.on(true, btn); /* meteen laten zien dat er iets gebeurt */
-    if (!PiperVoice.ready(key)) VoiceLoad.show(key);
-    PiperVoice.load(key, p => VoiceLoad.set(p)).then(() => {
+    /* het laadbalkje komt alleen als er echt gedownload wordt; staat de stem al op het apparaat, dan niet */
+    PiperVoice.load(key, p => { if (p < 1) VoiceLoad.show(key); VoiceLoad.set(p); }).then(() => {
       VoiceLoad.hide();
       if (g !== this.gen) return;
       const parts = this.chunks(t), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);

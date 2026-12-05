@@ -32,14 +32,67 @@ const PiperVoice = {
     return new Uint8Array(instance.exports.m.buffer, 0, len).slice();
   },
 
+  /* ---------- blijvend bewaren op het apparaat ----------
+     Na de eerste download staan de stembestanden in de opslag van de browser (Cache Storage,
+     anders IndexedDB). Daarna laadt de stem vanaf het apparaat zelf: niet opnieuw downloaden. */
+  DB: 'schooly-stemmen-v1',
+  ck(key) { return location.origin + '/__schooly-stem/' + encodeURIComponent(key); },
+  idb(op, key, val) {
+    return new Promise((res, rej) => {
+      const q = indexedDB.open(this.DB, 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('f');
+      q.onerror = () => rej(q.error);
+      q.onsuccess = () => {
+        const db = q.result, tx = db.transaction('f', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('f');
+        const r = op === 'get' ? st.get(key) : st.put(val, key);
+        r.onsuccess = () => { res(op === 'get' ? (r.result ? new Uint8Array(r.result) : null) : true); db.close(); };
+        r.onerror = () => { rej(r.error); db.close(); };
+      };
+    });
+  },
+  async kept(key) {
+    try { if (self.caches) { const r = await (await caches.open(this.DB)).match(this.ck(key)); if (r) return new Uint8Array(await r.arrayBuffer()); } } catch (e) { }
+    try { if (self.indexedDB) return await this.idb('get', key); } catch (e) { }
+    return null;
+  },
+  async keep(key, bytes) {
+    try { if (self.caches) { await (await caches.open(this.DB)).put(this.ck(key), new Response(bytes)); return true; } } catch (e) { }
+    try { if (self.indexedDB) { await this.idb('put', key, bytes); return true; } } catch (e) { }
+    return false;
+  },
+  /* haal een reeks bestanden: eerst uit de opslag, de rest downloaden (met voortgang) en daarna bewaren */
+  async fetchAll(items, onProgress) {
+    const out = await Promise.all(items.map(it => this.kept(it.key)));
+    const missing = items.filter((_, k) => !out[k]);
+    if (missing.length) {
+      const total = missing.reduce((a, it) => a + it.size, 0); let done = 0;
+      const tick = n => { done += n; this.progress = Math.min(.99, done / total); if (onProgress) onProgress(this.progress); };
+      await Promise.all(items.map(async (it, k) => {
+        if (out[k]) return;
+        out[k] = await it.get(tick);
+        await this.keep(it.key, out[k]);
+      }));
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }
+    }
+    return out;
+  },
+  /* staat deze stem al op het apparaat? */
+  async isKept(key) { const m = this.voice(key).model; try { const cfg = await (await fetch(this.base + m + '/stem.json')).json(); return !!(await this.kept(this.modelKey(m, cfg))); } catch (e) { return false; } },
+  modelKey(name, cfg) { return 'model-' + name + '-' + cfg.name + '-' + cfg.size; },
+
   /* gedeelde onderdelen: onnxruntime-web en de uitspraak-module (één keer voor alle stemmen) */
-  runtime(tick) {
+  runtime(onProgress) {
     if (!this.rt) this.rt = (async () => {
       await Promise.all([this.script(this.base + 'ort.wasm.min.js'), this.script(this.base + 'piper_phonemize.js')]);
-      const [phWasm, phData] = await Promise.all([this.buf(this.base + 'piper_phonemize.wasm', tick), this.buf(this.base + 'phonemize-data.wasm', tick)]);
-      this.phWasm = phWasm; this.phData = await this.unwrap(phData, this.PH_DATA_SIZE);
+      const [phWasm, phData, ortWasm] = await this.fetchAll([
+        { key: 'piper_phonemize.wasm', size: 635212, get: t => this.buf(this.base + 'piper_phonemize.wasm', t) },
+        { key: 'piper_phonemize.data', size: 1052711, get: t => this.buf(this.base + 'phonemize-data.wasm', t).then(b => this.unwrap(b, this.PH_DATA_SIZE)) },
+        { key: 'ort-wasm-simd-threaded-1.31.1', size: 14848852, get: t => this.buf(this.base + 'ort-wasm-simd-threaded.wasm', t) }
+      ], onProgress);
+      this.phWasm = phWasm; this.phData = phData;
       const ort = window.ort;
       ort.env.wasm.wasmPaths = new URL(this.base, location.href).href;
+      ort.env.wasm.wasmBinary = ortWasm.buffer.byteLength === ortWasm.length ? ortWasm.buffer : ortWasm.slice().buffer;
       ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
       ort.env.wasm.proxy = false;
     })().catch(e => { this.rt = null; throw e; });
@@ -54,15 +107,18 @@ const PiperVoice = {
     m.onProgress = onProgress || m.onProgress;
     if (m.state === 'loading') return p;
     m.state = 'loading'; m.progress = 0;
+    const prog = x => { m.progress = x; if (m.onProgress) m.onProgress(x); };
     (async () => {
-      const cfg = m.cfg = await (await fetch(this.base + name + '/stem.json')).json();
-      const total = cfg.size + (this.rt ? 0 : 1.7e6) + 15e6; let done = 0;
-      const tick = n => { done += n; m.progress = this.progress = Math.min(.99, done / total); if (m.onProgress) m.onProgress(m.progress); };
-      await this.runtime(tick);
-      const parts = await Promise.all(cfg.partSizes.map((len, i) => this.buf(this.base + name + '/stem' + i + '.wasm', tick).then(b => this.unwrap(b, len))));
-      const model = new Uint8Array(cfg.size); let o = 0; parts.forEach(x => { model.set(x, o); o += x.length; });
+      let cfg;
+      try { cfg = await (await fetch(this.base + name + '/stem.json')).json(); this.keep('cfg-' + name, new TextEncoder().encode(JSON.stringify(cfg))); }
+      catch (e) { const b = await this.kept('cfg-' + name); if (!b) throw e; cfg = JSON.parse(new TextDecoder().decode(b)); }
+      m.cfg = cfg;
+      await this.runtime(x => prog(x * .2));
+      const [model] = await this.fetchAll([{ key: this.modelKey(name, cfg), size: cfg.size, get: async t => {
+        const parts = await Promise.all(cfg.partSizes.map((len, i) => this.buf(this.base + name + '/stem' + i + '.wasm', t).then(b => this.unwrap(b, len))));
+        const all = new Uint8Array(cfg.size); let o = 0; parts.forEach(x => { all.set(x, o); o += x.length; }); return all;
+      } }], x => prog(.2 + x * .8));
       m.session = await window.ort.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-      tick(15e6);
       m.state = 'ready'; m.progress = 1; if (m.onProgress) m.onProgress(1);
       m.waiters.splice(0).forEach(([r]) => r(m));
     })().catch(e => {

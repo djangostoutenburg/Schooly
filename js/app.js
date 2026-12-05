@@ -52,7 +52,8 @@ const App = {
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.body.classList.add('standalone');
     this.swipeBack();
     /* heeft dit apparaat geen (werkende) stem? laad de Schooly-stem alvast op de achtergrond */
-    setTimeout(() => { PiperVoice.load(Speech.voice).catch(() => { }); }, 3500);
+    /* staat de gekozen stem al op het apparaat? dan alvast klaarzetten, zodat hij meteen kan praten (zonder download) */
+    setTimeout(() => { PiperVoice.isKept(Speech.voice).then(k => { if (k) PiperVoice.load(Speech.voice).catch(() => { }); }); }, 2500);
     this.route();
     this.splash();
     try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
@@ -512,7 +513,7 @@ const App = {
         <ol class="sndtest" id="sndtest" hidden></ol>
         <label class="lbl">Voorleesstem</label>
         <div class="chips" id="sbvoice">${Speech.VOICES.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${Speech.voice === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <p class="muted">Tik op een stem om hem te horen. Een stem wordt de eerste keer eenmalig gedownload (±77 MB, liefst via wifi) en werkt daarna op dit apparaat zelf. Er wordt niets verstuurd.</p>
+        <p class="muted">Tik op een stem om hem te horen. Een stem wordt alleen de eerste keer gedownload (±77 MB, liefst via wifi) en blijft daarna op dit apparaat bewaard. Er wordt niets verstuurd.</p>
         <label class="lbl">Tempo</label>
         <div class="chips" id="stempo">${Speech.TEMPO.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.voiceTempo || 'normaal') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <div class="set-sec"><h4>${Art.icons.slot} Pincode ouderportaal</h4>
