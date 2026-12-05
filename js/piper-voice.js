@@ -147,22 +147,27 @@ const PiperVoice = {
   },
 
   /* maakt een stukje tekst en geeft een WAV-adres terug */
-  async speak(key, text, { tempo = 1, english = false } = {}) {
+  /* mood: hoe de zin klinkt (toonhoogte, tempo, levendigheid, pauze erna), zie Speech.mood */
+  async speak(key, text, { tempo = 1, english = false, mood = null } = {}) {
     const v = this.voice(key), m = await this.load(key), cfg = m.cfg, inf = cfg.inference || {};
+    const md = mood || { pitch: 1, len: 1, noise: inf.noise_scale ?? .667, nw: inf.noise_w ?? .8, pause: .2 }, pitch = v.pitch * md.pitch;
     const ids = await this.phonemeIds(text, english ? 'en-us' : cfg.espeak.voice);
     const ort = window.ort;
     const feeds = {
       input: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
       input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(ids.length)]), [1]),
       /* een hogere stem (kind) wordt sneller afgespeeld: daarom hier langzamer maken, dan blijft het tempo gelijk */
-      scales: new ort.Tensor('float32', Float32Array.from([inf.noise_scale ?? .667, (inf.length_scale ?? 1) * tempo * v.pitch, inf.noise_w ?? .8]), [3])
+      scales: new ort.Tensor('float32', Float32Array.from([md.noise, (inf.length_scale ?? 1) * tempo * md.len * pitch, md.nw]), [3])
     };
     if (cfg.num_speakers > 1) feeds.sid = new ort.Tensor('int64', BigInt64Array.from([0n]), [1]);
     const r = await m.session.run(feeds);
-    return this.wavUrl(r.output.data, Math.round(((cfg.audio && cfg.audio.sample_rate) || 22050) * v.pitch));
+    return this.wavUrl(r.output.data, Math.round(((cfg.audio && cfg.audio.sample_rate) || 22050) * pitch), md.pause);
   },
 
-  wavUrl(pcm, rate) {
+  wavUrl(pcm, rate, pause = 0) {
+    /* zachte uitloop + korte stilte erachter: klinkt als ademhalen tussen zinnen */
+    const tail = Math.round(rate * pause);
+    if (tail > 0) { const x = new Float32Array(pcm.length + tail); x.set(pcm); pcm = x; }
     const n = pcm.length;
     let peak = 0; for (let i = 0; i < n; i++) { const a = Math.abs(pcm[i]); if (a > peak) peak = a; }
     const gain = peak > 0 ? Math.min(3, .92 / peak) : 1;

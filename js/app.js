@@ -54,7 +54,7 @@ const App = {
     this.swipeBack();
     /* heeft dit apparaat geen (werkende) stem? laad de Slimzy-stem alvast op de achtergrond */
     /* staat de gekozen stem al op het apparaat? dan alvast klaarzetten, zodat hij meteen kan praten (zonder download) */
-    setTimeout(() => { PiperVoice.isKept(Speech.voice).then(k => { if (k) PiperVoice.load(Speech.voice).catch(() => { }); }); }, 2500);
+    setTimeout(() => { if (Speech.voice !== 'apparaat') PiperVoice.isKept(Speech.voice).then(k => { if (k) PiperVoice.load(Speech.voice).catch(() => { }); }); }, 2500);
     /* elk nieuw bezoek begint op de landingspagina en je logt opnieuw in (binnen hetzelfde bezoek blijf je waar je was) */
     try { if (!sessionStorage.getItem('slimzy_bezoek')) { sessionStorage.setItem('slimzy_bezoek', '1'); Store.data.current = null; Store.save();
       /* als geïnstalleerde app: meteen kiezen wie er speelt; op de website: eerst de landingspagina */
@@ -697,7 +697,9 @@ const App = {
         <ol class="sndtest" id="sndtest" hidden></ol>
         <label class="lbl">Voorleesstem</label>
         <div class="chips" id="sbvoice">${Speech.VOICES.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${Speech.voice === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <p class="muted">Tik op een stem om hem te horen. Een stem wordt alleen de eerste keer gedownload (±77 MB, liefst via wifi) en blijft daarna op dit apparaat bewaard. Er wordt niets verstuurd.</p>
+        <p class="muted">Tik op een stem om hem te horen. Olli praat met gevoel: blij als het goed gaat, rustig en troostend als het even niet lukt. Man, Vrouw en Kind worden alleen de eerste keer gedownload (±77 MB, liefst via wifi) en blijven daarna op dit apparaat bewaard.
+          ${DeviceVoice.best() ? `<br><b>Apparaat (natuurlijk)</b> gebruikt de mooiste stem van dit apparaat: ${esc(DeviceVoice.best().name)}.` : ''}
+          <br>Tip voor iPhone en iPad: download gratis een natuurlijke Nederlandse stem via Instellingen &gt; Toegankelijkheid &gt; Gesproken materiaal &gt; Stemmen &gt; Nederlands (kies een stem met 'Verbeterd' of 'Premium'). Daarna verschijnt hier de keuze <b>Apparaat (natuurlijk)</b>. Er wordt niets verstuurd.</p>
         <label class="lbl">Tempo</label>
         <div class="chips" id="stempo">${Speech.TEMPO.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.voiceTempo || 'normaal') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <div class="set-sec"><h4>${Art.icons.slot} Pincode ouderportaal</h4>

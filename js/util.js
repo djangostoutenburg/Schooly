@@ -62,9 +62,11 @@ const Haptic = { go(pat) { try { if (Store.data?.settings?.haptic !== false && n
 /* ---------- Voorlezen (natuurlijke stemmen, zie js/piper-voice.js) ---------- */
 const Speech = {
   ok: true, gen: 0,
-  VOICES: [['man', 'Man'], ['vrouw', 'Vrouw'], ['kind', 'Kind']],
+  /* 'apparaat' = de mooiste Nederlandse stem die gratis op het apparaat zelf zit (alleen als er een goede is) */
+  get VOICES() { return [['man', 'Man'], ['vrouw', 'Vrouw'], ['kind', 'Kind'], ...(DeviceVoice.best() ? [['apparaat', 'Apparaat (natuurlijk)']] : [])]; },
   TEMPO: [['rustig', 'Rustig', 1.15], ['normaal', 'Normaal', 1], ['vlot', 'Vlot', .88]],
-  get voice() { const v = Store.data?.settings?.voiceName; return PiperVoice.VOICES[v] ? v : 'man'; },
+  /* nog niets gekozen en het apparaat heeft een hele natuurlijke stem? Dan die. */
+  get voice() { const v = Store.data?.settings?.voiceName; if (!v && DeviceVoice.best() && DeviceVoice.score(DeviceVoice.best()) >= 6) return 'apparaat'; return v === 'apparaat' && DeviceVoice.best() ? v : PiperVoice.VOICES[v] ? v : 'man'; },
   get tempo() { return (this.TEMPO.find(x => x[0] === (Store.data?.settings?.voiceTempo || 'normaal')) || this.TEMPO[1])[2]; },
   /* maak tekst geschikt om voor te lezen: geen HTML, geen emoji, rekentekens als woorden */
   clean(t) {
@@ -75,6 +77,17 @@ const Speech = {
       .replace(/(\d)\s*[−-]\s*(?=\d|\?)/g, '$1 min ').replace(/(\d)\s*\+\s*(?=\d|\?)/g, '$1 plus ')
       .replace(/\s=\s*\?/g, ' is hoeveel?').replace(/\s=\s/g, ' is ').replace(/€\s?/g, 'euro ').replace(/\s+/g, ' ').replace(/([?!.])\s*\./g, '$1').trim();
   },
+  /* Met gevoel praten: per zin bepalen hoe Olli het zegt.
+     Blij en enthousiast: iets hoger en vlotter. Troostend: rustiger, zachter en lager. Een vraag: iets omhoog.
+     Tussen zinnen een korte, natuurlijke adempauze. */
+  mood(s) {
+    const t = s.toLowerCase().trim();
+    if (/geeft niks|bijna|oei|net niet|geen probleem|niet erg|probeer het|rustig|van fouten|jammer|lukt het niet|maak je geen zorgen/.test(t)) return { pitch: .96, len: 1.13, noise: .62, nw: .78, pause: .42, rate: .9, ppitch: .94, vol: .92 };
+    if (/!$/.test(t) || /^(hoi|hallo|goed zo|goed gedaan|super|knap|fantastisch|top|wauw|hoera|welkom|yes|heel goed|prima|lekker)/.test(t)) return { pitch: 1.06, len: .95, noise: .82, nw: .95, pause: .26, rate: 1.04, ppitch: 1.12, vol: 1 };
+    if (/\?$/.test(t)) return { pitch: 1.03, len: 1, noise: .76, nw: .9, pause: .34, rate: 1, ppitch: 1.07, vol: 1 };
+    return { pitch: 1, len: 1, noise: .74, nw: .88, pause: .28, rate: 1, ppitch: 1, vol: 1 };
+  },
+  sentences(t) { return t.split(/(?<=[.!?])\s+/).flatMap(x => x.length > 220 ? this.chunks(x) : [x]).filter(Boolean); },
   chunks(t) {
     const out = []; let cur = '';
     t.split(/(?<=[.!?])\s+/).forEach(sn => { if ((cur + ' ' + sn).length > 220 && cur) { out.push(cur); cur = sn; } else cur = cur ? cur + ' ' + sn : sn; });
@@ -86,6 +99,11 @@ const Speech = {
   speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false, voice = null) {
     const t = this.clean(text); if (!t) return false;
     const key = voice || this.voice, english = /^en/i.test(lang);
+    if (key === 'apparaat' && DeviceVoice.best()) {
+      const g = ++this.gen; this.on(true, btn);
+      DeviceVoice.speak(this.sentences(t), english ? lang : 'nl-NL', rate, g).then(() => { if (g === this.gen) this.on(false); });
+      return true;
+    }
     if (quiet && !PiperVoice.ready(key)) return false;
     const g = ++this.gen, el = AudioFix.player();
     try { el.pause(); } catch (e) { }
@@ -94,8 +112,8 @@ const Speech = {
     PiperVoice.load(key, p => { if (p < 1) VoiceLoad.show(key); VoiceLoad.set(p); }).then(() => {
       VoiceLoad.hide();
       if (g !== this.gen) return;
-      const parts = this.chunks(t), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);
-      const make = k => k < parts.length ? PiperVoice.speak(key, parts[k], { tempo, english }) : Promise.resolve(null);
+      const parts = this.sentences(t), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);
+      const make = k => k < parts.length ? PiperVoice.speak(key, parts[k], { tempo, english, mood: english ? null : this.mood(parts[k]) }) : Promise.resolve(null);
       let i = 0, next = make(0);
       const step = async () => {
         const url = await next; if (g !== this.gen) { if (url) URL.revokeObjectURL(url); return; }
@@ -114,8 +132,48 @@ const Speech = {
   /* Eerste tik: geluid 'ontgrendelen' (nodig op iPhone/iPad) */
   unlock() { AudioFix.unlock(); },
   get busy() { return document.body.classList.contains('talking'); },
-  stop() { this.gen++; if (AudioFix.el) { try { AudioFix.el.pause(); } catch (e) { } } this.on(false); }
+  stop() { this.gen++; if (AudioFix.el) { try { AudioFix.el.pause(); } catch (e) { } } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } this.on(false); }
 };
+
+/* Gratis stemmen van het apparaat zelf (Web Speech). Sommige zijn heel natuurlijk:
+   iPhone/iPad/Mac 'Verbeterd' of 'Premium', Microsoft Edge 'Natural', Chrome 'Google Nederlands'.
+   We kiezen alleen zo'n goede stem; de simpele robotstemmen niet. */
+const DeviceVoice = {
+  list: [],
+  init() {
+    if (!window.speechSynthesis) return;
+    const up = () => { try { this.list = speechSynthesis.getVoices() || []; } catch (e) { this.list = []; } };
+    up(); try { speechSynthesis.addEventListener('voiceschanged', up); } catch (e) { speechSynthesis.onvoiceschanged = up; }
+  },
+  score(v, lang = 'nl') {
+    if (!v || !String(v.lang).toLowerCase().replace('_', '-').startsWith(lang)) return -1;
+    const n = v.name || ''; let s = /nl[-_]nl/i.test(v.lang) || lang !== 'nl' ? 1 : 0;
+    if (/premium/i.test(n)) s += 6;
+    if (/enhanced|verbeterd|natural|neural/i.test(n)) s += 5;
+    if (/online/i.test(n)) s += 3;
+    if (/google/i.test(n)) s += 3;
+    if (/compact|eloquence|espeak|grandma|grandpa|rocko|shelley|flo|reed|sandy|eddy/i.test(n)) s -= 4;
+    return s;
+  },
+  best(lang = 'nl') { let b = null, bs = 4; this.list.forEach(v => { const sc = this.score(v, lang); if (sc >= bs) { b = v; bs = sc; } }); return b; },
+  speak(parts, lang, rate, g) {
+    return new Promise(done => {
+      const v = this.best(lang.startsWith('en') ? 'en' : 'nl') || this.best('nl');
+      let i = 0;
+      const next = () => {
+        if (g !== Speech.gen || i >= parts.length) return done();
+        const p = parts[i++], m = Speech.mood(p), u = new SpeechSynthesisUtterance(p);
+        if (v) u.voice = v; u.lang = v ? v.lang : lang;
+        u.rate = Math.max(.6, Math.min(1.3, (rate || .9) / .9 * m.rate * .96 / Speech.tempo)); u.pitch = m.ppitch; u.volume = m.vol;
+        u.onend = () => setTimeout(next, m.pause * 600); u.onerror = () => done();
+        speechSynthesis.speak(u);
+      };
+      try { speechSynthesis.cancel(); } catch (e) { }
+      next();
+    });
+  }
+};
+DeviceVoice.init();
 
 /* iPhone/iPad: zonder dit blijft geluid stil als de stille modus aan staat.
    Een (stil) audio-element afspelen zet de app in 'afspeel'-modus, net als een video. */
