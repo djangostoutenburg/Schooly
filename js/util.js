@@ -81,17 +81,18 @@ const Speech = {
      Tussen zinnen een korte, natuurlijke adempauze. */
   mood(s) {
     const t = s.toLowerCase().trim();
-    if (/geeft niks|bijna|oei|net niet|geen probleem|niet erg|probeer het|rustig|van fouten|jammer|lukt het niet|maak je geen zorgen/.test(t)) return { pitch: .96, len: 1.13, noise: .62, nw: .78, pause: .22, rate: .9, ppitch: .94, vol: .92 };
-    if (/!$/.test(t) || /^(hoi|hallo|goed zo|goed gedaan|super|knap|fantastisch|top|wauw|hoera|welkom|yes|heel goed|prima|lekker)/.test(t)) return { pitch: 1.06, len: .95, noise: .82, nw: .95, pause: .12, rate: 1.04, ppitch: 1.12, vol: 1 };
-    if (/\?$/.test(t)) return { pitch: 1.03, len: 1, noise: .76, nw: .9, pause: .18, rate: 1, ppitch: 1.07, vol: 1 };
-    return { pitch: 1, len: 1, noise: .74, nw: .88, pause: .14, rate: 1, ppitch: 1, vol: 1 };
+    if (/geeft niks|bijna|oei|net niet|geen probleem|niet erg|probeer het|rustig|van fouten|jammer|lukt het niet|maak je geen zorgen/.test(t)) return { k: 'troost', pitch: .94, len: 1.17, noise: .62, nw: .78, pause: .26, rate: .9, ppitch: .94, vol: .92 };
+    if (/!$/.test(t) || /^(hoi|hallo|goed zo|goed gedaan|super|knap|fantastisch|top|wauw|hoera|welkom|yes|heel goed|prima|lekker)/.test(t)) return { k: 'blij', pitch: 1.09, len: .9, noise: .82, nw: .95, pause: .14, rate: 1.04, ppitch: 1.12, vol: 1 };
+    if (/\?$/.test(t)) return { k: 'vraag', pitch: 1.05, len: 1.02, noise: .76, nw: .9, pause: .2, rate: 1, ppitch: 1.07, vol: 1 };
+    if (/^(tip|kijk|let op|zo zit het|bij deze vraag)/.test(t)) return { k: 'uitleg', pitch: .99, len: 1.06, noise: .74, nw: .88, pause: .18, rate: .96, ppitch: 1, vol: 1 };
+    return { k: 'gewoon', pitch: 1.02, len: 1, noise: .74, nw: .88, pause: .14, rate: 1, ppitch: 1, vol: 1 };
   },
   /* Zinnen samenvoegen tot stukken: het eerste stuk kort (snel beginnen), elk volgend stuk mag iets langer zijn
      dan het vorige. Zo is het volgende stuk al klaar voordat het vorige uitgesproken is: geen gaten. */
   groups(parts) {
     const out = []; let cur = '', max = 45;
     for (const p of parts) {
-      if (cur && (cur + ' ' + p).length > max) { out.push(cur); max = Math.min(260, Math.max(90, cur.length * 1.4)); cur = p; }
+      if (cur && ((cur + ' ' + p).length > max || this.mood(p).k !== this.mood(cur).k)) { out.push(cur); max = Math.min(260, Math.max(90, cur.length * 1.4)); cur = p; }
       else cur = cur ? cur + ' ' + p : p;
     }
     if (cur) out.push(cur);
@@ -125,6 +126,7 @@ const Speech = {
       const parts = this.groups(this.sentences(t)), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);
       const make = k => k < parts.length ? Stem.speak(key, parts[k], { tempo, english, mood: english ? null : this.mood(parts[k]) }) : Promise.resolve(null);
       let i = 0, next = make(0);
+      const total = parts.join(' ').length || 1; this.pos = { g, done: 0, len: 0, total, el };
       const step = async () => {
         const url = await next; if (g !== this.gen) { if (url) URL.revokeObjectURL(url); return; }
         if (!url) { this.on(false); return; }
@@ -134,6 +136,7 @@ const Speech = {
         el.onplaying = () => setTimeout(go, 30); setTimeout(go, 700);
         el.onended = () => { go(); URL.revokeObjectURL(url); step().catch(fail); };
         el.onerror = () => this.on(false);
+        if (this.pos && this.pos.g === g) { this.pos.done += this.pos.len; this.pos.len = parts[i - 1].length + 1; }
         el.src = url; el.volume = 1;
         const pr = el.play(); if (pr && pr.catch) pr.catch(() => { this.on(false); if (!quiet) toast('Tik nog een keer op de luidspreker om voor te lezen.'); });
       };
@@ -141,6 +144,12 @@ const Speech = {
       step().catch(fail);
     }).catch(() => { VoiceLoad.hide(); if (g === this.gen) { this.on(false); if (!quiet) toast('De stem kon niet geladen worden. Controleer de internetverbinding en probeer het nog eens.', 4000); } });
     return true;
+  },
+  /* Hoeveel van de tekst is al uitgesproken (0..1)? null als we het niet weten (bijv. apparaatstem of nog niet begonnen) */
+  spoken() {
+    const p = this.pos; if (!p || p.g !== this.gen || !p.len) return null;
+    const el = p.el, f = el.duration > 0 && isFinite(el.duration) ? Math.min(1, el.currentTime / el.duration) : 0;
+    return Math.min(1, (p.done + p.len * f) / p.total);
   },
   /* Eerste tik: geluid 'ontgrendelen' (nodig op iPhone/iPad) */
   unlock() { AudioFix.unlock(); },

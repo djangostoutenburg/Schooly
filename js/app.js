@@ -441,8 +441,16 @@ const App = {
       $$('.coach-dots i', el).forEach((d, j) => d.classList.toggle('on', j === i));
       nxt.textContent = i < lines.length - 1 ? 'Volgende' : (opts.done || 'Begrepen!');
       el.classList.add('typing'); txt.innerHTML = '';
-      timer = setInterval(() => { k++; txt.innerHTML = words.slice(0, k).join(' '); if (k >= words.length) { clearInterval(timer); el.classList.remove('typing'); } }, 85);
-      Speech.speak(plain(line), 'nl-NL', .9, say, auto);
+      /* de tekst loopt mee met wat Olli zegt; praat hij niet (of nog niet), dan op de klok.
+         Gemeten op tijd en niet per tik: zo raakt de tekst niet achter als het apparaat even druk is */
+      const t0 = Date.now(), talks = Speech.speak(plain(line), 'nl-NL', .9, say, auto);
+      const tick = () => {
+        const f = Speech.spoken(), clock = Math.floor((Date.now() - t0) / 85);
+        const want = f == null ? (talks && Speech.busy && Speech.voice !== 'apparaat' && Date.now() - t0 < 6000 ? Math.min(3, clock) : clock) : Math.ceil(f * words.length) + 2;
+        if (want > k) { k = Math.min(words.length, want); txt.innerHTML = words.slice(0, k).join(' '); }
+        if (k >= words.length) { clearInterval(timer); el.classList.remove('typing'); }
+      };
+      timer = setInterval(tick, 60); tick();
       if (opts.spot) { const sp = typeof opts.spot === 'function' ? opts.spot(i) : opts.spot; $$('.spot').forEach(x => x.classList.remove('spot')); if (sp) { sp.classList.add('spot'); if (opts.scroll !== false) scrollToEl(sp, 'center'); } }
     };
     const onHash = () => close();

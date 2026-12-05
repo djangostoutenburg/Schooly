@@ -154,7 +154,7 @@ const Stem = {
     await this.load(key);
     const t0 = performance.now();
     const ort = window.ort, cfg = this.cfg, v = this.voice(key), st = this.styles[v.style] || this.styles.vrouw;
-    const md = mood || { pitch: 1, len: 1, pause: .15 }, pitch = v.pitch * md.pitch;
+    const md = mood || { pitch: 1, len: 1, pause: .15 }, pitch = Math.min(1.18, Math.max(.88, v.pitch * md.pitch)); /* niet te hoog: anders klinkt het als een tekenfilm */
     const ids = this.prep(text, english ? 'en' : 'nl'); if (!ids.length) return null;
     const L = ids.length;
     const textIds = new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, L]);
