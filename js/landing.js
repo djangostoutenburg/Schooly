@@ -214,8 +214,6 @@
       Store.data.current = p.id; Store.save(); Sound.good();
       this.pendingLoader = ov; this.loading = false;
       this.go('#/home');
-      /* zonder schermovergangen: laadscherm zelf laten vervagen */
-      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => { if (ov.isConnected) { ov.classList.add('out'); setTimeout(() => ov.remove(), 450); this.pendingLoader = null; } }, 60);
     }, steps.length * per + 150);
   };
 

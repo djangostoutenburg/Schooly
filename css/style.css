@@ -1310,3 +1310,12 @@ body.standalone .ln-dl, body.installed .ln-dl { display: none; }
   .ln-dl, .ln-dl i, .ln-login { width: 40px; height: 40px; } .ln-login i { width: 40px; height: 40px; }
   .ln-yel { height: 40px; padding: 0 13px; font-size: .9rem; }
 }
+/* van het laadscherm de app in: alleen het laadscherm vervaagt, de app staat er direct onder */
+html[data-dir=load]::view-transition-old(root) { animation: none; opacity: 0; }
+html[data-dir=load]::view-transition-new(root) { animation: none; }
+html[data-dir=load]::view-transition-old(loader) { animation: ldOut .42s cubic-bezier(.4, 0, .2, 1) .22s both; }
+html[data-dir=load]::view-transition-new(main) { animation: vtAppIn .5s cubic-bezier(.2, .8, .2, 1) both; }
+html[data-dir=load]::view-transition-new(scene) { animation: none; }
+html[data-dir=load]::view-transition-new(hud) { animation: vtHudIn .5s cubic-bezier(.2, .8, .2, 1) .15s both; }
+html[data-dir=load]::view-transition-new(nav) { animation: vtNavIn .5s cubic-bezier(.2, .8, .2, 1) .2s both; }
+.ld-ov.out { pointer-events: none; }
