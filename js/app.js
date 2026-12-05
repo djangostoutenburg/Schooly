@@ -108,7 +108,7 @@ const App = {
   },
   /* Richting van de schermovergang */
   direction(view) {
-    const depth = { profiles: 0, home: 1, games: 1, shop: 1, badges: 1, parents: 1, subject: 2, play: 3, daily: 3, review: 3, game: 3 };
+    const depth = { welkom: 0, profiles: 0, home: 1, games: 1, shop: 1, badges: 1, parents: 1, subject: 2, play: 3, daily: 3, review: 3, game: 3 };
     const tabs = ['home', 'games', 'shop', 'badges', 'parents'];
     const prev = this.prevView; if (!prev) return 'fade';
     const d0 = depth[prev] ?? 1, d1 = depth[view] ?? 1;
@@ -121,10 +121,11 @@ const App = {
   route() {
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
     const p = Store.profile, [view, a, b] = (location.hash.slice(2) || 'home').split('/');
-    if (!p && view !== 'profiles') return this.go('#/profiles');
+    /* niet ingelogd: eerst de landingspagina */
+    if (!p && view !== 'profiles' && view !== 'welkom') return this.go('#/welkom');
     if (p) this.touchStreak();
     const focus = ['play', 'daily', 'review', 'game'].includes(view);
-    const fn = { profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents }[view] || this.vHome;
+    const fn = { welkom: this.vWelkom, profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents }[view] || this.vHome;
     const dir = this.direction(view);
     this.prevView = view;
     if (view !== 'parents') this.parentOk = false;
@@ -132,7 +133,7 @@ const App = {
     document.body.dataset.tod = dayPart().key;
     const render = () => {
       document.body.dataset.view = view;
-      const showHud = p && view !== 'profiles', showNav = showHud && !focus && view !== 'parents';
+      const showHud = p && view !== 'profiles' && view !== 'welkom', showNav = showHud && !focus && view !== 'parents';
       $('#hudwrap').innerHTML = showHud ? this.hud(p) : ''; $('#hudwrap').classList.remove('away');
       if (showHud) this.bindHud();
       if (showNav) this.setNav(view); else $('#navwrap').innerHTML = '';
@@ -268,6 +269,7 @@ const App = {
         <label class="lbl" for="pname">Hoe heet je?</label><input id="pname" class="field" maxlength="16" placeholder="Je voornaam" autocomplete="off">
         <label class="lbl">In welke groep zit je?</label>
         <div class="chips" id="pgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>
+        <label class="lbl" for="pcode">Geheime inlogcode <small class="muted">(4 cijfers, mag je overslaan)</small></label><input id="pcode" class="field" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Bijvoorbeeld 1234" autocomplete="off">
         <label class="lbl">Huidskleur</label>${sw('skin', Art.SKIN)}
         <label class="lbl">Haar</label><div class="chips" id="phair">${Art.HAIR.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${L.hair === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <label class="lbl">Haarkleur</label>${sw('hairColor', Art.HAIRC)}
@@ -281,7 +283,9 @@ const App = {
     $('#pmake', el).onclick = () => {
       const name = $('#pname', el).value.trim();
       if (!name) { const f = $('#pname', el); f.classList.add('shake'); f.focus(); setTimeout(() => f.classList.remove('shake'), 500); return; }
-      const p = Store.newProfile(name, group, ''); p.look = { ...L }; p.owned = []; Store.save();
+      const code = $('#pcode', el).value.trim();
+      if (code && !/^\d{4}$/.test(code)) { const f = $('#pcode', el); f.classList.add('shake'); f.focus(); setTimeout(() => f.classList.remove('shake'), 500); toast('Een inlogcode heeft precies 4 cijfers.'); return; }
+      const p = Store.newProfile(name, group, ''); p.look = { ...L }; p.owned = []; if (code) p.code = code; Store.save();
       this.go('#/home');
     };
     el.scrollIntoView({ behavior: 'smooth' });
@@ -541,8 +545,10 @@ const App = {
         <div class="chips" id="stempo">${Speech.TEMPO.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.voiceTempo || 'normaal') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <div class="set-sec"><h4>${Art.icons.slot} Pincode ouderportaal</h4>
           <div class="pin-row"><input class="field" id="spin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="4 nieuwe cijfers"><button class="btn" id="spinsave">Wijzigen</button></div></div>
+        <div class="set-sec"><h4>${Art.icons.slot} Inlogcode van ${esc(p.name)}</h4><p class="muted">${p.code ? 'Er is een inlogcode ingesteld.' : 'Nog geen inlogcode: inloggen gaat met één tik.'}</p>
+          <div class="pin-row"><input class="field" id="scode" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="4 cijfers"><button class="btn" id="scodesave">Opslaan</button>${p.code ? '<button class="btn" id="scodedel">Weghalen</button>' : ''}</div></div>
         <div class="set-sec"><h4>Speler en voortgang</h4>
-          <div class="btn-grid"><button class="btn" id="sexport">Kopieer voortgang</button><a class="btn" href="#/profiles">Andere speler</a></div></div>
+          <div class="btn-grid"><button class="btn" id="sexport">Kopieer voortgang</button><button class="btn" id="slogout">Uitloggen</button></div></div>
         <div class="set-sec danger-zone"><h4>Opnieuw beginnen</h4><p class="muted">Let op: dit kun je niet ongedaan maken.</p>
           <div class="btn-grid"><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button></div></div>
         <button class="btn primary block" id="slock">${Art.icons.slot} Klaar, vergrendelen</button>
@@ -557,12 +563,15 @@ const App = {
       Speech.speak(pick(sample), 'nl-NL', .9, b);
     });
     pickChip('#sbvoice', 'voiceName'); pickChip('#stempo', 'voiceTempo');
+    $('#scodesave', m).onclick = () => { const v = $('#scode', m).value.trim(); if (!/^\d{4}$/.test(v)) { $('#scode', m).classList.add('shake'); toast('Kies een inlogcode van precies 4 cijfers.'); return; } p.code = v; Store.save(); toast('Inlogcode opgeslagen'); this.route(); };
+    if ($('#scodedel', m)) $('#scodedel', m).onclick = () => { delete p.code; Store.save(); toast('Inlogcode weggehaald'); this.route(); };
+    $('#slogout', m).onclick = () => this.logout();
     $('#spinsave', m).onclick = () => { const v = $('#spin', m).value.trim(); if (!/^\d{4}$/.test(v)) { $('#spin', m).classList.add('shake'); toast('Kies een pincode van precies 4 cijfers.'); return; } Store.data.settings.pin = v; Store.save(); $('#spin', m).value = ''; toast('Nieuwe pincode opgeslagen'); };
     $('#slock', m).onclick = () => { this.parentOk = false; this.go('#/home'); };
     $$('#sgroup button', m).forEach(b => b.onclick = () => { g = +b.dataset.g; $$('#sgroup button', m).forEach(x => x.classList.toggle('on', x === b)); });
     $('#ssave', m).onclick = () => { p.name = $('#sname', m).value.trim() || p.name; p.group = g; Store.save(); toast('Opgeslagen'); this.route(); };
     $('#sexport', m).onclick = async () => { const txt = JSON.stringify(p, null, 2); try { await navigator.clipboard.writeText(txt); toast('Voortgang gekopieerd naar het klembord'); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `schooly-${p.name}.json`; a.click(); } };
     $('#sreset', m).onclick = async () => { if (await ask('Alle voortgang wissen? Munten en spullen blijven bewaard.', 'Wissen', 'Annuleren')) { Object.assign(p, { stars: {}, levels: {}, stats: {}, mistakes: [], days: {}, xp: 0, badges: [], streak: { last: null, count: 0 }, gameBest: {}, gamesPlayed: {}, totalTime: 0 }); Store.save(); this.route(); } };
-    $('#sdel', m).onclick = async () => { if (await ask(`Profiel van ${esc(p.name)} definitief verwijderen?`, 'Verwijderen', 'Annuleren')) { Store.data.profiles = Store.data.profiles.filter(x => x.id !== p.id); Store.data.current = null; Store.save(); this.go('#/profiles'); } };
+    $('#sdel', m).onclick = async () => { if (await ask(`Profiel van ${esc(p.name)} definitief verwijderen?`, 'Verwijderen', 'Annuleren')) { Store.data.profiles = Store.data.profiles.filter(x => x.id !== p.id); Store.data.current = null; Store.save(); this.go('#/welkom'); } };
   }
 };
