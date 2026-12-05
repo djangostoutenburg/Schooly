@@ -182,12 +182,13 @@
     start(stage, ctx) {
       let raf, stopped = false, unkey;
       startScreen(stage, '🏃', 'Rennen & rekenen', 'Jouw figuur rent door het park. Tik op een baan (of gebruik de pijltjes) om te wisselen. Ren door het goede antwoord en pak de munten. Pas op voor de stenen! Je hebt 3 levens.').then(() => {
-        stage.innerHTML = `<div class="hud"><span>❤️ <b id="rl">3</b></span><span class="bq" id="rq"></span><span>⭐ <b id="rs">0</b></span><span class="rn-c"><i>${Art.icons.munt}</i><b id="rc">0</b></span></div>
-          <div class="runner" id="run"><div class="rn-bg"></div><div class="rn-q" id="rq2"></div>${[0, 1, 2].map(i => `<div class="rn-lane" data-l="${i}"></div>`).join('')}
+        stage.innerHTML = `<div class="gw runner" id="run">${World.scene('park', { moving: true, ground: '66%' })}<div class="rn-q gsign" id="rq2"></div>${[0, 1, 2].map(i => `<div class="rn-lane" data-l="${i}"><i></i></div>`).join('')}
+          <div class="ghud">${World.hearts('rl')}${World.pill(World.IC.star, 'rs', 0)}${World.pill(World.IC.coin, 'rc', 0)}</div>
           <div class="rn-kid" id="rk">${Art.kid(ctx.p.look, 64)}${ctx.p.equip.pet ? `<span class="rn-pet">${Art.pet(ctx.p.equip.pet)}</span>` : ''}</div></div>`;
         const run = $('#run', stage), kidEl = $('#rk', stage);
         let lane = 1, lives = 3, score = 0, coins = 0, speed = ctx.group <= 4 ? 95 : 120, things = [], last = performance.now(), q = null, nextGate = 1.2, nextBit = .6, inv = 0;
-        const H = () => run.clientHeight, W = () => run.clientWidth, laneY = l => (H() / 3) * l + H() / 6;
+        /* bovenste kwart is decor (lucht en heuvels), daaronder de drie banen */
+        const H = () => run.clientHeight, W = () => run.clientWidth, TOP = .3, laneY = l => H() * TOP + (H() * (1 - TOP) / 3) * (l + .5);
         const place = () => { kidEl.style.transform = `translate(0, ${laneY(lane) - 40}px)`; };
         const setLane = l => { lane = Math.max(0, Math.min(2, l)); place(); Sound.click && Sound.click(); };
         $$('.rn-lane', run).forEach(el => el.onpointerdown = e => { e.preventDefault(); setLane(+el.dataset.l); });
@@ -197,10 +198,10 @@
         place();
         const add = (cls, html, l, extra = {}) => { const el = h(`<div class="rn-thing ${cls}">${html}</div>`); run.appendChild(el); const t = { el, l, x: W() + 40, ...extra }; things.push(t); return t; };
         function gate() {
-          q = mathQ(ctx.group); $('#rq', stage).textContent = ''; $('#rq2', stage).textContent = q.q + ' = ?';
+          q = mathQ(ctx.group); $('#rq2', stage).textContent = q.q + ' = ?';
           const vals = shuffle([q.a, ...sample(numWrongs(q.a, 4, 0, 6), 2)]);
           const id = Math.random();
-          vals.forEach((v, l) => add('rn-gate', `<span>${v}</span>`, l, { gate: id, v }));
+          vals.forEach((v, l) => add('rn-gate', `<svg viewBox="0 0 80 70" aria-hidden="true"><g stroke="${O}" stroke-width="2.6" stroke-linejoin="round"><rect x="4" y="6" width="8" height="62" rx="3" fill="#e9a45c"/><rect x="68" y="6" width="8" height="62" rx="3" fill="#e9a45c"/><circle cx="8" cy="6" r="5" fill="#ffd32a"/><circle cx="72" cy="6" r="5" fill="#ffd32a"/></g></svg><span>${v}</span>`, l, { gate: id, v }));
         }
         function bit() {
           const l = rnd(0, 2);
@@ -208,14 +209,15 @@
           else add('rn-rock', `<svg viewBox="0 0 40 30"><path d="M3 28 C 2 16 10 6 20 6 C 32 6 38 16 37 28Z" fill="#9aa0b4" stroke="${O}" stroke-width="2.4"/><path d="M12 14 l4 4" stroke="#fff" stroke-width="2" opacity=".6"/></svg>`, l, { rock: true });
         }
         function hurt() {
-          if (inv > 0) return; lives--; inv = 1.2; $('#rl', stage).textContent = lives; Sound.bad(); run.classList.add('shake'); kidEl.classList.add('ouch');
+          if (inv > 0) return; lives--; inv = 1.2; World.setHearts($('#rl', stage), lives); Sound.bad(); run.classList.add('shake'); kidEl.classList.add('ouch'); World.float(run, 70, laneY(lane) - 40, '✗', 'bad');
           setTimeout(() => { run.classList.remove('shake'); kidEl.classList.remove('ouch'); }, 500);
           if (lives <= 0) { stopped = true; cancelAnimationFrame(raf); setTimeout(() => ctx.end(score, 'goed'), 400); }
         }
         function loop(t) {
           if (stopped) return;
           const dt = Math.min(.05, (t - last) / 1000); last = t; inv = Math.max(0, inv - dt);
-          run.style.setProperty('--bgx', ((t / 1000) * speed * -.5 % 400) + 'px');
+          run.style.setProperty('--bgx', ((t / 1000) * speed * -1 % 120) + 'px');
+          const rr = Math.round(speed / 12) / 10; if (rr !== run._rate) { run._rate = rr; World.speed(run, rr); }
           nextGate -= dt; nextBit -= dt;
           if (nextGate <= 0 && !things.some(x => x.gate)) { gate(); nextGate = 3.2 + 60 / speed; }
           if (nextBit <= 0) { if (!things.some(x => x.gate && x.x > W() - 200)) bit(); nextBit = rnd(7, 13) / 10; }
@@ -225,11 +227,11 @@
             if (th.done) continue;
             if (th.x < kx + kw && th.x + th.el.offsetWidth > kx + 6 && th.l === lane) {
               th.done = true;
-              if (th.coin) { coins++; if (coins <= 20) ctx.p.coins++; $('#rc', stage).textContent = coins; Sound.coin(); th.el.classList.add('got'); }
+              if (th.coin) { coins++; if (coins <= 20) ctx.p.coins++; $('#rc', stage).textContent = coins; World.bump($('#rc', stage)); Sound.coin(); th.el.classList.add('got'); World.burst(run, 70, laneY(lane), { n: 8, dist: 40, colors: ['#ffd32a', '#fff3a0'] }); }
               else if (th.rock) { hurt(); th.el.classList.add('hit'); }
               else if (th.gate) {
                 things.filter(x => x.gate === th.gate).forEach(x => { x.done = true; x.el.classList.add(x.v === q.a ? 'good' : 'fade'); });
-                if (th.v === q.a) { score++; speed += 9; Sound.good(); $('#rs', stage).textContent = score; kidEl.classList.remove('yay'); void kidEl.offsetWidth; kidEl.classList.add('yay'); }
+                if (th.v === q.a) { score++; speed += 9; Sound.good(); $('#rs', stage).textContent = score; World.bump($('#rs', stage)); World.burst(run, 80, laneY(lane)); World.float(run, 80, laneY(lane) - 40, '+1'); kidEl.classList.remove('yay'); void kidEl.offsetWidth; kidEl.classList.add('yay'); }
                 else { hurt(); }
                 q = null; $('#rq2', stage).textContent = '';
               }
