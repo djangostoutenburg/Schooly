@@ -10,7 +10,8 @@ const Stem = {
   ORT: 'ort-wasm-simd-threaded-1.31.1',
   /* kind = de lichtste vrouwenstem, iets hoger afgespeeld */
   VOICES: { vrouw: { style: 'vrouw', pitch: 1 }, man: { style: 'man', pitch: 1 }, kind: { style: 'kind', pitch: 1.12 } },
-  STEPS: 8,
+  STEPS: 5,
+  rtf: 0, /* rekentijd gedeeld door spreektijd van de laatste zin: boven 0,85 rekenen we met minder stappen */
   state: 'none', waiters: [], progress: 0,
 
   voice(key) { return this.VOICES[key] || this.VOICES.vrouw; },
@@ -149,10 +150,11 @@ const Stem = {
 
   /* maakt één zin en geeft een WAV-adres terug.
      mood (zie Speech.mood): tempo, toonhoogte en een pauze erna, zodat Olli blij, rustig of vragend klinkt */
-  async speak(key, text, { tempo = 1, english = false, mood = null } = {}) {
+  async speak(key, text, { tempo = 1, english = false, mood = null, steps = this.rtf > .85 ? 4 : this.STEPS } = {}) {
     await this.load(key);
+    const t0 = performance.now();
     const ort = window.ort, cfg = this.cfg, v = this.voice(key), st = this.styles[v.style] || this.styles.vrouw;
-    const md = mood || { pitch: 1, len: 1, pause: .2 }, pitch = v.pitch * md.pitch;
+    const md = mood || { pitch: 1, len: 1, pause: .15 }, pitch = v.pitch * md.pitch;
     const ids = this.prep(text, english ? 'en' : 'nl'); if (!ids.length) return null;
     const L = ids.length;
     const textIds = new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, L]);
@@ -164,14 +166,27 @@ const Stem = {
     const [emb] = Object.values(await this.te.run({ text_ids: textIds, style_ttl: st.ttl, text_mask: textMask }));
     const sr = cfg.sampleRate, chunk = cfg.baseChunk * cfg.compress, len = Math.max(1, Math.ceil(dur * sr / chunk)), dim = cfg.latentDim * cfg.compress;
     let xt = new ort.Tensor('float32', this.randn(dim * len), [1, dim, len]);
-    const lmask = new ort.Tensor('float32', new Float32Array(len).fill(1), [1, 1, len]), total = new ort.Tensor('float32', Float32Array.from([this.STEPS]), [1]);
-    for (let s = 0; s < this.STEPS; s++) {
+    const lmask = new ort.Tensor('float32', new Float32Array(len).fill(1), [1, 1, len]), total = new ort.Tensor('float32', Float32Array.from([steps]), [1]);
+    for (let s = 0; s < steps; s++) {
       const out = await this.ve.run({ noisy_latent: xt, text_emb: emb, style_ttl: st.ttl, text_mask: textMask, latent_mask: lmask, current_step: new ort.Tensor('float32', Float32Array.from([s]), [1]), total_step: total });
       xt = Object.values(out)[0];
     }
     const [wav] = Object.values(await this.voc.run({ latent: xt }));
     const n = Math.min(wav.data.length, Math.round(dur * sr) + Math.round(sr * .05));
-    return this.wavUrl(wav.data.subarray(0, n), Math.round(sr * pitch), md.pause);
+    const pcm = this.trim(wav.data.subarray(0, n), sr);
+    this.rtf = (performance.now() - t0) / 1000 / (pcm.length / sr / pitch);
+    return this.wavUrl(pcm, Math.round(sr * pitch), md.pause);
+  },
+
+  /* knipt de stilte aan begin en eind weg, zodat zinnen vloeiend op elkaar aansluiten */
+  trim(pcm, sr) {
+    const win = Math.round(sr * .01); let peak = 0;
+    for (let i = 0; i < pcm.length; i++) { const a = Math.abs(pcm[i]); if (a > peak) peak = a; }
+    const th = peak * .06, loud = i => { for (let j = i; j < Math.min(pcm.length, i + win); j++) if (Math.abs(pcm[j]) > th) return true; return false; };
+    let a = 0; while (a < pcm.length && !loud(a)) a += win;
+    let b = pcm.length - win; while (b > a && !loud(b)) b -= win;
+    a = Math.max(0, a - Math.round(sr * .04)); b = Math.min(pcm.length, b + win + Math.round(sr * .08));
+    return b > a ? pcm.subarray(a, b) : pcm;
   },
 
   wavUrl(pcm, rate, pause = 0) {

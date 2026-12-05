@@ -81,10 +81,21 @@ const Speech = {
      Tussen zinnen een korte, natuurlijke adempauze. */
   mood(s) {
     const t = s.toLowerCase().trim();
-    if (/geeft niks|bijna|oei|net niet|geen probleem|niet erg|probeer het|rustig|van fouten|jammer|lukt het niet|maak je geen zorgen/.test(t)) return { pitch: .96, len: 1.13, noise: .62, nw: .78, pause: .42, rate: .9, ppitch: .94, vol: .92 };
-    if (/!$/.test(t) || /^(hoi|hallo|goed zo|goed gedaan|super|knap|fantastisch|top|wauw|hoera|welkom|yes|heel goed|prima|lekker)/.test(t)) return { pitch: 1.06, len: .95, noise: .82, nw: .95, pause: .26, rate: 1.04, ppitch: 1.12, vol: 1 };
-    if (/\?$/.test(t)) return { pitch: 1.03, len: 1, noise: .76, nw: .9, pause: .34, rate: 1, ppitch: 1.07, vol: 1 };
-    return { pitch: 1, len: 1, noise: .74, nw: .88, pause: .28, rate: 1, ppitch: 1, vol: 1 };
+    if (/geeft niks|bijna|oei|net niet|geen probleem|niet erg|probeer het|rustig|van fouten|jammer|lukt het niet|maak je geen zorgen/.test(t)) return { pitch: .96, len: 1.13, noise: .62, nw: .78, pause: .22, rate: .9, ppitch: .94, vol: .92 };
+    if (/!$/.test(t) || /^(hoi|hallo|goed zo|goed gedaan|super|knap|fantastisch|top|wauw|hoera|welkom|yes|heel goed|prima|lekker)/.test(t)) return { pitch: 1.06, len: .95, noise: .82, nw: .95, pause: .12, rate: 1.04, ppitch: 1.12, vol: 1 };
+    if (/\?$/.test(t)) return { pitch: 1.03, len: 1, noise: .76, nw: .9, pause: .18, rate: 1, ppitch: 1.07, vol: 1 };
+    return { pitch: 1, len: 1, noise: .74, nw: .88, pause: .14, rate: 1, ppitch: 1, vol: 1 };
+  },
+  /* Zinnen samenvoegen tot stukken: het eerste stuk kort (snel beginnen), elk volgend stuk mag iets langer zijn
+     dan het vorige. Zo is het volgende stuk al klaar voordat het vorige uitgesproken is: geen gaten. */
+  groups(parts) {
+    const out = []; let cur = '', max = 45;
+    for (const p of parts) {
+      if (cur && (cur + ' ' + p).length > max) { out.push(cur); max = Math.min(260, Math.max(90, cur.length * 1.4)); cur = p; }
+      else cur = cur ? cur + ' ' + p : p;
+    }
+    if (cur) out.push(cur);
+    return out;
   },
   sentences(t) { return t.split(/(?<=[.!?])\s+/).flatMap(x => x.length > 220 ? this.chunks(x) : [x]).filter(Boolean); },
   chunks(t) {
@@ -111,14 +122,17 @@ const Speech = {
     Stem.load(key, p => { if (p < 1) VoiceLoad.show(key); VoiceLoad.set(p); }).then(() => {
       VoiceLoad.hide();
       if (g !== this.gen) return;
-      const parts = this.sentences(t), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);
+      const parts = this.groups(this.sentences(t)), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);
       const make = k => k < parts.length ? Stem.speak(key, parts[k], { tempo, english, mood: english ? null : this.mood(parts[k]) }) : Promise.resolve(null);
       let i = 0, next = make(0);
       const step = async () => {
         const url = await next; if (g !== this.gen) { if (url) URL.revokeObjectURL(url); return; }
         if (!url) { this.on(false); return; }
-        i++; next = make(i);
-        el.onended = () => { URL.revokeObjectURL(url); step().catch(fail); };
+        /* pas verder rekenen als het geluid echt speelt: het rekenen houdt de pagina bezig,
+           en dan zou het afspelen pas beginnen als de volgende zin klaar is (gat tussen zinnen) */
+        i++; let begun = false; const go = () => { if (!begun && g === this.gen) { begun = true; next = make(i); } };
+        el.onplaying = () => setTimeout(go, 30); setTimeout(go, 700);
+        el.onended = () => { go(); URL.revokeObjectURL(url); step().catch(fail); };
         el.onerror = () => this.on(false);
         el.src = url; el.volume = 1;
         const pr = el.play(); if (pr && pr.catch) pr.catch(() => { this.on(false); if (!quiet) toast('Tik nog een keer op de luidspreker om voor te lezen.'); });
