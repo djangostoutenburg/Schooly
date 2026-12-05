@@ -49,7 +49,7 @@ const App = {
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.installEvt = e; if (document.body.dataset.view === 'home') this.route(); });
     addEventListener('appinstalled', () => { this.installEvt = null; document.body.classList.add('installed'); toast('Slimzy staat nu op je beginscherm'); });
     /* bovenbalk: verdwijnt zodra je naar beneden scrolt en komt pas terug als je weer helemaal boven bent */
-    addEventListener('scroll', () => { const w = $('#hudwrap'); if (!w) return; const y = scrollY; w.classList.toggle('scrolled', y > 8); w.classList.toggle('away', w.classList.contains('away') ? y > 24 : y > 70); }, { passive: true });
+    addEventListener('scroll', () => { const w = $('#hudwrap'); if (!w) return; const y = scrollY; w.classList.toggle('scrolled', y > 8); w.classList.toggle('away', w.classList.contains('away') ? y > 24 : y > 70); const n = $('#navwrap'); if (n) { n.classList.toggle('away', w.classList.contains('away')); if (w.classList.contains('away')) n.classList.add('mini'); } }, { passive: true });
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.body.classList.add('standalone');
     this.swipeBack();
     /* heeft dit apparaat geen (werkende) stem? laad de Slimzy-stem alvast op de achtergrond */
@@ -151,7 +151,7 @@ const App = {
     const render = () => {
       document.body.dataset.view = view;
       const showHud = p && view !== 'profiles' && !PUB.includes(view), showNav = showHud && !focus && view !== 'parents';
-      $('#hudwrap').innerHTML = showHud ? this.hud(p) : ''; $('#hudwrap').classList.remove('away');
+      $('#hudwrap').innerHTML = showHud ? this.hud(p) : ''; $('#hudwrap').classList.remove('away'); $('#navwrap').classList.remove('away');
       if (showHud) this.bindHud();
       if (showNav) this.setNav(view); else $('#navwrap').innerHTML = '';
       const sk = view === 'subject' ? a : view === 'play' && TOPIC[a] ? TOPIC[a].s : view === 'games' || view === 'game' ? 'spellen' : view === 'parents' ? 'ouders' : 'kaart';
@@ -184,11 +184,11 @@ const App = {
     if (!nav) {
       $('#navwrap').innerHTML = `<button class="nav-tog" id="navtog" aria-label="Menu in- of uitklappen"><i class="nt-open">${Ico.menu}</i><i class="nt-close">${Ico.inklap}</i><span>Menu</span></button><nav class="bottomnav" aria-label="Menu"><span class="nav-ind"></span>${items.map(([v, l, ic, h]) => `<a href="${h}" data-v="${v}"><i>${Art.icons[ic]}<b class="dot"></b></i><span>${l}</span></a>`).join('')}</nav>`;
       nav = $('#navwrap .bottomnav');
-      /* liggende tablet: het menu staat bovenin en is in te klappen (keuze wordt onthouden) */
-      let keep = null; try { keep = localStorage.getItem('slimzy_navmini'); } catch (e) { }
-      $('#navwrap').classList.toggle('mini', keep === '1');
-      $('#navtog').onclick = () => { const w = $('#navwrap'), mini = !w.classList.contains('mini'); w.classList.toggle('mini', mini); try { localStorage.setItem('slimzy_navmini', mini ? '1' : '0'); } catch (e) { } Sound.click(); };
+      /* liggende tablet: menuknop links bovenin, het menu klapt eronder uit als lijst */
+      $('#navtog').onclick = () => { const w = $('#navwrap'); w.classList.toggle('mini'); Sound.click(); };
+      if (!this._navDoc) { this._navDoc = true; document.addEventListener('pointerdown', e => { const w = $('#navwrap'); if (w && !w.contains(e.target)) w.classList.add('mini'); }); }
     }
+    $('#navwrap').classList.add('mini');
     nav.style.setProperty('--i', Math.max(0, i));
     nav.classList.toggle('noind', i < 0);
     $$('a', nav).forEach(x => { const on = x.dataset.v === act; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); x.classList.toggle('has-dot', !!dots[x.dataset.v] && !on); });
