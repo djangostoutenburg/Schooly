@@ -15,15 +15,15 @@ const eur = n => '€' + Number(n).toFixed(2).replace('.', ',');
 const DST_REKEN = [
   { dom: 'Getallen', niv: '1F', g() { const a = rnd(2000, 9500), b = rnd(900, a - 400); return { q: `Reken uit.<div class="big-eq">${nl(a)} − ${nl(b)} = ?</div>`, ans: a - b, dots: true }; } },
   { dom: 'Getallen', niv: '1F', g() { const n = rnd(1050, 9949); return { q: `Rond <b>${nl(n)}</b> af op honderdtallen.`, ans: Math.round(n / 100) * 100, dots: true }; } },
-  { dom: 'Getallen', niv: '1F', g() { const pr = rnd(105, 295) / 100, k = rnd(3, 6), it = pick(['pakken sap', 'bakjes aardbeien', 'schriften', 'zakken chips']); return { q: `Je koopt ${k} ${it} van ${eur(pr)} per stuk. Hoeveel euro betaal je in totaal?`, ans: Math.round(k * pr * 100) / 100 }; } },
-  { dom: 'Verhoudingen', niv: '1F', g() { const pr = pick([20, 40, 60, 80, 120]), pc = pick([10, 25, 50]), it = pick(['trui', 'skateboard', 'spelcomputer', 'jas']); return { q: `Een ${it} kost €${pr}. In de uitverkoop krijg je ${pc}% korting. Hoeveel euro betaal je?`, ans: pr * (100 - pc) / 100 }; } },
-  { dom: 'Verhoudingen', niv: '1F', g() { const d = pick([3, 4, 5, 6, 8]), n = d * rnd(4, 12); return { q: `In de klas zitten ${n} kinderen. ${d === 4 ? 'Een kwart' : `1 op de ${d}`} van hen gaat op de fiets naar school. Hoeveel kinderen zijn dat?`, ans: n / d }; } },
+  { dom: 'Getallen', niv: '1F', g() { const pr = rnd(105, 295) / 100, k = rnd(3, 6), [it, w] = pick([['pakken melk', 'melk'], ['bakjes aardbeien', 'aardbei'], ['broden', 'brood'], ['zakken peren', 'peer'], ['stukken kaas', 'kaas']]); return { q: `Je koopt ${k} ${it} van ${eur(pr)} per stuk. Hoeveel euro betaal je in totaal?`, ans: Math.round(k * pr * 100) / 100, pic: ['items', w, k, eur(pr)] }; } },
+  { dom: 'Verhoudingen', niv: '1F', g() { const pr = pick([20, 40, 60, 80, 120]), pc = pick([10, 25, 50]), it = pick(['trui', 'skateboard', 'spelcomputer', 'jas']); return { q: `Een ${it} kost €${pr}. In de uitverkoop krijg je ${pc}% korting. Hoeveel euro betaal je?`, ans: pr * (100 - pc) / 100, pic: ['tag', pr, pc] }; } },
+  { dom: 'Verhoudingen', niv: '1F', g() { const d = pick([3, 4, 5, 6, 8]), n = d * rnd(4, 12); return { q: `In de klas zitten ${n} kinderen. ${d === 4 ? 'Een kwart' : `1 op de ${d}`} van hen gaat op de fiets naar school. Hoeveel kinderen zijn dat?`, ans: n / d, pic: ['pic', 'fiets'] }; } },
   { dom: 'Meten & meetkunde', niv: '1F', g() { const m = pick([1.5, 2.5, 3.25, 0.75, 1.8]); return { q: `Hoeveel centimeter is ${fmt(m)} meter?`, ans: m * 100 }; } },
   { dom: 'Meten & meetkunde', niv: '1F', g() {
       const h = rnd(14, 19), mi = pick([15, 30, 45, 50]), dh = rnd(1, 2), dm = pick([10, 20, 25, 35, 40, 55]);
       const t = (hh, mm) => { hh += Math.floor(mm / 60); mm %= 60; return `${hh}.${pad2(mm)} uur`; };
       const ok = t(h + dh, mi + dm);
-      return { q: `De film begint om ${h}.${pad2(mi)} uur en duurt ${dh} uur en ${dm} minuten. Hoe laat is de film afgelopen?`, mc: [ok, t(h + dh, mi + dm + 10), t(h + dh + 1, mi + dm), t(h + dh, (mi + dm) % 60)].filter((x, i, a) => a.indexOf(x) === i), ansText: ok };
+      return { q: `De film begint om ${h}.${pad2(mi)} uur en duurt ${dh} uur en ${dm} minuten. Hoe laat is de film afgelopen?`, pic: ['clock', h, mi], mc: [ok, t(h + dh, mi + dm + 10), t(h + dh + 1, mi + dm), t(h + dh, (mi + dm) % 60)].filter((x, i, a) => a.indexOf(x) === i), ansText: ok };
     } },
   { dom: 'Verbanden', niv: '1F', g() {
       const days = ['ma', 'di', 'wo', 'do', 'vr'], tp = days.map(() => rnd(-3, 14));
@@ -32,18 +32,18 @@ const DST_REKEN = [
     } },
   { dom: 'Getallen', niv: '1S', g() { const a = pick([0.75, 0.25, 1.5, 0.6, 2.5]), b = pick([240, 360, 480, 120, 80]); return { q: `Reken uit.<div class="big-eq">${fmt(a)} × ${b} = ?</div>`, ans: a * b }; } },
   { dom: 'Getallen', niv: '1S', g() { const a = rnd(20, 60) / 10; return { q: `Welk getal ligt precies in het midden tussen ${fmt(a)} en ${fmt(Math.round((a + 0.1) * 10) / 10)}?`, ans: Math.round((a + 0.05) * 100) / 100 }; } },
-  { dom: 'Getallen', niv: '1S', g() { const t = rnd(-9, -2), up = rnd(5, 14); return { q: `'s Ochtends is het −${-t} °C. 's Middags is het ${up} graden warmer. Hoeveel graden is het dan?`, ans: t + up }; } },
+  { dom: 'Getallen', niv: '1S', g() { const t = rnd(-9, -2), up = rnd(5, 14); return { q: `'s Ochtends is het −${-t} °C. 's Middags is het ${up} graden warmer. Hoeveel graden is het dan?`, ans: t + up, pic: ['thermo', t] }; } },
   { dom: 'Getallen', niv: '1S', g() {
       const [q, a, w] = pick([['2/3 + 1/4', '11/12', ['3/7', '3/12', '8/12']], ['3/4 − 1/3', '5/12', ['2/1', '1/2', '4/7']], ['1/2 + 2/5', '9/10', ['3/7', '3/10', '1/10']], ['5/6 − 1/2', '1/3', ['4/4', '1/6', '3/4']], ['1/3 + 1/6', '1/2', ['2/9', '1/9', '2/3']]]);
       return { q: `Reken uit.<div class="big-eq">${q.replace(/(\d+)\/(\d+)/g, (_, x, y) => frac(x, y))} = ?</div>`, mc: [a, ...w], ansText: a };
     } },
   { dom: 'Verhoudingen', niv: '1S', g() { const p2 = pick([6, 10, 2, 3]), am = pick([300, 200, 500, 240]); return { q: `Voor pannenkoeken voor 4 personen heb je ${am} gram meel nodig. Hoeveel gram meel heb je nodig voor ${p2} personen?`, ans: am * p2 / 4 }; } },
   { dom: 'Verhoudingen', niv: '1S', g() { const o = pick([40, 80, 120, 200, 250]), pc = pick([5, 10, 15, 20, 25]), n = o * (100 + pc) / 100; return { q: `Een fiets kostte vorig jaar €${o}. Nu kost hij €${fmt(n)}. Met hoeveel procent is de prijs gestegen?`, ans: pc }; } },
-  { dom: 'Verhoudingen', niv: '1S', g() { const km = pick([30, 45, 60, 90]), mi = pick([20, 30, 45]); return { q: `Een trein rijdt ${km} kilometer in ${mi} minuten. Hoeveel kilometer per uur rijdt de trein gemiddeld?`, ans: km * 60 / mi }; } },
-  { dom: 'Meten & meetkunde', niv: '1S', g() { const l = pick([7.5, 6.5, 8.5, 5.5]), b = pick([4, 6, 2]); return { q: `Een slaapkamer is ${fmt(l)} meter lang en ${b} meter breed. Hoeveel m² is de vloer?`, ans: l * b }; } },
-  { dom: 'Meten & meetkunde', niv: '1S', g() { const [l, b, h] = pick([[20, 10, 15], [25, 20, 10], [30, 20, 10], [40, 25, 10]]); return { q: `Een doos is ${l} cm lang, ${b} cm breed en ${h} cm hoog. Hoeveel liter past er in de doos?`, ans: l * b * h / 1000 }; } },
-  { dom: 'Meten & meetkunde', niv: '1S', g() { const s = pick([25000, 50000, 100000]), cm = pick([2, 4, 6, 8]); return { q: `Op een kaart met schaal 1 : ${nl(s)} is de afstand tussen twee dorpen ${cm} cm. Hoeveel kilometer is dat in het echt?`, ans: cm * s / 100000 }; } },
-  { dom: 'Verbanden', niv: '1S', g() { const c = Array.from({ length: 4 }, () => rnd(4, 9)); return { q: `Sem had vier toetsen. Hij haalde een ${c.join(', een ').replace(/, een (\d)$/, ' en een $1')}. Wat is zijn gemiddelde cijfer?`, ans: c.reduce((a, b) => a + b) / 4 }; } }
+  { dom: 'Verhoudingen', niv: '1S', g() { const km = pick([30, 45, 60, 90]), mi = pick([20, 30, 45]); return { q: `Een trein rijdt ${km} kilometer in ${mi} minuten. Hoeveel kilometer per uur rijdt de trein gemiddeld?`, ans: km * 60 / mi, pic: ['pic', 'trein'] }; } },
+  { dom: 'Meten & meetkunde', niv: '1S', g() { const l = pick([7.5, 6.5, 8.5, 5.5]), b = pick([4, 6, 2]); return { q: `Een slaapkamer is ${fmt(l)} meter lang en ${b} meter breed. Hoeveel m² is de vloer?`, ans: l * b, pic: ['rect', l, b, 'm'] }; } },
+  { dom: 'Meten & meetkunde', niv: '1S', g() { const [l, b, h] = pick([[20, 10, 15], [25, 20, 10], [30, 20, 10], [40, 25, 10]]); return { q: `Een doos is ${l} cm lang, ${b} cm breed en ${h} cm hoog. Hoeveel liter past er in de doos?`, ans: l * b * h / 1000, pic: ['box', l, b, h] }; } },
+  { dom: 'Meten & meetkunde', niv: '1S', g() { const s = pick([25000, 50000, 100000]), cm = pick([2, 4, 6, 8]); return { q: `Op een kaart met schaal 1 : ${nl(s)} is de afstand tussen twee dorpen ${cm} cm. Hoeveel kilometer is dat in het echt?`, ans: cm * s / 100000, pic: ['map', cm] }; } },
+  { dom: 'Verbanden', niv: '1S', g() { const c = Array.from({ length: 4 }, () => rnd(4, 9)); return { q: `Sem had vier toetsen. Hij haalde een ${c.join(', een ').replace(/, een (\d)$/, ' en een $1')}. Wat is zijn gemiddelde cijfer?`, ans: c.reduce((a, b) => a + b) / 4, pic: ['grades', ...c] }; } }
 ];
 
 /* ---------- Taalverzorging ---------- */
@@ -146,21 +146,40 @@ const Dst = {
     d.run = { id, started: today(), parts: {} };
     Store.save(); return d.run;
   },
-  makeItems(part) {
+  /* Afwisseling: vragen die je kort geleden had komen pas later terug. Per profiel onthouden. */
+  fresh(list, key, seen, n) {
+    const pos = k => { const i = seen.indexOf(k); return i < 0 ? -1 : i; };
+    return shuffle(list.slice()).sort((x, y) => pos(key(x)) - pos(key(y))).slice(0, n);
+  },
+  remember(p, kind, keys) { const d = this.data(p); d.seen = d.seen || {}; const old = (d.seen[kind] || []).filter(k => !keys.includes(k)); d.seen[kind] = old.concat(keys).slice(-150); },
+  makeItems(part, p = Store.profile) {
+    const d = this.data(p), seen = (d.seen = d.seen || {});
     if (part === 'rekenen') {
-      const one = shuffle(DST_REKEN.filter(x => x.niv === '1F')).slice(0, 8), two = shuffle(DST_REKEN.filter(x => x.niv === '1S')).slice(0, 8);
-      return [...one, ...two].map(x => { const r = x.g(); return r.mc ? { dom: x.dom, niv: x.niv, type: 'mc', q: r.q, options: shuffle(r.mc), answer: r.ansText } : { dom: x.dom, niv: x.niv, type: 'open', q: r.q, answer: fmt(r.ans), numeric: true, stripDots: !!r.dots }; });
+      const idx = DST_REKEN.map((x, i) => i), sk = seen.reken || [];
+      const one = this.fresh(idx.filter(i => DST_REKEN[i].niv === '1F'), i => i, sk, 8), two = this.fresh(idx.filter(i => DST_REKEN[i].niv === '1S'), i => i, sk, 8);
+      this.remember(p, 'reken', [...one, ...two]);
+      return [...shuffle(one), ...shuffle(two)].map(i => DST_REKEN[i]).map(x => { const r = x.g(); const base = { dom: x.dom, niv: x.niv, q: r.q, ...(r.pic ? { pic: r.pic } : {}) }; return r.mc ? { ...base, type: 'mc', options: shuffle(r.mc), answer: r.ansText } : { ...base, type: 'open', answer: fmt(r.ans), numeric: true, stripDots: !!r.dots }; });
     }
     if (part === 'taal') {
-      const one = shuffle(DST_TAAL.filter(x => x[1] === '1F')).slice(0, 7), two = shuffle(DST_TAAL.filter(x => x[1] === '2F')).slice(0, 9);
-      return [...one, ...two].map(([dom, niv, q, a, w]) => ({ dom, niv, type: 'mc', q, answer: a, options: shuffle([a, ...w]) }));
+      const sk = seen.taal || [], quota = { Werkwoordspelling: 5, Spelling: 3, Interpunctie: 5, Grammatica: 3 }, out = [];
+      Object.entries(quota).forEach(([dom, n]) => {
+        const pool = DST_TAAL.filter(x => x[0] === dom), n1 = Math.floor(n / 2);
+        let pickd = this.fresh(pool.filter(x => x[1] === '1F'), x => x[2] + x[3], sk, n1);
+        pickd = pickd.concat(this.fresh(pool.filter(x => x[1] !== '1F'), x => x[2] + x[3], sk, n - pickd.length));
+        if (pickd.length < n) pickd = pickd.concat(this.fresh(pool.filter(x => !pickd.includes(x)), x => x[2] + x[3], sk, n - pickd.length));
+        out.push(...pickd);
+      });
+      this.remember(p, 'taal', out.map(x => x[2] + x[3]));
+      const sorted = [...out.filter(x => x[1] === '1F'), ...out.filter(x => x[1] !== '1F')];
+      return sorted.map(([dom, niv, q, a, w, pic]) => ({ dom, niv, type: 'mc', q, answer: a, options: shuffle([a, ...shuffle(w).slice(0, 3)]), ...(pic ? { pic } : {}) }));
     }
-    const ts = shuffle(DST_TEKSTEN.map((t, i) => i)).slice(0, 3);
+    const ts = this.fresh(DST_TEKSTEN.map((t, i) => i), i => DST_TEKSTEN[i].titel, seen.lezen || [], 3);
+    this.remember(p, 'lezen', ts.map(i => DST_TEKSTEN[i].titel));
     return ts.flatMap(ti => DST_TEKSTEN[ti].v.map(([dom, niv, q, a, w]) => ({ dom, niv, type: 'mc', q, answer: a, options: shuffle([a, ...w]), text: ti })));
   },
   part(p, id) {
     const d = this.data(p); if (!d.run) this.newRun(p);
-    const r = d.run; if (!r.parts[id]) { r.parts[id] = { items: this.makeItems(id), ans: [], done: false, secs: 0 }; Store.save(); }
+    const r = d.run; if (!r.parts[id]) { r.parts[id] = { items: this.makeItems(id, p), ans: [], done: false, secs: 0 }; Store.save(); }
     return r.parts[id];
   },
   grade(pt) {
@@ -208,12 +227,14 @@ App.vDoorstroom = function (m, a, b) {
         <li>Binnen een onderdeel mag je heen en terug bladeren en je antwoorden nog veranderen.</li>
         <li>Je ziet pas na het inleveren wat goed en fout was. Er is geen joker en geen hulp.</li>
         <li>Bij rekenen mag je kladpapier gebruiken, maar geen rekenmachine.</li>
-        <li>Er loopt een klok mee. Probeer binnen de tijd te blijven, maar raak niet in paniek.</li>
+        <li>Er loopt een klok mee. Probeer binnen de tijd te blijven, maar raak niet in paniek. Word je onrustig van de klok? Zet hem dan hieronder uit.</li>
       </ul>
+      <label class="toggle dst-klok"><input type="checkbox" id="dklok" ${d.klok === false ? '' : 'checked'}> Klok laten zien tijdens de toets</label>
       <p class="muted">Dit is een oefentoets van Slimzy met eigen vragen in de stijl van de echte toets. De uitslag is een indicatie, geen officiële uitslag.</p></div>
     <div class="dst-parts">${DST_PARTS.map(x => { const [s, btn] = status(x); return `<a class="dst-part" href="#/doorstroom/${x.id}" style="--c:${x.color}"><span class="dp-ic">${x.icon}</span><span class="dp-txt"><b>${x.name}</b><small>${x.desc} · ${x.min} minuten</small><em>${s}</em></span><span class="go">${btn}</span></a>`; }).join('')}</div>
     ${last ? `<a class="btn primary big block" href="#/doorstroom/rapport">Bekijk het rapport van ${new Date(last.d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</a>` : ''}
     ${r && Object.keys(r.parts).length ? `<button class="btn block dst-reset" id="dnew">Opnieuw beginnen met nieuwe vragen</button>` : ''}`;
+  $('#dklok', m).onchange = e => { d.klok = e.target.checked; Store.save(); toast(d.klok ? 'De klok staat aan' : 'De klok staat uit. De tijd wordt wel bijgehouden voor het rapport.'); };
   const nw = $('#dnew', m); if (nw) nw.onclick = async () => { if (await ask('Opnieuw beginnen? De antwoorden van deze oefentoets gaan verloren.', 'Opnieuw', 'Annuleren')) { Dst.newRun(p); this.route(); } };
 };
 
@@ -222,12 +243,13 @@ App.vDstRun = function (m, id) {
   if (pt.done) return this.vDstNakijken(m, id);
   let i = Math.max(0, pt.ans.findIndex((v, k) => v == null || v === '')); if (i < 0 || i >= pt.items.length) i = 0;
   const answered = () => pt.items.filter((_, k) => pt.ans[k] != null && pt.ans[k] !== '').length;
+  const klok = () => Dst.data(p).klok !== false;
   const draw = () => {
     const q = pt.items[i], left = P.min * 60 - pt.secs, T = q.text != null ? DST_TEKSTEN[q.text] : null;
     m.innerHTML = `<div class="dst-run" style="--c:${P.color}">
-      <div class="dst-top"><a class="round-btn" href="#/doorstroom" aria-label="Pauzeren">${Art.icons.kruis}</a><b>${P.icon} ${P.name}</b><span class="dst-time ${left <= 0 ? 'over' : ''}" id="dtime">${Slim.mmss(Math.abs(left) * 1000)}${left <= 0 ? ' over tijd' : ''}</span></div>
-      ${T ? `<details class="panel dst-text" ${SS.get('dsttxt') === '0' ? '' : 'open'} id="dtxt"><summary><b>${T.titel}</b> <small>${T.soort}</small></summary>${T.tekst.map(x => x.startsWith('<') ? x : `<p>${x}</p>`).join('')}</details>` : ''}
-      <div class="panel dst-q"><div class="dst-num">Vraag ${i + 1} van ${pt.items.length}</div><div class="dst-qt">${q.q}</div>
+      <div class="dst-top"><a class="round-btn" href="#/doorstroom" aria-label="Pauzeren">${Art.icons.kruis}</a><b>${P.icon} ${P.name}</b><button class="dst-time ${left <= 0 && klok() ? 'over' : ''} ${klok() ? '' : 'off'}" id="dtime" aria-label="Klok aan of uit">${klok() ? `${Slim.mmss(Math.abs(left) * 1000)}${left <= 0 ? ' over tijd' : ''}` : 'Klok uit'}</button></div>
+      ${T ? `<details class="panel dst-text" ${SS.get('dsttxt') === '0' ? '' : 'open'} id="dtxt"><summary><b>${T.titel}</b> <small>${T.soort}</small></summary>${T.pic ? `<div class="dst-tpic">${Pic(T.pic)}</div>` : ''}${T.tekst.map(x => x.startsWith('<') ? x : `<p>${x}</p>`).join('')}</details>` : ''}
+      <div class="panel dst-q"><div class="dst-num">Vraag ${i + 1} van ${pt.items.length}</div>${q.pic ? DstPic(q.pic) : ''}<div class="dst-qt">${q.q}</div>
         ${q.type === 'mc' ? `<div class="dst-opts">${q.options.map((o, k) => `<button class="dst-opt ${pt.ans[i] === o ? 'on' : ''}" data-v="${esc(o)}"><span class="k">${'ABCD'[k]}</span><span>${renderOpt(o)}</span></button>`).join('')}</div>`
           : `<div class="dst-open"><input id="dans" inputmode="decimal" autocomplete="off" placeholder="Typ je antwoord" value="${esc(pt.ans[i] || '')}"><small>Gebruik een komma voor kommagetallen, bijvoorbeeld 2,5.</small></div>`}</div>
       <div class="dst-nav"><button class="btn" id="dprev" ${i === 0 ? 'disabled' : ''}>Vorige</button><button class="btn primary" id="dnext">${i === pt.items.length - 1 ? 'Naar inleveren' : 'Volgende'}</button></div>
@@ -240,6 +262,7 @@ App.vDstRun = function (m, id) {
     $('#dprev', m).onclick = () => go(i - 1);
     $('#dnext', m).onclick = () => i === pt.items.length - 1 ? $('#dsubmit', m).scrollIntoView({ behavior: 'smooth', block: 'center' }) : go(i + 1);
     $$('.dst-grid button', m).forEach(b => b.onclick = () => go(+b.dataset.k));
+    $('#dtime', m).onclick = () => { const d = Dst.data(p); d.klok = !klok(); Store.save(); Sound.click(); draw(); };
     const tx = $('#dtxt', m); if (tx) tx.ontoggle = () => SS.set('dsttxt', tx.open ? '1' : '0');
     $('#dsubmit', m).onclick = async () => {
       const open = pt.items.length - answered();
@@ -253,7 +276,7 @@ App.vDstRun = function (m, id) {
   };
   const refresh = () => { const s = $('#dsubmit', m); if (s) s.textContent = `Inleveren (${answered()} van ${pt.items.length} beantwoord)`; $$('.dst-grid button', m).forEach((b, k) => b.classList.toggle('done', pt.ans[k] != null && pt.ans[k] !== '')); };
   draw();
-  const iv = setInterval(() => { if (document.visibilityState !== 'visible') return; pt.secs++; if (pt.secs % 10 === 0) Store.save(true); const left = P.min * 60 - pt.secs, el = $('#dtime', m); if (el) { el.textContent = Slim.mmss(Math.abs(left) * 1000) + (left <= 0 ? ' over tijd' : ''); el.classList.toggle('over', left <= 0); } if (left === 0) toast('De oefentijd is om. Rond rustig af en lever in.', 4000); }, 1000);
+  const iv = setInterval(() => { if (document.visibilityState !== 'visible') return; pt.secs++; if (pt.secs % 10 === 0) Store.save(true); const left = P.min * 60 - pt.secs, el = $('#dtime', m); if (el && klok()) { el.textContent = Slim.mmss(Math.abs(left) * 1000) + (left <= 0 ? ' over tijd' : ''); el.classList.toggle('over', left <= 0); } if (left === 0 && klok()) toast('De oefentijd is om. Rond rustig af en lever in.', 4000); }, 1000);
   this.cleanup = () => { clearInterval(iv); Store.save(); };
 };
 
@@ -264,7 +287,7 @@ App.vDstNakijken = function (m, id) {
   m.innerHTML = `${head(`Nakijken: ${P.name}`, 'Groen is goed, rood is fout. Lees bij fouten het goede antwoord.', `<span class="bh-emo">${P.icon}</span>`, P.color, '#/doorstroom')}
     ${src.items.map((q, k) => { const a = src.ans[k], ok = a != null && a !== '' && isCorrect(q, a); return `<div class="panel dst-check ${ok ? 'ok' : 'nok'}">
       <div class="dst-num">Vraag ${k + 1} · ${q.dom.replace(/^Lezen: /, '')} · niveau ${q.niv}</div>${q.text != null ? `<small class="muted">Bij de tekst "${DST_TEKSTEN[q.text].titel}"</small>` : ''}
-      <div class="dst-qt">${q.q}</div>
+      ${q.pic ? DstPic(q.pic) : ''}<div class="dst-qt">${q.q}</div>
       <p>Jouw antwoord: <b>${a ? renderOpt(a) : '—'}</b> ${ok ? `<span class="ok-mark">${Ico.mini('check')} goed</span>` : `<br>Goed antwoord: <b>${renderOpt(q.answer)}</b>`}</p>${!ok ? Explain.add({ type: 'input', q: q.q, answer: q.answer }).explain ? `<div class="explain">${Explain.add({ type: 'input', q: q.q, answer: q.answer }).explain}</div>` : '' : ''}</div>`; }).join('')}`;
 };
 

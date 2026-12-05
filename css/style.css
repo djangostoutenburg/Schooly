@@ -1548,3 +1548,21 @@ body.in-quiz .container { padding-top: calc(12px + env(safe-area-inset-top)); }
   .answers { margin-top: 16px; }
   .opt { min-height: 64px; }
 }
+
+/* doorstroomtoets: plaatjes, leestekens, klok aan/uit */
+.dst-pic { display: flex; justify-content: center; align-items: center; margin: 4px auto 10px; max-width: 360px; }
+.dst-pic svg { width: 100%; height: auto; max-height: 190px; }
+.dst-pic.small svg { max-width: 170px; }
+.dst-pic.one .pic, .dst-pic.one svg { width: 96px; height: 96px; }
+.dst-pic.row { flex-wrap: wrap; gap: 6px; max-width: 420px; }
+.dst-pic.row span { width: 52px; height: 52px; display: inline-flex; }
+.dst-pic.row span svg { width: 100%; height: 100%; }
+.dst-price { font-style: normal; font-weight: 700; background: #ffe066; border: 2.5px solid #2d2550; border-radius: 10px; padding: 3px 10px; margin-left: 6px; }
+.dst-grade { font-weight: 800; font-size: 22px; background: #fff; border: 2.5px solid #2d2550; border-radius: 8px; padding: 8px 12px; box-shadow: 3px 3px 0 rgba(45, 37, 80, .15); }
+.lt-box { display: inline-block; width: 1.1em; height: 1.2em; vertical-align: -0.2em; margin: 0 2px; border: 2.5px dashed #a259ff; border-radius: 5px; background: #f3ebff; }
+.dst-time { border: 0; cursor: pointer; font: inherit; font-weight: 700; color: inherit; }
+.dst-time.off { background: #eceaf6; color: #6b6890; }
+.dst-tpic { float: right; width: 90px; height: 90px; margin: 0 0 8px 12px; }
+.dst-tpic svg { width: 100%; height: 100%; }
+.dst-klok { display: flex; align-items: center; gap: 10px; font-weight: 700; margin: 10px 0; cursor: pointer; }
+.dst-klok input { width: 22px; height: 22px; accent-color: #a259ff; }
