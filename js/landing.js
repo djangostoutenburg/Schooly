@@ -208,14 +208,15 @@
     requestAnimationFrame(() => ov.classList.add('on'));
     const per = fresh ? 520 : 480, txt = $('.ld-step', ov);
     steps.forEach((s, i) => i && setTimeout(() => { txt.classList.remove('ld-sw'); void txt.offsetWidth; txt.classList.add('ld-sw'); txt.textContent = s === 'Klaar!' ? s : s + '…'; }, i * per));
-    if (fresh) { const p = Store.newProfile('Speler', group, ''); p.look = Art.defaultLook(); p.owned = []; Store.data.current = null; Store.save(); }
+    if (fresh) { const p = Store.newProfile('Speler', group, ''); p.look = Art.defaultLook(); p.owned = []; Store.save(); }
+    Store.data.current = (fresh ? ps[ps.length - 1] : last).id; Store.save();
+    /* zodra het laadscherm dicht is, wordt de app eronder opgebouwd en naar boven gezet. Zo gebeurt elk verspringen
+       (ook van het venster eromheen, zoals de kopbalk in de iPhone-app) achter het laadscherm en niet erna */
+    setTimeout(() => { this.underCover = true; this.go('#/home'); }, 380);
     setTimeout(() => {
-      const p = fresh ? ps[ps.length - 1] : last;
-      Store.data.current = p.id; Store.save(); Sound.good();
-      /* de app wordt onder het laadscherm opgebouwd; pas als alles staat, vervaagt het laadscherm */
-      this.underCover = true; this.go('#/home');
-      setTimeout(() => { this.underCover = false; this.loading = false; ov.classList.add('out'); const gone = () => ov.isConnected && ov.remove(); ov.addEventListener('transitionend', e => { if (e.target === ov) gone(); }); setTimeout(gone, 600); }, 450);
-    }, steps.length * per + 150);
+      this.underCover = false; this.loading = false; Sound.good(); ov.classList.add('out');
+      const gone = () => ov.isConnected && ov.remove(); ov.addEventListener('transitionend', e => { if (e.target === ov) gone(); }); setTimeout(gone, 600);
+    }, steps.length * per + 300);
   };
 
   /* knop "App downloaden": installeren als web-app (of uitleg per toestel) */
