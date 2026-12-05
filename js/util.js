@@ -1,4 +1,4 @@
-/* Schooly – hulpfuncties, geluid, spraak, opslag, confetti */
+/* Slimzy – hulpfuncties, geluid, spraak, opslag, confetti */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
@@ -165,8 +165,10 @@ function dayPart(d = new Date()) {
 
 /* ---------- Opslag ---------- */
 const Store = {
-  key: 'schooly_v1', data: null,
+  key: 'slimzy_v1', data: null,
   load() {
+    /* de app heette eerst Schooly: bewaarde voortgang verhuist eenmalig naar de nieuwe naam */
+    try { if (!localStorage.getItem(this.key) && localStorage.getItem('schooly_v1')) { localStorage.setItem(this.key, localStorage.getItem('schooly_v1')); localStorage.removeItem('schooly_v1'); } } catch (e) { }
     try { this.data = JSON.parse(localStorage.getItem(this.key)); } catch (e) { this.data = null; }
     this.data = this.normalize(this.data);
   },

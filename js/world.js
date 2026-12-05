@@ -1,4 +1,4 @@
-/* Schooly – spelwerelden: getekende decors, figuren en effecten zodat de spellen als echte games voelen.
+/* Slimzy – spelwerelden: getekende decors, figuren en effecten zodat de spellen als echte games voelen.
    World.scene(soort) geeft een decor (lucht, zon, wolken, heuvels, bomen) dat achter een spel ligt.
    Lagen met de klasse "mv" kunnen schuiven (racen, rennen): World.speed(el, x). */
 const World = (() => {

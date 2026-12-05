@@ -1,4 +1,4 @@
-/* Schooly – leerspellen. start(stage, ctx) => stop()   ctx = {p, group, end(score,label)}
+/* Slimzy – leerspellen. start(stage, ctx) => stop()   ctx = {p, group, end(score,label)}
    Elk spel speelt zich af in een getekende wereld (zie js/world.js). */
 
 function mathQ(g) {

@@ -1,4 +1,4 @@
-/* Schooly – natuurlijke voorleesstemmen (Piper, neuraal) die helemaal op het apparaat draaien.
+/* Slimzy – natuurlijke voorleesstemmen (Piper, neuraal) die helemaal op het apparaat draaien.
    Bestanden: js/vendor/piper/ (zie LICENTIES.txt daar). Alles wordt pas geladen als het nodig is,
    en per stemmodel maar één keer. */
 const PiperVoice = {

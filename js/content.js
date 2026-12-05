@@ -1,4 +1,4 @@
-/* Schooly – leerinhoud (woordenlijsten, feiten, teksten) */
+/* Slimzy – leerinhoud (woordenlijsten, feiten, teksten) */
 const C = {};
 
 /* ---------- TAAL ---------- */

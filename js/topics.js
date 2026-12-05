@@ -1,4 +1,4 @@
-/* Schooly – vakken, onderwerpen en vraaggeneratoren
+/* Slimzy – vakken, onderwerpen en vraaggeneratoren
    Elke generator: gen(groep, niveau 1..3) -> vraagobject
    Vraagobject: { type:'mc'|'input', q, answer, options?, visual?, explain?, speak?, lang?, accept?, numeric?, autoSpeak? } */
 

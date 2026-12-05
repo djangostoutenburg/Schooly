@@ -1,4 +1,4 @@
-/* Schooly – meer doen met je figuur: je eigen kamer inrichten, dansjes, getekende huisdieren
+/* Slimzy – meer doen met je figuur: je eigen kamer inrichten, dansjes, getekende huisdieren
    en het spel "Rennen & rekenen" waarin je eigen figuur meedoet. */
 (() => {
   const O = '#2d2550';

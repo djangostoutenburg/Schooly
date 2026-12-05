@@ -1,4 +1,4 @@
-/* Schooly – oefen-engine (adaptief niveau, feedback, beloningen) */
+/* Slimzy – oefen-engine (adaptief niveau, feedback, beloningen) */
 const PRAISE = ['Goed zo!', 'Super!', 'Top gedaan!', 'Knap hoor!', 'Geweldig!', 'Helemaal goed!', 'Jij bent een kanjer!', 'Wauw!'];
 const COMFORT = ['Bijna! Kijk nog eens goed.', 'Oei, net niet.', 'Geeft niks, van fouten leer je!', 'Net niet! Lees de uitleg maar.'];
 const ANS_COL = ['#ff6b6b', '#4c9aff', '#ffb020', '#a259ff'];

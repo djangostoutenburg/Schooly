@@ -1,4 +1,4 @@
-/* Schooly – getekende iconen voor de vakken en alle opdrachten (eigen ontwerp, SVG).
+/* Slimzy – getekende iconen voor de vakken en alle opdrachten (eigen ontwerp, SVG).
    Stijl: dikke donkere lijn, felle kleuren, glimlichtjes en vaak een vrolijk gezichtje. */
 (() => {
   const O = '#2d2550';

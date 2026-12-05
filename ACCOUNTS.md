@@ -1,8 +1,8 @@
 # Accounts, opslag en proefperiode instellen
 
-Schooly kan werken met e-mailaccounts voor ouders. De gegevens van de kinderen staan dan veilig op een server. Elk nieuw account krijgt een proefperiode van 14 dagen. Daarna kan het account niet meer inloggen, totdat er een betaald abonnement is (dat koppelen we later).
+Slimzy kan werken met e-mailaccounts voor ouders. De gegevens van de kinderen staan dan veilig op een server. Elk nieuw account krijgt een proefperiode van 14 dagen. Daarna kan het account niet meer inloggen, totdat er een betaald abonnement is (dat koppelen we later).
 
-Hiervoor gebruikt Schooly **Supabase**. Een project aanmaken is gratis. Zolang je de koppeling niet invult, werkt Schooly zoals eerst: alles staat dan alleen op het apparaat en er zijn geen e-mailaccounts.
+Hiervoor gebruikt Slimzy **Supabase**. Een project aanmaken is gratis. Zolang je de koppeling niet invult, werkt Slimzy zoals eerst: alles staat dan alleen op het apparaat en er zijn geen e-mailaccounts.
 
 ## 1. Maak een Supabase-project
 
@@ -45,7 +45,7 @@ Tip: Supabase verstuurt standaard maar een paar mails per uur. Koppel voor echt 
 3. Zet ze in `js/config.js`:
 
 ```js
-window.SCHOOLY_CONFIG = {
+window.SLIMZY_CONFIG = {
   supabaseUrl: 'https://jouwproject.supabase.co',
   supabaseKey: 'eyJhbGciOi...',   // de anon public-sleutel
   trialDays: 14,
@@ -57,7 +57,7 @@ De anon-sleutel mag gewoon in de app staan, omdat de regels in de database de ge
 
 Gebruik nooit de **service_role**-sleutel in de app.
 
-## 5. Zet Schooly online
+## 5. Zet Slimzy online
 
 Accounts werken niet in het voorbeeld op claude.ai. Daar kan de app geen verbinding maken met andere servers. Zet de map daarom op een eigen website. Dat kan gratis, bijvoorbeeld zo:
 

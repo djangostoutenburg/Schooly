@@ -1,4 +1,4 @@
-/* Schooly – landingspagina (#/welkom) en inloggen (#/profiles).
+/* Slimzy – landingspagina (#/welkom) en inloggen (#/profiles).
    Accounts staan op dit apparaat; een speler kan een geheime inlogcode van 4 cijfers hebben. */
 (() => {
   /* rustige lijn-iconen voor de landingspagina */
@@ -16,7 +16,7 @@
     plus: LI('<path d="M12 5v14M5 12h14"/>')
   };
   const FAQ = [
-    ['Wat kost Schooly?', 'Schooly kost €4,99 per maand. De eerste 14 dagen zijn gratis en je hoeft daarvoor geen betaalgegevens in te vullen. Na 14 dagen stopt de proefperiode vanzelf; je zit nergens aan vast.'],
+    ['Wat kost Slimzy?', 'Slimzy kost €4,99 per maand. De eerste 14 dagen zijn gratis en je hoeft daarvoor geen betaalgegevens in te vullen. Na 14 dagen stopt de proefperiode vanzelf; je zit nergens aan vast.'],
     ['Wat gebeurt er na de proefperiode?', 'Na 14 dagen kun je met je account niet meer inloggen. Er wordt niets afgeschreven, want je hebt geen betaalgegevens gegeven.'],
     ['Voor welke groepen is het?', 'Voor groep 3 tot en met groep 8. Bij het aanmaken van een account kies je de groep; de opdrachten passen zich daaraan aan.'],
     ['Welke vakken zitten erin?', 'Rekenen, taal, spelling, Engels en wereldoriëntatie, met in totaal meer dan zestig onderwerpen.'],
@@ -52,20 +52,20 @@
     const steps = [3, 4, 5, 6, 7, 8].map((g, k) => `<span style="--h:${34 + k * 22}px;--c:${['#ff5a5f', '#ff9f43', '#ffd32a', '#22b573', '#4c9aff', '#a259ff'][k]}"><b>${g}</b></span>`).join('');
     m.innerHTML = `<div class="ln">
       <header class="ln-top"><div class="ln-in">
-        <a class="ln-brand" href="#/welkom">${Art.owl('happy', 40)}<b>Schooly<small>spelend leren</small></b></a>
+        <a class="ln-brand" href="#/welkom">${Art.owl('happy', 40)}<b>Slimzy<small>spelend leren</small></b></a>
         <a class="ln-login" href="${LOGIN}" aria-label="Inloggen"><i>${USER}</i><span>Inloggen</span></a>
         <a class="ln-yel" href="${NEW}">Account aanmaken</a></div></header>
 
       <section class="ln-hero"><div class="ln-in">
         <h1>Ontdek hoe leuk oefenen kan zijn</h1>
-        <p>Schooly heeft ${GAMES.length} leerspellen en honderden oefenvragen voor rekenen, taal, spelling, Engels en wereldoriëntatie. In het ouderportaal volg je eenvoudig de voortgang.</p>
+        <p>Slimzy heeft ${GAMES.length} leerspellen en honderden oefenvragen voor rekenen, taal, spelling, Engels en wereldoriëntatie. In het ouderportaal volg je eenvoudig de voortgang.</p>
         <div class="ln-hnote"><span>${IC.star}</span>14 dagen gratis proberen · daarna €4,99 per maand · geen betaalgegevens nodig</div>
         <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="${NEW}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
       <section class="ln-blk"><div class="ln-in">
         <div class="ln-ill ln-stairs" aria-hidden="true"><div class="ln-st">${steps}</div><span class="ln-st-owl">${Art.owl('cheer', 96)}</span></div>
-        <h2>Schooly groeit met je kind mee</h2>
+        <h2>Slimzy groeit met je kind mee</h2>
         <p>Van groep 3 tot en met groep 8. De opdrachten passen bij de groep van je kind, en wat nog lastig is komt vanzelf terug. Extra oefenen of juist iets moeilijkers? Het kan allebei.</p>
         <ul class="ln-badges">${BADGES.map(([c, ic, t, d]) => `<li><i style="--c:${c}">${ic}</i><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ul>
       </div></section>
@@ -87,7 +87,7 @@
       <section class="ln-blk"><div class="ln-in">
         <div class="ln-ill ln-joy" aria-hidden="true"><span class="ln-joy-c">${Art.chest()}</span><span class="ln-joy-o">${Art.owl('wow', 120)}</span><span class="ln-joy-s s1">${Art.obj.ster}</span><span class="ln-joy-s s2">${Art.obj.ster}</span><span class="ln-joy-s s3">${Art.obj.ster}</span></div>
         <h2>Geen druk, wel plezier</h2>
-        <p>Bij Schooly mag je fouten maken. Je krijgt een hint, probeert het opnieuw en leert ervan. Sterren, munten en prijzen houden het leuk, zodat je kind zelf nog een rondje wil.</p>
+        <p>Bij Slimzy mag je fouten maken. Je krijgt een hint, probeert het opnieuw en leert ervan. Sterren, munten en prijzen houden het leuk, zodat je kind zelf nog een rondje wil.</p>
       </div></section>
 
       <section class="ln-blk"><div class="ln-in">
@@ -99,7 +99,7 @@
 
       <section class="ln-blk ln-price"><div class="ln-in">
         <h2>Eén abonnement voor het hele gezin</h2>
-        <p>Probeer alles 14 dagen gratis. Bevalt het, dan kost Schooly daarna €4,99 per maand.</p>
+        <p>Probeer alles 14 dagen gratis. Bevalt het, dan kost Slimzy daarna €4,99 per maand.</p>
         <div class="ln-pcard"><div class="ln-ptag">14 dagen gratis</div>
           <div class="ln-pamt"><b>€4,99</b><span>per maand</span></div>
           <ul>${['Alle vakken en alle ' + GAMES.length + ' leerspellen', 'Meerdere kinderen op één account', 'Voortgang veilig opgeslagen in je account', 'Ouderportaal met voortgang per vak', 'Geen reclame en geen aankopen in de app', 'Geen betaalgegevens nodig om te proberen'].map(x => `<li>${IC.check}${x}</li>`).join('')}</ul>
@@ -112,7 +112,7 @@
       <div class="ln-deco" aria-hidden="true">${wave('w2', 'M0 50 C 300 0 520 10 760 45 C 1000 80 1220 80 1440 40 V90 H0Z')}
         <span class="d1">${Art.obj.appel}</span><span class="d2">${Art.owl('happy', 110)}</span><span class="d3">${Art.obj.bal}</span><span class="d4">${Art.obj.bloem}</span></div>
       <footer class="ln-foot"><div class="ln-in">
-        <div class="ln-brand">${Art.owl('happy', 34)}<b>Schooly<small>spelend leren</small></b></div>
+        <div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
         <nav><a href="${LOGIN}">Inloggen</a><button data-price>Prijs</button><button data-faq>Veelgestelde vragen</button></nav>
         <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
@@ -130,7 +130,7 @@
     const ps = Store.data.profiles;
     m.innerHTML = `<div class="login">
       ${Cloud.user ? `<button class="btn pin-back lp-backlink" id="acctout"><i>${Art.icons.terug}</i>Uitloggen</button>` : `<a class="btn pin-back lp-backlink" href="#/welkom"><i>${Art.icons.terug}</i>Terug</a>`}
-      <div class="logo-wrap pop-in">${Art.owl('cheer', 110)}<h1 class="logo">Schooly</h1><p class="logo-sub">${Cloud.user ? 'Wie gaat er oefenen?' : 'Inloggen'}</p></div>
+      <div class="logo-wrap pop-in">${Art.owl('cheer', 110)}<h1 class="logo">Slimzy</h1><p class="logo-sub">${Cloud.user ? 'Wie gaat er oefenen?' : 'Inloggen'}</p></div>
       ${Cloud.user && !Cloud.paid() ? `<div class="trial-pill">${Art.icons.ster || ''}<span>Gratis proefperiode: nog <b>${Cloud.daysLeft()} ${Cloud.daysLeft() === 1 ? 'dag' : 'dagen'}</b></span></div>` : ''}
       ${ps.length ? `<div class="panel"><h2>Tik op jouw figuur</h2>
         <div class="profile-grid">

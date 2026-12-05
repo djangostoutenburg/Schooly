@@ -1,4 +1,4 @@
-# 🦉 Schooly – spelend leren voor de basisschool
+# 🦉 Slimzy – spelend leren voor de basisschool
 
 Een uitgebreide oefen- en leerapp voor **groep 3 t/m 8**, met vragen die zich aanpassen aan het niveau van het kind en veel leerspellen. Volledig in het Nederlands, werkt in elke browser, offline en op tablet/telefoon (installeerbaar als app).
 
@@ -55,4 +55,4 @@ sw.js, manifest.json  offline & installeerbaar (PWA)
 Nieuw onderwerp toevoegen? Voeg een object toe aan `TOPICS` in `js/topics.js` met een `gen(groep, niveau)`-functie.
 
 ## Licentie van onderdelen
-De voorleesstemmen gebruiken onnxruntime-web (MIT), piper-phonemize (MIT) met espeak-ng en espeak-ng-data (GPL-3.0) en Piper-stemmodellen (CC0); zie `js/vendor/piper/LICENTIES.txt`. Wie Schooly met de espeak-ng-onderdelen verspreidt, moet de broncode daarvan beschikbaar maken onder dezelfde licentie. De modellen staan opgesplitst in delen kleiner dan 30 MB, verpakt als WebAssembly-datamodule (`tools/build_voices.py`).
+De voorleesstemmen gebruiken onnxruntime-web (MIT), piper-phonemize (MIT) met espeak-ng en espeak-ng-data (GPL-3.0) en Piper-stemmodellen (CC0); zie `js/vendor/piper/LICENTIES.txt`. Wie Slimzy met de espeak-ng-onderdelen verspreidt, moet de broncode daarvan beschikbaar maken onder dezelfde licentie. De modellen staan opgesplitst in delen kleiner dan 30 MB, verpakt als WebAssembly-datamodule (`tools/build_voices.py`).

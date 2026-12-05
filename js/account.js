@@ -1,7 +1,7 @@
-/* Schooly – e-mailaccounts, opslag op de server en de proefperiode van 14 dagen (via Supabase).
+/* Slimzy – e-mailaccounts, opslag op de server en de proefperiode van 14 dagen (via Supabase).
    Zonder ingevulde js/config.js werkt alles zoals eerst: alleen op dit apparaat. */
 const Cloud = (() => {
-  const cfg = window.SCHOOLY_CONFIG || {};
+  const cfg = window.SLIMZY_CONFIG || {};
   const on = !!(cfg.supabaseUrl && cfg.supabaseKey && window.supabase && window.supabase.createClient);
   const C = {
     on, sb: null, user: null, status: null, ready: !on, pending: false, timer: null, notice: '',
@@ -73,13 +73,13 @@ const Cloud = (() => {
       await this.flush();
       try { await this.sb.auth.signOut({ scope: 'local' }); } catch (e) { }
       this.user = null; this.status = null; clearTimeout(this.timer); this.pending = false;
-      Store.data = Store.empty(); Store.key = 'schooly_v1';
+      Store.data = Store.empty(); Store.key = 'slimzy_v1';
       if (!silent) App.go('#/welkom');
     },
 
     /* ---------- opslag ---------- */
     async load() {
-      Store.key = 'schooly_u_' + this.user.id;
+      Store.key = 'slimzy_u_' + this.user.id;
       let local = null; try { local = JSON.parse(localStorage.getItem(Store.key)); } catch (e) { }
       const { data, error } = await this.sb.from('app_data').select('data, updated_at').eq('user_id', this.user.id).maybeSingle();
       if (error) throw error;
@@ -90,7 +90,7 @@ const Cloud = (() => {
       Store.data.current = null;
       Store.save(true);
       /* nieuw account en er staan al spelers op dit apparaat (van zonder account)? aanbieden om ze mee te nemen */
-      let old = null; try { old = JSON.parse(localStorage.getItem('schooly_v1')); } catch (e) { }
+      let old = null; try { old = JSON.parse(localStorage.getItem('slimzy_v1')); } catch (e) { }
       if (!Store.data.profiles.length && old && old.profiles && old.profiles.length) this.offerImport = old;
       if (useLocal) this.queue(0);
     },
@@ -139,7 +139,7 @@ const Cloud = (() => {
   function shell(m, { title, sub, body, foot = '' }) {
     m.innerHTML = `<div class="auth">
       <a class="auth-back" href="#/welkom"><i>${Art.icons.terug}</i>Terug</a>
-      <div class="auth-card pop-in"><a class="auth-brand" href="#/welkom">${Art.owl('happy', 54)}<b>Schooly</b></a>
+      <div class="auth-card pop-in"><a class="auth-brand" href="#/welkom">${Art.owl('happy', 54)}<b>Slimzy</b></a>
         <h1>${title}</h1>${sub ? `<p class="auth-sub">${sub}</p>` : ''}${body}</div>${foot}</div>`;
   }
   const field = (id, label, type, extra = '') => `<label class="auth-f" for="${id}"><span>${label}</span><div class="auth-in"><input id="${id}" type="${type}" ${extra}>${type === 'password' ? `<button type="button" class="auth-eye" data-for="${id}" aria-label="Wachtwoord laten zien">${EYE}</button>` : ''}</div></label>`;
@@ -159,7 +159,7 @@ const Cloud = (() => {
     if (!Cloud.on) return this.go('#/profiles/nieuw');
     if (Cloud.user) return this.go('#/profiles');
     shell(m, {
-      title: 'Maak je account aan', sub: `Probeer Schooly ${Cloud.trialDays} dagen gratis. Je hoeft geen betaalgegevens in te vullen.`,
+      title: 'Maak je account aan', sub: `Probeer Slimzy ${Cloud.trialDays} dagen gratis. Je hoeft geen betaalgegevens in te vullen.`,
       body: `<ul class="auth-perks"><li>${Cloud.trialDays} dagen alles gratis</li><li>Daarna €${Cloud.price} per maand</li><li>Voortgang veilig in je account</li></ul>
         <form novalidate>${field('aemail', 'E-mailadres', 'email', 'autocomplete="email" inputmode="email" placeholder="naam@voorbeeld.nl" required')}
         ${field('apw', 'Wachtwoord', 'password', 'autocomplete="new-password" minlength="8" placeholder="Minstens 8 tekens" required')}

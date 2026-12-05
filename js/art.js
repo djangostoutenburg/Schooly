@@ -1,4 +1,4 @@
-/* Schooly – getekende illustraties (SVG): mascotte, poppetje, iconen, wereldkaart, scènes */
+/* Slimzy – getekende illustraties (SVG): mascotte, poppetje, iconen, wereldkaart, scènes */
 const Art = {};
 let _artId = 0;
 const uid = p => p + (++_artId);

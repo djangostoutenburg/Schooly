@@ -1,4 +1,4 @@
-/* Schooly – app, schermen en beloningssysteem */
+/* Slimzy – app, schermen en beloningssysteem */
 const SHOP = {
   hat: { name: 'Hoedjes', items: [['pet', 40, 'Pet'], ['muts', 40, 'Muts'], ['strik', 40, 'Strik'], ['feest', 60, 'Feesthoed'], ['helm', 80, 'Bouwhelm'], ['koptelefoon', 120, 'Koptelefoon'], ['tovenaar', 200, 'Tovenaarshoed'], ['kroon', 300, 'Kroon']] },
   glasses: { name: 'Brillen', items: [['rond', 60, 'Ronde bril'], ['zon', 90, 'Zonnebril'], ['ster', 120, 'Sterrenbril']] },
@@ -51,14 +51,14 @@ const App = {
     addEventListener('scroll', () => { const w = $('#hudwrap'); if (!w) return; const y = scrollY; w.classList.toggle('scrolled', y > 8); w.classList.toggle('away', w.classList.contains('away') ? y > 24 : y > 70); }, { passive: true });
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.body.classList.add('standalone');
     this.swipeBack();
-    /* heeft dit apparaat geen (werkende) stem? laad de Schooly-stem alvast op de achtergrond */
+    /* heeft dit apparaat geen (werkende) stem? laad de Slimzy-stem alvast op de achtergrond */
     /* staat de gekozen stem al op het apparaat? dan alvast klaarzetten, zodat hij meteen kan praten (zonder download) */
     setTimeout(() => { PiperVoice.isKept(Speech.voice).then(k => { if (k) PiperVoice.load(Speech.voice).catch(() => { }); }); }, 2500);
     /* elk nieuw bezoek begint op de landingspagina en je logt opnieuw in (binnen hetzelfde bezoek blijf je waar je was) */
-    try { if (!sessionStorage.getItem('schooly_bezoek')) { sessionStorage.setItem('schooly_bezoek', '1'); Store.data.current = null; Store.save(); history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
+    try { if (!sessionStorage.getItem('slimzy_bezoek')) { sessionStorage.setItem('slimzy_bezoek', '1'); Store.data.current = null; Store.save(); history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
     if (Cloud.on) {
       /* met accounts: de spelers komen uit het account; zonder inloggen is er niets */
-      const cur = Store.data.current; Store.key = 'schooly_gast'; Store.data = Store.empty();
+      const cur = Store.data.current; Store.key = 'slimzy_gast'; Store.data = Store.empty();
       this.splash();
       Cloud.init().then(() => { if (Cloud.user && cur && Store.data.profiles.some(x => x.id === cur) && !/welkom/.test(location.hash)) Store.data.current = cur; this.route(); });
     } else { this.route(); this.splash(); }
@@ -260,7 +260,7 @@ const App = {
   vProfiles(m) {
     const ps = Store.data.profiles;
     m.innerHTML = `
-      <div class="logo-wrap pop-in">${Art.owl('cheer', 120)}<h1 class="logo">Schooly</h1><p class="logo-sub">Spelend leren voor groep 3 t/m 8</p></div>
+      <div class="logo-wrap pop-in">${Art.owl('cheer', 120)}<h1 class="logo">Slimzy</h1><p class="logo-sub">Spelend leren voor groep 3 t/m 8</p></div>
       <div class="panel">
         <h2>Wie gaat er spelen?</h2>
         <div class="profile-grid">
@@ -321,7 +321,7 @@ const App = {
             <span class="q-txt"><b>${dailyDone ? 'Dagopdracht klaar!' : 'Dagopdracht'}</b><small>${dailyDone ? 'Morgen wacht er een nieuwe.' : '8 vragen · +30 munten · +50 XP'}</small></span>
             ${dailyDone ? '' : '<span class="go">Start</span>'}</button>
           <div class="goal-card"><div class="goal-top"><b>Dagdoel</b><span>${Math.min(d.q, goal)}/${goal} vragen</span></div><div class="goalbar"><span style="width:${Math.min(100, d.q / goal * 100)}%"></span></div></div>
-          ${this.installEvt ? `<button class="quest small install" id="inst"><span class="q-ic">${Art.icons.cadeau}</span><span class="q-txt"><b>Zet Schooly op je beginscherm</b><small>Dan open je het als echte app</small></span></button>` : ''}
+          ${this.installEvt ? `<button class="quest small install" id="inst"><span class="q-ic">${Art.icons.cadeau}</span><span class="q-txt"><b>Zet Slimzy op je beginscherm</b><small>Dan open je het als echte app</small></span></button>` : ''}
           <a class="quest small" href="#/review"><span class="q-ic">${Art.icons.ster}</span><span class="q-txt"><b>Fouten oefenen</b><small>${p.mistakes.length ? p.mistakes.length + ' vragen om nog eens te proberen' : 'Nog geen fouten. Knap!'}</small></span></a>
         </aside>
         <section class="map-wrap">${Art.map(stars, p.look)}</section>
@@ -563,7 +563,7 @@ const App = {
         <div class="set-sec"><h4>Speler en voortgang</h4>
           <div class="btn-grid"><button class="btn" id="sexport">Kopieer voortgang</button>${Cloud.user ? '<button class="btn" id="sswitch">Ander kind</button>' : ''}<button class="btn" id="slogout">Uitloggen</button></div></div>
         ${Cloud.user ? `<div class="set-sec"><h4>Account</h4><p class="muted">Ingelogd als <b>${esc(Cloud.user.email || '')}</b></p>
-          <p class="acct-trial">${Cloud.paid() ? 'Je abonnement is actief.' : `Proefperiode: nog <b>${Cloud.daysLeft()} ${Cloud.daysLeft() === 1 ? 'dag' : 'dagen'}</b> (tot en met ${new Date(new Date(Cloud.status.trial_ends_at) - 1).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}). Daarna kost Schooly €${Cloud.price} per maand.`}</p></div>` : ''}
+          <p class="acct-trial">${Cloud.paid() ? 'Je abonnement is actief.' : `Proefperiode: nog <b>${Cloud.daysLeft()} ${Cloud.daysLeft() === 1 ? 'dag' : 'dagen'}</b> (tot en met ${new Date(new Date(Cloud.status.trial_ends_at) - 1).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}). Daarna kost Slimzy €${Cloud.price} per maand.`}</p></div>` : ''}
         <div class="set-sec danger-zone"><h4>Opnieuw beginnen</h4><p class="muted">Let op: dit kun je niet ongedaan maken.</p>
           <div class="btn-grid"><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button></div></div>
         <button class="btn primary block" id="slock">${Art.icons.slot} Klaar, vergrendelen</button>
@@ -586,7 +586,7 @@ const App = {
     $('#slock', m).onclick = () => { this.parentOk = false; this.go('#/home'); };
     $$('#sgroup button', m).forEach(b => b.onclick = () => { g = +b.dataset.g; $$('#sgroup button', m).forEach(x => x.classList.toggle('on', x === b)); });
     $('#ssave', m).onclick = () => { p.name = $('#sname', m).value.trim() || p.name; p.group = g; Store.save(); toast('Opgeslagen'); this.route(); };
-    $('#sexport', m).onclick = async () => { const txt = JSON.stringify(p, null, 2); try { await navigator.clipboard.writeText(txt); toast('Voortgang gekopieerd naar het klembord'); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `schooly-${p.name}.json`; a.click(); } };
+    $('#sexport', m).onclick = async () => { const txt = JSON.stringify(p, null, 2); try { await navigator.clipboard.writeText(txt); toast('Voortgang gekopieerd naar het klembord'); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `slimzy-${p.name}.json`; a.click(); } };
     $('#sreset', m).onclick = async () => { if (await ask('Alle voortgang wissen? Munten en spullen blijven bewaard.', 'Wissen', 'Annuleren')) { Object.assign(p, { stars: {}, levels: {}, stats: {}, mistakes: [], days: {}, xp: 0, badges: [], streak: { last: null, count: 0 }, gameBest: {}, gamesPlayed: {}, totalTime: 0 }); Store.save(); this.route(); } };
     $('#sdel', m).onclick = async () => { if (await ask(`Profiel van ${esc(p.name)} definitief verwijderen?`, 'Verwijderen', 'Annuleren')) { Store.data.profiles = Store.data.profiles.filter(x => x.id !== p.id); Store.data.current = null; Store.save(); this.go(Cloud.user ? '#/profiles' : '#/welkom'); } };
   }

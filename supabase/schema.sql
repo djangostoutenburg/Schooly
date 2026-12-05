@@ -1,4 +1,4 @@
--- Schooly: accounts, opslag en proefperiode van 14 dagen.
+-- Slimzy: accounts, opslag en proefperiode van 14 dagen.
 -- Plak dit hele bestand in Supabase: SQL Editor > New query > Run.
 -- Je kunt het veilig vaker uitvoeren.
 
