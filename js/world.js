@@ -153,8 +153,8 @@ const World = (() => {
         <circle cx="86" cy="60" r="8" fill="#fff"/><text x="86" y="64.5" text-anchor="middle" font-size="12" font-weight="800" fill="${O}" stroke="none">${num}</text>
         <path d="M120 56 H138" stroke="#fff" stroke-width="3" opacity=".7" stroke-linecap="round"/>
       </g>
-      <g class="wheel" style="transform-origin:36px 70px"><circle cx="36" cy="70" r="14" fill="#3a3550" stroke="${O}" stroke-width="${SW}"/><circle cx="36" cy="70" r="6" fill="#d0d4e8"/><path d="M36 58 V64 M36 76 V82 M24 70 H30 M42 70 H48" stroke="#d0d4e8" stroke-width="2.4"/></g>
-      <g class="wheel" style="transform-origin:120px 70px"><circle cx="120" cy="70" r="14" fill="#3a3550" stroke="${O}" stroke-width="${SW}"/><circle cx="120" cy="70" r="6" fill="#d0d4e8"/><path d="M120 58 V64 M120 76 V82 M108 70 H114 M126 70 H132" stroke="#d0d4e8" stroke-width="2.4"/></g>
+      <g class="wheel"><circle cx="36" cy="70" r="14" fill="#3a3550" stroke="${O}" stroke-width="${SW}"/><circle cx="36" cy="70" r="6" fill="#d0d4e8"/><path d="M36 58 V64 M36 76 V82 M24 70 H30 M42 70 H48" stroke="#d0d4e8" stroke-width="2.4"/></g>
+      <g class="wheel"><circle cx="120" cy="70" r="14" fill="#3a3550" stroke="${O}" stroke-width="${SW}"/><circle cx="120" cy="70" r="6" fill="#d0d4e8"/><path d="M120 58 V64 M120 76 V82 M108 70 H114 M126 70 H132" stroke="#d0d4e8" stroke-width="2.4"/></g>
     </svg>`;
   }
   const kidCar = (L, color = '#ff5a5f') => car(color, kidHead(L, 50, -8, 52), 1);
