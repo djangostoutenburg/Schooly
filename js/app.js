@@ -54,8 +54,8 @@ const App = {
     /* heeft dit apparaat geen (werkende) stem? laad de Schooly-stem alvast op de achtergrond */
     /* staat de gekozen stem al op het apparaat? dan alvast klaarzetten, zodat hij meteen kan praten (zonder download) */
     setTimeout(() => { PiperVoice.isKept(Speech.voice).then(k => { if (k) PiperVoice.load(Speech.voice).catch(() => { }); }); }, 2500);
-    /* elk nieuw bezoek begint op de landingspagina (binnen hetzelfde bezoek blijf je waar je was) */
-    try { if (!sessionStorage.getItem('schooly_bezoek')) { sessionStorage.setItem('schooly_bezoek', '1'); history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
+    /* elk nieuw bezoek begint op de landingspagina en je logt opnieuw in (binnen hetzelfde bezoek blijf je waar je was) */
+    try { if (!sessionStorage.getItem('schooly_bezoek')) { sessionStorage.setItem('schooly_bezoek', '1'); Store.data.current = null; Store.save(); history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
     this.route();
     this.splash();
     try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
