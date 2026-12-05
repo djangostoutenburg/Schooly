@@ -37,7 +37,7 @@ h2 { font-size: 1.7rem; } h3 { font-size: 1.25rem; }
 @keyframes drift { from { transform: translateX(-260px); } to { transform: translateX(1500px); } }
 
 .container { max-width: 1180px; margin: 0 auto; padding: 14px 16px 120px; }
-body[data-view="play"] .container, body[data-view="daily"] .container, body[data-view="review"] .container, body[data-view="game"] .container { padding-bottom: 40px; }
+body[data-view="parents"] .container, body[data-view="play"] .container, body[data-view="daily"] .container, body[data-view="review"] .container, body[data-view="game"] .container { padding-bottom: 40px; }
 .panel { background: var(--panel); border-radius: var(--r); box-shadow: 0 8px 0 rgba(43, 42, 74, .12), 0 18px 40px rgba(43, 42, 74, .12); padding: 22px; margin-bottom: 18px; }
 .narrow { max-width: 440px; margin: 40px auto; }
 
@@ -56,6 +56,8 @@ body[data-view="play"] .container, body[data-view="daily"] .container, body[data
 
 /* HUD bovenin */
 #hudwrap { position: sticky; top: 0; z-index: 30; transition: background .25s, box-shadow .25s; view-transition-name: hud; }
+#hudwrap.away { transform: translateY(-115%); pointer-events: none; }
+#hudwrap { transition: background .25s, box-shadow .25s, transform .3s cubic-bezier(.3, .7, .3, 1); }
 #hudwrap.scrolled { background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 2px 0 rgba(43, 42, 74, .06); }
 #main { view-transition-name: main; }
 #navwrap { view-transition-name: nav; position: relative; z-index: 30; }

@@ -47,7 +47,8 @@ const App = {
     document.addEventListener('pointerdown', unlock, true); document.addEventListener('touchend', unlock, true);
     document.addEventListener('click', e => { if (e.target.closest('.bottomnav a, .band-head .back, .tabs a')) Sound.click(); });
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.installEvt = e; if (document.body.dataset.view === 'home') this.route(); });
-    addEventListener('scroll', () => { const w = $('#hudwrap'); if (w) w.classList.toggle('scrolled', scrollY > 8); }, { passive: true });
+    /* bovenbalk: verdwijnt zodra je naar beneden scrolt en komt pas terug als je weer helemaal boven bent */
+    addEventListener('scroll', () => { const w = $('#hudwrap'); if (!w) return; const y = scrollY; w.classList.toggle('scrolled', y > 8); w.classList.toggle('away', w.classList.contains('away') ? y > 24 : y > 70); }, { passive: true });
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.body.classList.add('standalone');
     this.swipeBack();
     /* heeft dit apparaat geen (werkende) stem? laad de Schooly-stem alvast op de achtergrond */
@@ -130,8 +131,8 @@ const App = {
     document.body.dataset.tod = dayPart().key;
     const render = () => {
       document.body.dataset.view = view;
-      const showHud = p && view !== 'profiles', showNav = showHud && !focus;
-      $('#hudwrap').innerHTML = showHud ? this.hud(p) : '';
+      const showHud = p && view !== 'profiles', showNav = showHud && !focus && view !== 'parents';
+      $('#hudwrap').innerHTML = showHud ? this.hud(p) : ''; $('#hudwrap').classList.remove('away');
       if (showHud) this.bindHud();
       if (showNav) this.setNav(view); else $('#navwrap').innerHTML = '';
       const sk = view === 'subject' ? a : view === 'play' && TOPIC[a] ? TOPIC[a].s : view === 'games' || view === 'game' ? 'spellen' : view === 'parents' ? 'ouders' : 'kaart';
