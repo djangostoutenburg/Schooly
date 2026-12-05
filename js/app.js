@@ -392,7 +392,8 @@ const App = {
     });
     const nextIdx = ts.indexOf(next);
     m.innerHTML = `${head(s.name + '-eiland', `${Ico.mini('ster')} ${got} van de ${ts.length * 3} sterren verzameld`, Art.icons[sid], s.color)}
-      <label class="toggle"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> Laat ook oefeningen van andere groepen zien</label>
+      <div class="isl-tools"><label class="toggle"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> Laat ook oefeningen van andere groepen zien</label>
+      <button class="btn small lock-help" id="locktalk"><i>${Art.owl('happy', 30)}</i> Hoe werken de slotjes?</button></div>
       <div class="levelpath ${small ? 'small' : ''}" style="height:${H}px;width:${W}px;--c:${s.color}">
         <svg class="lp-line" viewBox="0 0 ${W} ${H}">${segs.map(d => `<path class="lp-edge" d="${d}"/>`).join('')}${segs.map((d, j) => `<path class="lp-seg ${j < nextIdx ? 'done' : ''}" d="${d}"/>`).join('')}<g class="lp-steps"></g></svg>
         ${ts.map((t, i) => { const st = p.stars[t.id] || 0, [x, y] = pts[i], out = !this.inGroup(t, p), locked = !open.has(t.id);
@@ -405,13 +406,63 @@ const App = {
       </div>
       <div class="panel island-games"><h3>Spellen op dit eiland</h3><div class="mini-games">${GAMES.filter(gm => gm.subjects.includes(sid)).map(gm => `<a class="mini-game" href="#/game/${gm.id}" style="--c:${gm.color}"><i>${Art.game[gm.id]}</i><b>${gm.name}</b></a>`).join('')}</div></div>`;
     $$('.lvl-node.locked', m).forEach(a => a.onclick = e => { e.preventDefault(); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake');
-      toast(`${Ico.mini('slot')} Nog op slot. Haal eerst een voldoende (minstens 1 ster) bij <b>${a.dataset.lock}</b>`); });
+      const prevNode = $$('.lvl-node', m).find(x => x.querySelector('.ln-name')?.textContent === a.dataset.lock);
+      this.coach([`Oei, <b>${a.querySelector('.ln-name').textContent}</b> zit nog op slot!`, `Haal eerst een voldoende bij <b>${a.dataset.lock}</b>. Dat is minstens 1 ster, dus 6 van de 10 goed. Dan gaat dit slotje open!`],
+        { speakNow: true, done: 'Oké!', spot: i => i === 0 ? a : prevNode, scroll: false }); });
+    const lt = $('#locktalk', m); if (lt) lt.onclick = () => this.lockTalk(m, sid, false);
+    if ($('.lvl-node.locked', m) && !(p.lockTalk || {})[sid]) setTimeout(() => { if (document.body.dataset.view === 'subject' && location.hash === '#/subject/' + sid && !$('#coach')) this.lockTalk(m, sid, true); }, 700);
     $('#all', m).onchange = e => { SS.set('showAll', e.target.checked ? '1' : '0'); this.route(); };
     this.footsteps($('.lp-line', m));
     /* draai je het scherm, dan past het pad zich aan */
     let rw = W; const onRs = () => { const nw = Math.min(1100, Math.max(300, (m.clientWidth || innerWidth) - 32)); if (Math.abs(nw - rw) > 40 && document.body.dataset.view === 'subject') { rw = nw; this.route(); } };
     addEventListener('resize', onRs); const oldClean = this.cleanup; this.cleanup = () => { removeEventListener('resize', onRs); if (oldClean) oldClean(); };
     setTimeout(() => { const h = $('.here', m); if (h && h.getBoundingClientRect().top > innerHeight * .7) scrollToEl(h, 'center'); }, 300);
+  },
+  /* Olli de uil legt iets uit: hij praat (tekst verschijnt woord voor woord, snavel beweegt, en de stem leest voor).
+     lines = lijst met zinnen; elke zin is een 'ballon'. opts.spot = element dat even oplicht. */
+  coach(lines, opts = {}) {
+    $('#coach')?.remove(); Speech.stop && Speech.stop();
+    const el = h(`<div id="coach" class="coach" role="dialog" aria-live="polite">
+      <div class="coach-card pop-in">
+        <div class="coach-owl">${Art.owl('happy', 96)}</div>
+        <div class="coach-bubble"><p class="coach-txt"></p>
+          <div class="coach-row"><button class="btn small coach-say" aria-label="Voorlezen">${Ico.mini('luidspreker')}</button>
+            <span class="coach-dots">${lines.length > 1 ? lines.map(() => '<i></i>').join('') : ''}</span>
+            <button class="btn primary small coach-next"></button></div></div>
+        <button class="coach-x" aria-label="Sluiten">×</button>
+      </div></div>`);
+    document.body.appendChild(el);
+    let i = 0, timer = null;
+    const txt = $('.coach-txt', el), nxt = $('.coach-next', el), say = $('.coach-say', el);
+    const plain = x => x.replace(/<[^>]+>/g, '');
+    const show = auto => {
+      clearInterval(timer);
+      const line = lines[i], words = line.split(' '); let k = 0;
+      $$('.coach-dots i', el).forEach((d, j) => d.classList.toggle('on', j === i));
+      nxt.textContent = i < lines.length - 1 ? 'Volgende' : (opts.done || 'Begrepen!');
+      el.classList.add('typing'); txt.innerHTML = '';
+      timer = setInterval(() => { k++; txt.innerHTML = words.slice(0, k).join(' '); if (k >= words.length) { clearInterval(timer); el.classList.remove('typing'); } }, 85);
+      Speech.speak(plain(line), 'nl-NL', .9, say, auto);
+      if (opts.spot) { const sp = typeof opts.spot === 'function' ? opts.spot(i) : opts.spot; $$('.spot').forEach(x => x.classList.remove('spot')); if (sp) { sp.classList.add('spot'); if (opts.scroll !== false) scrollToEl(sp, 'center'); } }
+    };
+    const close = () => { clearInterval(timer); Speech.stop && Speech.stop(); $$('.spot').forEach(x => x.classList.remove('spot')); el.classList.add('out'); setTimeout(() => el.remove(), 220); if (opts.onClose) opts.onClose(); };
+    nxt.onclick = () => { if (i < lines.length - 1) { i++; show(false); } else close(); };
+    say.onclick = () => { if (Speech.busy) Speech.stop(); else Speech.speak(plain(lines[i]), 'nl-NL', .9, say); };
+    $('.coach-x', el).onclick = close;
+    el.onclick = e => { if (e.target === el) close(); };
+    show(!opts.speakNow);
+    return close;
+  },
+  /* uitleg over de slotjes op een eiland: de eerste keer vanzelf, daarna via de knop 'Hoe werken de slotjes?' */
+  lockTalk(m, sid, auto) {
+    const p = Store.profile, s = SUBJECTS.find(x => x.id === sid), first = $('.lvl-node:not(.locked):not(.out)', m), lock = $('.lvl-node.locked', m);
+    const lines = [
+      `Hoi ${esc(p.name)}! Welkom op het ${s.name}-eiland. Ik ben Olli, en ik leg je even uit hoe dit eiland werkt.`,
+      `Zie je de opdrachten met een <b>slotje</b>? Die zijn nog dicht. Je speelt de opdrachten één voor één, en je volgt de voetstapjes.`,
+      `Om een slotje open te maken haal je eerst een <b>voldoende</b> bij de opdracht ervoor. Een voldoende is minstens <b>1 ster</b>: dat is 6 van de 10 goed.`,
+      `Lukt het niet meteen? Geen probleem! Probeer het gewoon nog een keer. Haal je een voldoende, dan gaat het volgende onderdeel open. Succes!`
+    ];
+    this.coach(lines, { speakNow: !auto, spot: i => i === 0 ? null : i === 1 || i === 2 ? (lock || first) : first, onClose: () => { p.lockTalk = p.lockTalk || {}; p.lockTalk[sid] = 1; Store.save(); } });
   },
   inGroup(t, p) { return p.group >= t.g[0] && p.group <= t.g[1]; },
   /* welke opdrachten op het eiland open zijn: de eerste altijd, daarna pas als je bij de vorige een voldoende (minstens 1 ster) hebt.

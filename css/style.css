@@ -1581,3 +1581,34 @@ body.in-quiz .container { padding-top: calc(12px + env(safe-area-inset-top)); }
 .lvl-node.shake .ln-btn { animation: lockshake .45s; }
 @keyframes lockshake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
 .bonus.lockmsg { background: #fff3d6; color: #8a5a00; }
+
+/* Olli legt uit (pratende uil) */
+.coach { position: fixed; inset: 0; z-index: 900; background: rgba(30, 24, 60, .1); display: flex; align-items: flex-end; justify-content: center; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+.coach.out { opacity: 0; transition: opacity .2s; }
+.coach-card { position: relative; display: flex; align-items: flex-end; gap: 6px; width: min(620px, 100%); }
+.coach-owl { flex: none; width: 96px; animation: coachbob 2.4s ease-in-out infinite; transform-origin: bottom center; }
+.coach-owl .owl { display: block; }
+.coach.typing .coach-owl, body.talking .coach-owl { animation: coachtalk .32s ease-in-out infinite; }
+.coach.typing .owl > path[fill="#ffb02e"], body.talking .coach .owl > path[fill="#ffb02e"] { transform-box: fill-box; transform-origin: top center; animation: beak .22s ease-in-out infinite alternate; }
+@keyframes beak { from { transform: scaleY(1); } to { transform: scaleY(1.55); } }
+@keyframes coachbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes coachtalk { 0%, 100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-3px); } }
+.coach-bubble { position: relative; flex: 1; background: #fff; border: 3px solid #2d2550; border-radius: 22px; padding: 14px 16px 12px; margin-bottom: 40px; box-shadow: 0 6px 0 rgba(45, 37, 80, .18); }
+.coach-bubble::before { content: ''; position: absolute; left: -15px; bottom: 22px; border: 9px solid transparent; border-right: 13px solid #2d2550; }
+.coach-bubble::after { content: ''; position: absolute; left: -9px; bottom: 25px; border: 6px solid transparent; border-right: 9px solid #fff; }
+.coach-txt { margin: 0 0 10px; font-size: 1.08rem; line-height: 1.45; min-height: 3em; color: #2d2550; }
+.coach-row { display: flex; align-items: center; gap: 10px; }
+.coach-row .coach-next { margin-left: auto; }
+.coach-say .ico { width: 22px; height: 22px; }
+.coach-dots { display: flex; gap: 5px; }
+.coach-dots i { width: 8px; height: 8px; border-radius: 50%; background: #d9d6ee; }
+.coach-dots i.on { background: #7a5cff; }
+.coach-x { position: absolute; top: -10px; right: -6px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #2d2550; background: #fff; font-size: 20px; font-weight: 800; line-height: 1; color: #2d2550; cursor: pointer; }
+.spot { position: relative; z-index: 901; }
+.lvl-node.spot .ln-btn { animation: spotpulse 1s ease-in-out infinite; }
+@keyframes spotpulse { 0%, 100% { box-shadow: 0 9px 0 rgba(0, 0, 0, .22), 0 0 0 7px #fff, 0 0 0 12px rgba(255, 211, 42, .9); } 50% { box-shadow: 0 9px 0 rgba(0, 0, 0, .22), 0 0 0 7px #fff, 0 0 0 22px rgba(255, 211, 42, .25); } }
+.isl-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.isl-tools .toggle { margin: 0; }
+.lock-help { display: inline-flex; align-items: center; gap: 6px; }
+.lock-help i { width: 30px; display: inline-flex; }
+@media (prefers-reduced-motion: reduce) { .coach-owl, .coach.typing .coach-owl, .lvl-node.spot .ln-btn { animation: none; } }
