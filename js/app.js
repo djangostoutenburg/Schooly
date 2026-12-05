@@ -366,7 +366,8 @@ const App = {
     const segs = pts.slice(1).map(([x, y, r], j) => {
       const [px, py, pr] = pts[j];
       /* geen rechte lijn: een slinger (S-bocht) die om en om naar boven en naar beneden buigt */
-      if (pr === r) { const d = (x - px) / 2, w = (small ? 34 : 40) * (j % 2 ? -1 : 1); return `M ${px} ${py} C ${px + d * .8} ${py - w * 1.6} ${x - d * .8} ${y + w * 1.6} ${x} ${y}`; }
+      if (pr === r) { const mx = (px + x) / 2, my = (py + y) / 2, q = (x - px) / 4, w = (small ? 26 : 30) * (j % 2 ? -1 : 1);
+        return `M ${px} ${py} C ${px + q} ${py - w * 1.5} ${mx - q} ${my - w * 1.5} ${mx} ${my} C ${mx + q} ${my + w * 1.5} ${x - q} ${y + w * 1.5} ${x} ${y}`; }
       const side = x > W / 2 ? 1 : -1, b = Math.min(pad + 10, 90) * side;
       return `M ${px} ${py} C ${px + b} ${py + 30} ${x + b} ${y - 30} ${x} ${y}`;
     });
@@ -399,10 +400,12 @@ const App = {
     let side = 1, out = '';
     /* zelf rekenen in plaats van getTotalLength: dat werkt ook als de pagina nog niet zichtbaar is */
     svg.querySelectorAll('.lp-seg').forEach(seg => {
-      const [x0, y0, x1, y1, x2, y2, x3, y3] = seg.getAttribute('d').match(/-?[\d.]+/g).map(Number), done = seg.classList.contains('done');
-      const at = t => { const u = 1 - t; return [u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]; };
+      /* het pad kan uit meerdere bochten bestaan: M x y, dan telkens C met 6 getallen */
+      const nums = seg.getAttribute('d').match(/-?[\d.]+/g).map(Number), done = seg.classList.contains('done'), np = (nums.length - 2) / 6;
+      const at = tt => { const k = Math.min(np - 1, Math.floor(tt * np)), t = tt * np - k, o = k * 6, [x0, y0, x1, y1, x2, y2, x3, y3] = nums.slice(o, o + 8), u = 1 - t;
+        return [u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]; };
       const tab = [[0, 0]]; let L = 0, prev = at(0);
-      for (let q = 1; q <= 80; q++) { const c = at(q / 80); L += Math.hypot(c[0] - prev[0], c[1] - prev[1]); tab.push([L, q / 80]); prev = c; }
+      for (let q = 1; q <= 160; q++) { const c = at(q / 160); L += Math.hypot(c[0] - prev[0], c[1] - prev[1]); tab.push([L, q / 160]); prev = c; }
       const tOf = l => { let q = 1; while (q < tab.length - 1 && tab[q][0] < l) q++; const [la, ta] = tab[q - 1], [lb, tb] = tab[q]; return ta + (tb - ta) * ((l - la) / ((lb - la) || 1)); };
       const n = Math.max(1, Math.floor((L - skip * 2) / gap)), st = (L - (n - 1) * gap) / 2;
       for (let k = 0; k < n; k++) {
