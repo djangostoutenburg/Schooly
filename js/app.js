@@ -363,13 +363,31 @@ const App = {
     const pts = ts.map((_, i) => { const r = Math.floor(i / cols), c = i % cols, cc = r % 2 ? cols - 1 - c : c; return [pad + cc * cw, top + r * rowGap + (!small && c % 2 ? 22 : 0), r]; });
     const H = (pts.length ? pts[pts.length - 1][1] : top) + 150;
     /* één stukje pad per stap van opdracht naar opdracht; daarlangs komen voetstappen */
+    /* een kronkelpad vol bochten: we nemen een eenvoudige grondlijn en laten het pad daar als een slang omheen slingeren.
+       Bij de opdrachten zelf loopt het pad recht in, zodat het netjes bij de knop aankomt. */
+    const amp = small ? 17 : 22, wave = small ? 52 : 62;
+    const wiggle = (c, flip) => {
+      const [x0, y0, x1, y1, x2, y2, x3, y3] = c, B = t => { const u = 1 - t; return [u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]; };
+      const raw = Array.from({ length: 121 }, (_, k) => B(k / 120)), len = [0];
+      for (let k = 1; k < raw.length; k++) len.push(len[k - 1] + Math.hypot(raw[k][0] - raw[k - 1][0], raw[k][1] - raw[k - 1][1]));
+      const L = len[len.length - 1], waves = Math.max(2, Math.round(L / wave)), P = [];
+      for (let k = 0; k < raw.length; k += 3) {
+        const a = raw[Math.max(0, k - 1)], b = raw[Math.min(raw.length - 1, k + 1)], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1, u = len[k] / L;
+        const off = amp * Math.sin(u * waves * Math.PI) * Math.min(1, Math.sin(u * Math.PI) * 2.2) * flip;
+        P.push([raw[k][0] - dy / n * off, raw[k][1] + dx / n * off]);
+      }
+      const f = v => v.toFixed(1); let d = `M ${f(P[0][0])} ${f(P[0][1])}`;
+      for (let k = 0; k < P.length - 1; k++) {
+        const p0 = P[Math.max(0, k - 1)], p1 = P[k], p2 = P[k + 1], p3 = P[Math.min(P.length - 1, k + 2)];
+        d += ` C ${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+      }
+      return d;
+    };
     const segs = pts.slice(1).map(([x, y, r], j) => {
-      const [px, py, pr] = pts[j];
-      /* geen rechte lijn: een slinger (S-bocht) die om en om naar boven en naar beneden buigt */
-      if (pr === r) { const mx = (px + x) / 2, my = (py + y) / 2, q = (x - px) / 4, w = (small ? 26 : 30) * (j % 2 ? -1 : 1);
-        return `M ${px} ${py} C ${px + q} ${py - w * 1.5} ${mx - q} ${my - w * 1.5} ${mx} ${my} C ${mx + q} ${my + w * 1.5} ${x - q} ${y + w * 1.5} ${x} ${y}`; }
-      const side = x > W / 2 ? 1 : -1, b = Math.min(pad + 10, 90) * side;
-      return `M ${px} ${py} C ${px + b} ${py + 30} ${x + b} ${y - 30} ${x} ${y}`;
+      const [px, py, pr] = pts[j], flip = j % 2 ? -1 : 1;
+      if (pr === r) { const d = (x - px) / 3; return wiggle([px, py, px + d, py, x - d, y, x, y], flip); }
+      const side = x > W / 2 ? 1 : -1, b = (small ? 26 : Math.min(pad + 10, 90)) * side;
+      return wiggle([px, py, px + b, py + 30, x + b, y - 30, x, y], flip);
     });
     const nextIdx = ts.indexOf(next);
     m.innerHTML = `${head(s.name + '-eiland', `${Ico.mini('ster')} ${got} van de ${ts.length * 3} sterren verzameld`, Art.icons[sid], s.color)}
