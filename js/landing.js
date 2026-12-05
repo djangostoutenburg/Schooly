@@ -54,10 +54,10 @@
       <div class="lp-stats"><div><b>${SUBJECTS.length}</b><span>vakken</span></div><div><b>${TOPICS.length}</b><span>onderwerpen</span></div><div><b>${GAMES.length}</b><span>spellen</span></div><div><b>6</b><span>groepen</span></div></div>
 
       <section class="lp-sec" id="lp-vakken"><h2>Alles voor de basisschool</h2><p class="lp-lead">Per groep precies de goede opdrachten. Voor groep 3 en 4 met plaatjes en voorlezen, voor oudere kinderen met meer tekst en uitdaging.</p>
-        <div class="lp-subj">${SUBJECTS.map(s => `<div class="lp-card" style="--c:${s.color}"><i>${Art.icons[s.id]}</i><b>${s.name}</b><small>${s.desc}</small></div>`).join('')}</div></section>
+        <span class="lp-swipe">Veeg voor meer ›</span><div class="lp-subj">${SUBJECTS.map(s => `<div class="lp-card" style="--c:${s.color}"><i>${Art.icons[s.id]}</i><b>${s.name}</b><small>${s.desc}</small></div>`).join('')}</div></section>
 
       <section class="lp-sec lp-games" id="lp-spellen"><h2>Echte spellen, echt leren</h2><p class="lp-lead">Race met de tafels, knal ballonnen, vang fruit of laad de zinnentrein. Met elk goed antwoord verdien je munten.</p>
-        <div class="lp-grow">${games.map(g => `<div class="lp-game" style="--c:${g.color}"><i>${Art.game[g.id]}</i><b>${g.name}</b><small>${g.desc}</small></div>`).join('')}</div></section>
+        <span class="lp-swipe">Veeg voor meer ›</span><div class="lp-grow">${games.map(g => `<div class="lp-game" style="--c:${g.color}"><i>${Art.game[g.id]}</i><b>${g.name}</b><small>${g.desc}</small></div>`).join('')}</div></section>
 
       <section class="lp-sec lp-split"><div class="lp-figs" aria-hidden="true">${LOOKS.map((L, k) => `<span style="--k:${k}">${Art.kid(L, 96)}</span>`).join('')}</div>
         <div><h2>Maak je eigen figuur</h2><p class="lp-lead">Kies je haar, kleren en een huisdier. Spaar munten voor hoedjes, brillen, dansjes en spullen voor je eigen kamer.</p>
@@ -74,7 +74,14 @@
 
       <section class="gw lp-final">${World.scene('sky')}<div class="lp-final-in"><h2>Klaar om te beginnen?</h2>
         <div class="lp-cta">${p ? `<a class="btn play big" href="#/home">Verder spelen</a>` : `<a class="btn play big" href="#/profiles/nieuw">Account maken</a><a class="btn lp-ghost" href="#/profiles">Inloggen</a>`}</div></div></section>
-      <footer class="lp-foot">Schooly · spelend leren voor groep 3 t/m 8</footer></div>`;
+      <footer class="lp-foot">Schooly · spelend leren voor groep 3 t/m 8</footer>
+      <div class="lp-sticky" id="lpbar">${p ? `<a class="btn play" href="#/home">Verder als ${esc(p.name)}</a>` : `<a class="btn play" href="#/profiles/nieuw">Gratis beginnen</a><a class="btn lp-ghost" href="#/profiles">Inloggen</a>`}</div></div>`;
+    /* op de telefoon: knoppenbalk onderin zodra de grote knoppen uit beeld zijn */
+    const bar = $('#lpbar', m), cta = $('.lp-hero .lp-cta', m);
+    const fin = $('.lp-final', m);
+    const onScroll = () => { const r = cta.getBoundingClientRect(), f = fin.getBoundingClientRect(); bar.classList.toggle('show', r.bottom < 0 && f.top > innerHeight - 40); };
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    this.cleanup = () => removeEventListener('scroll', onScroll);
     $$('.lp-nav button', m).forEach(b => b.onclick = () => { const t = document.getElementById(b.dataset.to); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   };
 
