@@ -373,7 +373,7 @@ const App = {
     m.innerHTML = `${head(s.name + '-eiland', `${Ico.mini('ster')} ${got} van de ${ts.length * 3} sterren verzameld`, Art.icons[sid], s.color)}
       <label class="toggle"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> Laat ook oefeningen van andere groepen zien</label>
       <div class="levelpath ${small ? 'small' : ''}" style="height:${H}px;width:${W}px;--c:${s.color}">
-        <svg class="lp-line" viewBox="0 0 ${W} ${H}">${segs.map((d, j) => `<path class="lp-seg ${j < nextIdx ? 'done' : ''}" d="${d}"/>`).join('')}<g class="lp-steps"></g></svg>
+        <svg class="lp-line" viewBox="0 0 ${W} ${H}">${segs.map(d => `<path class="lp-edge" d="${d}"/>`).join('')}${segs.map((d, j) => `<path class="lp-seg ${j < nextIdx ? 'done' : ''}" d="${d}"/>`).join('')}<g class="lp-steps"></g></svg>
         ${ts.map((t, i) => { const st = p.stars[t.id] || 0, [x, y] = pts[i], out = p.group < t.g[0] || p.group > t.g[1];
           return `<a class="lvl-node ${st === 3 ? 'gold' : ''} ${out ? 'out' : ''}" href="#/play/${t.id}" style="left:${x}px;top:${y}px">
             ${t === next ? `<span class="here">${Art.kidHead(p.look, 52)}</span>` : ''}
@@ -392,8 +392,9 @@ const App = {
   /* voetstappen langs het pad: links en rechts om en om, in de looprichting gedraaid.
      Het stuk dat je al gelopen hebt is donkerder dan het stuk dat nog komt. */
   footsteps(svg) {
-    if (!svg) return; const g = svg.querySelector('.lp-steps'), gap = 34, skip = 52;
-    const foot = '<ellipse cx="0" cy="3" rx="5.2" ry="8"/><ellipse cx="0.6" cy="-8.6" rx="3.6" ry="3.4"/><circle cx="-4.6" cy="-10.6" r="1.7"/><circle cx="-1.6" cy="-13.4" r="1.8"/><circle cx="2" cy="-14" r="1.9"/><circle cx="5.2" cy="-12" r="1.7"/>';
+    if (!svg) return; const g = svg.querySelector('.lp-steps'), gap = 26, skip = 50;
+    /* een blote voet (linkervoet, tenen naar boven); de rechtervoet is gespiegeld */
+    const foot = '<path class="zool" d="M-1 -6.5 C4.5 -7.5 6.4 -3 5.3 2 C4.4 6.6 4.3 10.4 1 12.4 C-2.2 14 -5.4 11.4 -4.8 7.2 C-4.3 3.4 -6.4 -0.6 -5.4 -4 C-4.8 -6 -3.2 -6.4 -1 -6.5Z"/><circle cx="3.6" cy="-10.4" r="2.5"/><circle cx="0.2" cy="-11.6" r="1.9"/><circle cx="-2.7" cy="-10.8" r="1.6"/><circle cx="-4.8" cy="-9" r="1.35"/><circle cx="-6.2" cy="-6.8" r="1.1"/>';
     let side = 1, out = '';
     /* zelf rekenen in plaats van getTotalLength: dat werkt ook als de pagina nog niet zichtbaar is */
     svg.querySelectorAll('.lp-seg').forEach(seg => {
@@ -405,8 +406,8 @@ const App = {
       const n = Math.max(1, Math.floor((L - skip * 2) / gap)), st = (L - (n - 1) * gap) / 2;
       for (let k = 0; k < n; k++) {
         const t = tOf(st + k * gap), [ax, ay] = at(t), [bx, by] = at(Math.min(1, t + .01)), ang = Math.atan2(by - ay, bx - ax), a = { x: ax, y: ay };
-        const ox = -Math.sin(ang) * 7 * side, oy = Math.cos(ang) * 7 * side, deg = ang * 180 / Math.PI + 90;
-        out += `<g class="fs ${done ? 'done' : ''}" transform="translate(${(a.x + ox).toFixed(1)} ${(a.y + oy).toFixed(1)}) rotate(${deg.toFixed(1)})${side < 0 ? ' scale(-1 1)' : ''}">${foot}</g>`;
+        const ox = -Math.sin(ang) * 6.5 * side, oy = Math.cos(ang) * 6.5 * side, deg = ang * 180 / Math.PI + 90;
+        out += `<g class="fs ${done ? 'done' : ''}" transform="translate(${(a.x + ox).toFixed(1)} ${(a.y + oy).toFixed(1)}) rotate(${deg.toFixed(1)})${side > 0 ? ' scale(-1 1)' : ''}">${foot}</g>`;
         side = -side;
       }
     });
