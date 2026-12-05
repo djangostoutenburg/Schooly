@@ -365,8 +365,9 @@ const App = {
     /* één stukje pad per stap van opdracht naar opdracht; daarlangs komen voetstappen */
     const segs = pts.slice(1).map(([x, y, r], j) => {
       const [px, py, pr] = pts[j];
-      if (pr === r) { const d = (x - px) / 2; return `M ${px} ${py} C ${px + d} ${py} ${x - d} ${y} ${x} ${y}`; }
-      const side = x > W / 2 ? 1 : -1, b = Math.min(pad - 6, 70) * side;
+      /* geen rechte lijn: een slinger (S-bocht) die om en om naar boven en naar beneden buigt */
+      if (pr === r) { const d = (x - px) / 2, w = (small ? 34 : 40) * (j % 2 ? -1 : 1); return `M ${px} ${py} C ${px + d * .8} ${py - w * 1.6} ${x - d * .8} ${y + w * 1.6} ${x} ${y}`; }
+      const side = x > W / 2 ? 1 : -1, b = Math.min(pad + 10, 90) * side;
       return `M ${px} ${py} C ${px + b} ${py + 30} ${x + b} ${y - 30} ${x} ${y}`;
     });
     const nextIdx = ts.indexOf(next);
