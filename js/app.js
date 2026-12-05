@@ -113,7 +113,7 @@ const App = {
     setTimeout(() => { Speech.speak('Hallo! Ik ben Olli de uil. Hoor je mij?', 'nl-NL', .9, btn);
       const t0 = Date.now(), iv = setInterval(() => { if (AudioFix.el && AudioFix.el.src.startsWith('blob:') && !AudioFix.el.paused) { r3.innerHTML = '<b>3. Voorleesstem</b>: spreekt nu'; r3.className = 'ok'; clearInterval(iv); } else if (Date.now() - t0 > 120000) { r3.innerHTML = '<b>3. Voorleesstem</b>: lukte niet'; r3.className = 'nok'; clearInterval(iv); } }, 300); }, 2000);
     row('<small>Hoor je 1 en 2 niet? Dan staat het geluid van het apparaat uit of zacht (iPhone/iPad: ook de stille modus).</small>');
-    const ua = navigator.userAgent, where = /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'onbekend';
+    const ua = navigator.userAgent, where = /iPhone|iPod/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'onbekend';
     row(`<small>Apparaat: ${where} · ${/CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : 'andere browser'}${window.top !== window ? ' · binnen een app/venster' : ''}</small>`);
   },
   /* Richting van de schermovergang */

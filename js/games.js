@@ -294,7 +294,7 @@ const GAMES = [
     start(stage, ctx) {
       let tick, raf, unkey, alive = true;
       startScreen(stage, '', 'Rekenslang', 'Stuur de slang door de moestuin met de pijltjes (of veeg over het scherm) naar de appel met het goede antwoord. Pas op: bots niet tegen jezelf! Fout antwoord = 1 hartje kwijt.').then(() => {
-        const N = 12, size = Math.min(stage.clientWidth - 64, 430), cs = size / N;
+        const N = 12, size = Math.max(240, Math.min(stage.clientWidth - 64, 430, innerHeight - 480)), cs = size / N;
         stage.innerHTML = `<div class="gw gw-snake" id="sw">${World.scene('garden')}
             <div class="ghud">${World.hearts('sl')}${World.pill(World.IC.star, 'ss', 0)}</div><div class="gsign" id="sq"></div>
             <div class="sn-field"><canvas id="cv"></canvas></div>${World.owl('happy', 58, 'br')}</div>
