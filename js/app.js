@@ -119,6 +119,10 @@ const App = {
     const prev = this.prevView; if (!prev) return 'fade';
     const d0 = depth[prev] ?? 1, d1 = depth[view] ?? 1;
     if (prev === view) return 'fade';
+    /* van de landingspagina of het inloggen de app in (en weer terug) */
+    if (d0 === 0 && d1 > 0) return 'app';
+    if (d0 > 0 && d1 === 0) return 'exit';
+    if (d0 === 0 && d1 === 0) return 'fade';
     if (d0 === 1 && d1 === 1) return tabs.indexOf(view) > tabs.indexOf(prev) ? 'fwd' : 'back';
     if (d1 > d0) return d1 === 3 ? 'up' : 'fwd';
     if (d1 < d0) return d0 === 3 ? 'down' : 'back';
@@ -159,7 +163,7 @@ const App = {
       try { const vt = document.startViewTransition(render); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(x => x && x.catch(() => { })); } catch (e) { render(); }
     } else {
       render();
-      if (this.started && !calm) { const m = $('#main'); m.classList.remove('enter-fwd', 'enter-back', 'enter-up', 'enter-down', 'enter-fade'); void m.offsetWidth; m.classList.add('enter-' + dir); }
+      if (this.started && !calm) { const m = $('#main'); m.classList.remove('enter-fwd', 'enter-back', 'enter-up', 'enter-down', 'enter-fade', 'enter-app', 'enter-exit'); void m.offsetWidth; m.classList.add('enter-' + dir); }
     }
     this.started = true;
   },

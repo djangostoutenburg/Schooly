@@ -1232,3 +1232,30 @@ body[data-view="aanmelden"] #scene, body[data-view="inloggen"] #scene, body[data
 .trial-pill { display: flex; align-items: center; gap: 8px; width: max-content; max-width: 100%; margin: -4px auto 14px; background: #fff7d6; border: 2px solid #ffd32a; border-radius: 999px; padding: 6px 16px 6px 8px; font-weight: 600; }
 .trial-pill svg { width: 26px; height: 26px; flex: none; }
 .acct-trial { background: #f5f2ff; border-radius: 12px; padding: 10px 12px; line-height: 1.45; }
+
+/* De app in vanaf de landingspagina: pagina vervaagt, de app zakt rustig op zijn plek, balken schuiven erin */
+html[data-dir=app]::view-transition-group(root) { animation-duration: .55s; }
+html[data-dir=app]::view-transition-old(main) { animation: vtAppOut .38s ease-in both; }
+html[data-dir=app]::view-transition-new(main) { animation: vtAppIn .6s cubic-bezier(.2, .8, .2, 1) .12s both; }
+html[data-dir=app]::view-transition-new(scene) { animation: vtFadeIn .55s ease-out both; }
+html[data-dir=app]::view-transition-new(hud) { animation: vtHudIn .55s cubic-bezier(.2, .8, .2, 1) .22s both; }
+html[data-dir=app]::view-transition-new(nav) { animation: vtNavIn .55s cubic-bezier(.2, .8, .2, 1) .28s both; }
+html[data-dir=exit]::view-transition-old(main) { animation: vtFadeOut .3s ease-in both; }
+html[data-dir=exit]::view-transition-new(main) { animation: vtFadeIn .45s ease-out .1s both; }
+html[data-dir=exit]::view-transition-old(scene) { animation: vtFadeOut .35s ease-in both; }
+html[data-dir=fade]::view-transition-old(main) { animation: vtFadeOut .2s ease-in both; }
+html[data-dir=fade]::view-transition-new(main) { animation: vtFadeIn .3s ease-out .05s both; }
+@keyframes vtAppOut { to { opacity: 0; transform: scale(1.04); } }
+@keyframes vtAppIn { from { opacity: 0; transform: translateY(28px) scale(.97); } }
+@keyframes vtHudIn { from { opacity: 0; transform: translateY(-100%); } }
+@keyframes vtNavIn { from { opacity: 0; transform: translateY(100%); } }
+@keyframes vtFadeIn { from { opacity: 0; } }
+@keyframes vtFadeOut { to { opacity: 0; } }
+.enter-app { animation: vtAppIn .5s cubic-bezier(.2, .8, .2, 1); }
+.enter-exit, .enter-fade { animation: vtFadeIn .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { html[data-dir]::view-transition-old(*), html[data-dir]::view-transition-new(*) { animation: none !important; } }
+/* de lange landingspagina telt als één schermafbeelding van wat je ziet (geen losse, verschoven pagina tijdens de overgang) */
+body[data-view="welkom"] #main, body[data-view="aanmelden"] #main, body[data-view="inloggen"] #main, body[data-view="wachtwoord"] #main, body[data-view="nieuw-wachtwoord"] #main { view-transition-name: none; }
+html[data-dir=app]::view-transition-old(root) { animation: vtAppOut .4s ease-in both; }
+html[data-dir=app]::view-transition-new(root) { animation: vtFadeIn .45s ease-out both; }
+html[data-dir=exit]::view-transition-new(root) { animation: vtFadeIn .45s ease-out .1s both; }
