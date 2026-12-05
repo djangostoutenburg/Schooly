@@ -15,14 +15,6 @@
     check: LI('<path d="m5 12 5 5L20 7"/>'),
     plus: LI('<path d="M12 5v14M5 12h14"/>')
   };
-  const BENEFITS = [
-    [IC.game, 'Oefenen voelt als spelen', 'Korte opdrachten en echte spellen. Kinderen willen zelf nog een rondje.'],
-    [IC.level, 'Precies op niveau', 'De opdrachten passen bij de groep van je kind, van groep 3 tot en met 8.'],
-    [IC.voice, 'Alles wordt voorgelezen', 'Een natuurlijke stem leest vragen voor. Ideaal als lezen nog lastig is.'],
-    [IC.picture, 'Plaatjes voor beginners', 'In groep 3 en 4 rekenen kinderen met plaatjes in plaats van met tekst.'],
-    [IC.chart, 'Inzicht voor ouders', 'Zie per vak en onderwerp hoe het gaat, in een eigen ouderportaal.'],
-    [IC.shield, 'Veilig en zonder reclame', 'Geen advertenties, geen aankopen met echt geld. Gegevens blijven op je apparaat.']
-  ];
   const FAQ = [
     ['Wat kost Schooly?', 'Niets. Je maakt gratis een account aan en kunt meteen beginnen. Er zijn geen abonnementen en geen aankopen met echt geld.'],
     ['Voor welke groepen is het?', 'Voor groep 3 tot en met groep 8. Bij het aanmaken van een account kies je de groep; de opdrachten passen zich daaraan aan.'],
@@ -31,70 +23,90 @@
     ['Waar worden de gegevens bewaard?', 'Alleen op het apparaat waarop je Schooly gebruikt. Er gaat niets naar een server.'],
     ['Werkt het zonder internet?', 'Ja. Als je Schooly één keer hebt geopend, werkt het daarna ook offline.']
   ];
+  /* gekleurde badges voor de voordelenlijst */
+  const BADGES = [
+    ['#ff5a5f', IC.shield, 'Vrij van reclame', 'Geen advertenties, geen chat en geen aankopen met echt geld. Alleen vrolijke spellen waar je kind van leert.'],
+    ['#4c9aff', IC.voice, 'Alles wordt voorgelezen', 'Een natuurlijke stem leest elke vraag voor. Ideaal voor kinderen die nog niet zo goed kunnen lezen.'],
+    ['#22b573', IC.chart, 'Volg de voortgang', 'Benieuwd wat je kind leert? In het ouderportaal zie je per vak en onderwerp hoe het gaat.'],
+    ['#f0a92a', IC.offline, 'Werkt ook offline', 'Eén keer openen is genoeg. Daarna werkt Schooly ook in de auto of op vakantie.']
+  ];
+  const look = (skin, hair, hc, shirt, extra = {}) => ({ skin: Art.SKIN[skin], hair, hairColor: Art.HAIRC[hc], shirt: Art.SHIRT[shirt], hat: null, glasses: null, pattern: null, ...extra });
+  const KIDS = [look(1, 'staart', 3, 5), look(3, 'krul', 0, 1), look(0, 'kort', 2, 2)];
+  const GROUPS = [
+    ['Groep 3 en 4', 'Rekenen met plaatjes, letters en klanken. Elke vraag wordt voorgelezen.'],
+    ['Groep 5 en 6', 'Tafels, spelling en lezen op eigen tempo en niveau.'],
+    ['Groep 7 en 8', 'Breuken, procenten en Engels. Klaar voor de middelbare school.']
+  ];
+  const ARROW = LI('<path d="M5 12h14M13 6l6 6-6 6"/>');
+  const USER = LI('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>');
+  /* golvende overgang tussen twee kleuren */
+  const wave = (cls, d) => `<svg class="ln-wave ${cls}" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
 
   App.vWelkom = function (m) {
-    const L = { skin: Art.SKIN[1], hair: 'staart', hairColor: Art.HAIRC[3], shirt: Art.SHIRT[1], hat: null, glasses: null, pattern: null };
     const NEW = '#/profiles/nieuw', LOGIN = '#/profiles';
-    /* voorbeeldscherm van de app in een telefoon */
     const phone = `<div class="ln-phone"><div class="ln-screen">${World.scene('sky')}
         <div class="ghud">${World.hearts('x', 3)}${World.pill(World.IC.star, '', 12)}</div><div class="gsign">6 × 7 = ?</div>
         <span class="ln-bal a">${World.balloon('#ff5a5f', 36)}</span><span class="ln-bal b">${World.balloon('#4cc9ff', 42)}</span><span class="ln-bal c">${World.balloon('#ffd32a', 48)}</span>
         <span class="ln-owl">${Art.owl('cheer', 58)}</span></div></div>`;
+    const steps = [3, 4, 5, 6, 7, 8].map((g, k) => `<span style="--h:${34 + k * 22}px;--c:${['#ff5a5f', '#ff9f43', '#ffd32a', '#22b573', '#4c9aff', '#a259ff'][k]}"><b>${g}</b></span>`).join('');
     m.innerHTML = `<div class="ln">
-      <header class="ln-top"><a class="ln-brand" href="#/welkom">${Art.owl('happy', 34)}<b>Schooly</b></a>
-        <nav class="ln-nav"><button data-to="ln-voordelen">Voordelen</button><button data-to="ln-hoe">Zo werkt het</button><button data-to="ln-ouders">Voor ouders</button><button data-to="ln-faq">Vragen</button></nav>
-        <a class="ln-link" href="${LOGIN}">Inloggen</a><a class="lnb sm" href="${NEW}">Account aanmaken</a></header>
+      <header class="ln-top"><div class="ln-in">
+        <a class="ln-brand" href="#/welkom">${Art.owl('happy', 40)}<b>Schooly<small>spelend leren</small></b></a>
+        <a class="ln-login" href="${LOGIN}" aria-label="Inloggen"><i>${USER}</i><span>Inloggen</span></a>
+        <a class="ln-yel" href="${NEW}">Account aanmaken</a></div></header>
 
-      <section class="ln-hero">
-        <div class="ln-hero-txt">
-          <span class="ln-eyebrow">Voor groep 3 t/m 8</span>
-          <h1>Oefenen voor school dat je kind <span>zelf wil doen</span></h1>
-          <p>Schooly maakt rekenen, taal, spelling, Engels en wereldoriëntatie leuk met korte opdrachten en echte spellen. Op het niveau van je kind, met voorlezen en een ouderportaal.</p>
-          <div class="ln-cta"><a class="lnb" href="${NEW}">Maak gratis een account</a><a class="lnb ghost" href="${LOGIN}">Inloggen</a></div>
-          <ul class="ln-trust"><li>${IC.check}Gratis</li><li>${IC.check}Zonder reclame</li><li>${IC.check}Werkt offline</li></ul>
-        </div>
-        <div class="ln-hero-vis" aria-hidden="true">${phone}
-          <div class="ln-float f1"><i>${IC.star}</i><div><b>Goed zo!</b><small>+1 ster voor rekenen</small></div></div>
-          <div class="ln-float f2"><small>Tafels van 6 en 7</small><div class="ln-bar"><i style="width:80%"></i></div><b>80% goed</b></div>
-        </div>
-      </section>
+      <section class="ln-hero"><div class="ln-in">
+        <h1>Ontdek hoe leuk oefenen kan zijn</h1>
+        <p>Schooly heeft ${GAMES.length} leerspellen en honderden oefenvragen voor rekenen, taal, spelling, Engels en wereldoriëntatie. In het ouderportaal volg je eenvoudig de voortgang.</p>
+        <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="${NEW}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p></div></a>`).join('')}</div>
+      </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
-      <div class="ln-facts"><div><b>${SUBJECTS.length}</b><span>vakken</span></div><div><b>${TOPICS.length}+</b><span>onderwerpen</span></div><div><b>${GAMES.length}</b><span>leerspellen</span></div><div><b>3–8</b><span>groepen</span></div></div>
+      <section class="ln-blk"><div class="ln-in">
+        <div class="ln-ill ln-stairs" aria-hidden="true"><div class="ln-st">${steps}</div><span class="ln-st-owl">${Art.owl('cheer', 96)}</span></div>
+        <h2>Schooly groeit met je kind mee</h2>
+        <p>Van groep 3 tot en met groep 8. De opdrachten passen bij de groep van je kind, en wat nog lastig is komt vanzelf terug. Extra oefenen of juist iets moeilijkers? Het kan allebei.</p>
+        <ul class="ln-badges">${BADGES.map(([c, ic, t, d]) => `<li><i style="--c:${c}">${ic}</i><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ul>
+      </div></section>
 
-      <section class="ln-sec" id="ln-voordelen"><div class="ln-head"><span class="ln-eyebrow">Waarom Schooly</span><h2>Alles om met plezier te oefenen</h2><p>Een paar minuten per dag is genoeg. Schooly zorgt dat je kind er zin in heeft.</p></div>
-        <div class="ln-ben">${BENEFITS.map(([ic, t, d]) => `<div class="ln-bc"><i>${ic}</i><b>${t}</b><p>${d}</p></div>`).join('')}</div></section>
+      <section class="ln-blk"><div class="ln-in">
+        <div class="ln-ill ln-gamesill" aria-hidden="true">${phone}<div class="ln-tiles">${GAMES.slice(0, 4).map(g => `<span style="--c:${g.color}">${Art.game[g.id]}</span>`).join('')}</div></div>
+        <h2>Leren met echte spellen</h2>
+        <p>Race met de tafels, knal ballonnen met het goede antwoord of laad woorden in de zinnentrein. Elk goed antwoord levert sterren en munten op voor een eigen figuur en kamer.</p>
+      </div></section>
 
-      <section class="ln-sec ln-row"><div class="ln-row-txt"><span class="ln-eyebrow">Leerspellen</span><h2>Leren met echte spellen</h2><p>Race met de tafels, knal ballonnen met het goede antwoord of laad woorden in de zinnentrein. Elk goed antwoord levert munten op voor een eigen figuur en kamer.</p>
-          <ul class="ln-list"><li>${IC.check}${GAMES.length} spellen voor rekenen, taal en Engels</li><li>${IC.check}Eigen figuur om aan te kleden</li><li>${IC.check}Sterren, munten en prijzen</li></ul></div>
-        <div class="ln-mock ln-games">${GAMES.slice(0, 6).map(g => `<div style="--c:${g.color}"><i>${Art.game[g.id]}</i><b>${g.name}</b></div>`).join('')}</div></section>
+      <section class="ln-blk"><div class="ln-in">
+        <div class="ln-ill ln-q" aria-hidden="true"><div class="ln-q-top"><small>Rekenen · groep 3</small><span class="ln-spk">${IC.voice}</span></div><b>Hoeveel appels zijn het?</b>
+          <div class="ln-q-objs">${objRow(7, 'appel')}</div><div class="ln-q-opts"><span>6</span><span class="ok">7</span><span>8</span></div></div>
+        <h2>Oefenen met de stof van school</h2>
+        <p>Rekenen, taal, spelling, Engels en wereldoriëntatie, met meer dan ${Math.floor(TOPICS.length / 10) * 10} onderwerpen. Jonge kinderen rekenen met plaatjes, oudere kinderen krijgen meer tekst en uitdaging.</p>
+        <div class="ln-subj">${SUBJECTS.map(s => `<span><i>${Art.icons[s.id]}</i>${s.name}</span>`).join('')}</div>
+      </div></section>
 
-      <section class="ln-sec ln-row rev"><div class="ln-row-txt"><span class="ln-eyebrow">Op niveau</span><h2>Precies wat je kind nodig heeft</h2><p>Jonge kinderen rekenen met plaatjes en krijgen elke vraag voorgelezen. Oudere kinderen krijgen meer tekst en uitdaging. Wat nog lastig is, komt vanzelf terug.</p>
-          <div class="ln-subj">${SUBJECTS.map(s => `<span><i>${Art.icons[s.id]}</i>${s.name}</span>`).join('')}</div></div>
-        <div class="ln-mock ln-q"><div class="ln-q-top"><small>Rekenen · groep 3</small><span class="ln-spk">${IC.voice}</span></div><b>Hoeveel appels zijn het?</b>
-          <div class="ln-q-objs">${objRow(7, 'appel')}</div><div class="ln-q-opts"><span>6</span><span class="ok">7</span><span>8</span></div></div></section>
+      <section class="ln-blk"><div class="ln-in">
+        <div class="ln-ill ln-joy" aria-hidden="true"><span class="ln-joy-c">${Art.chest()}</span><span class="ln-joy-o">${Art.owl('wow', 120)}</span><span class="ln-joy-s s1">${Art.obj.ster}</span><span class="ln-joy-s s2">${Art.obj.ster}</span><span class="ln-joy-s s3">${Art.obj.ster}</span></div>
+        <h2>Geen druk, wel plezier</h2>
+        <p>Bij Schooly mag je fouten maken. Je krijgt een hint, probeert het opnieuw en leert ervan. Sterren, munten en prijzen houden het leuk, zodat je kind zelf nog een rondje wil.</p>
+      </div></section>
 
-      <section class="ln-sec ln-row" id="ln-ouders"><div class="ln-row-txt"><span class="ln-eyebrow">Voor ouders</span><h2>Je ziet precies hoe het gaat</h2><p>In het ouderportaal, beveiligd met een pincode, zie je de voortgang per vak en stel je alles in: de groep, de voorleesstem en een inlogcode per kind.</p>
-          <ul class="ln-list"><li>${IC.check}Voortgang per vak en onderwerp</li><li>${IC.check}Voorleesstem: man, vrouw of kind</li><li>${IC.check}Meerdere kinderen op één apparaat</li></ul></div>
-        <div class="ln-mock ln-dash"><div class="ln-dash-h"><span>${Art.kidHead(L, 40)}</span><div><b>Voortgang</b><small>Voorbeeld</small></div></div>
-          ${[['Rekenen', 82, '#ff7a59'], ['Taal', 68, '#4c9aff'], ['Spelling', 74, '#a259ff'], ['Engels', 55, '#00b894'], ['Wereld', 61, '#f0a92a']].map(([n, v, c]) => `<div class="ln-dr"><span>${n}</span><div class="ln-bar"><i style="width:${v}%;background:${c}"></i></div><b>${v}%</b></div>`).join('')}</div></section>
+      <section class="ln-blk"><div class="ln-in">
+        <div class="ln-ill ln-dash" aria-hidden="true"><div class="ln-dash-h"><span>${Art.kidHead(KIDS[0], 40)}</span><div><b>Voortgang</b><small>Voorbeeld</small></div></div>
+          ${[['Rekenen', 82, '#ff7a59'], ['Taal', 68, '#4c9aff'], ['Spelling', 74, '#a259ff'], ['Engels', 55, '#00b894'], ['Wereld', 61, '#f0a92a']].map(([n, v, c]) => `<div class="ln-dr"><span>${n}</span><div class="ln-bar"><i style="width:${v}%;background:${c}"></i></div><b>${v}%</b></div>`).join('')}</div>
+        <h2>Jij kijkt mee als ouder</h2>
+        <p>In het ouderportaal, beveiligd met een pincode, zie je de voortgang per vak. Je stelt er ook de groep, de voorleesstem en een inlogcode per kind in. Meerdere kinderen kunnen op één apparaat oefenen.</p>
+      </div></section>
 
-      <section class="ln-sec" id="ln-hoe"><div class="ln-head"><span class="ln-eyebrow">Zo werkt het</span><h2>In een minuut begonnen</h2></div>
-        <div class="ln-steps"><div><em>1</em><b>Maak een account</b><p>Kies een naam, de groep en hoe het figuur eruitziet. Gratis en zonder e-mailadres.</p></div>
-          <div><em>2</em><b>Kies een vak</b><p>Volg de leerkaart of doe de opdracht van de dag. Een paar minuten is genoeg.</p></div>
-          <div><em>3</em><b>Oefen en groei</b><p>Verdien sterren en munten. Jij volgt de voortgang in het ouderportaal.</p></div></div>
-        <div class="ln-center"><a class="lnb" href="${NEW}">Maak gratis een account</a></div></section>
+      <section class="ln-blk ln-faqs"><div class="ln-in"><h2>Veelgestelde vragen</h2>
+        <div class="ln-faq">${FAQ.map(([q, a]) => `<details><summary>${q}<i>${IC.plus}</i></summary><p>${a}</p></details>`).join('')}</div></div></section>
 
-      <section class="ln-sec" id="ln-faq"><div class="ln-head"><span class="ln-eyebrow">Vragen</span><h2>Veelgestelde vragen</h2></div>
-        <div class="ln-faq">${FAQ.map(([q, a], k) => `<details ${k ? '' : 'open'}><summary>${q}<i>${IC.plus}</i></summary><p>${a}</p></details>`).join('')}</div></section>
-
-      <section class="ln-final"><div><h2>Begin vandaag nog met Schooly</h2><p>Gratis, zonder reclame en klaar in een minuut.</p></div>
-        <div class="ln-cta"><a class="lnb light" href="${NEW}">Maak gratis een account</a><a class="lnb ghost light" href="${LOGIN}">Inloggen</a></div></section>
-      <footer class="ln-foot"><span class="ln-brand">${Art.owl('happy', 26)}<b>Schooly</b></span><small>Spelend leren voor groep 3 t/m 8 · Gegevens blijven op dit apparaat</small></footer>
-      <div class="ln-sticky" id="lnbar"><a class="lnb" href="${NEW}">Maak gratis een account</a></div></div>`;
-    $$('.ln-nav button', m).forEach(b => b.onclick = () => { const t = document.getElementById(b.dataset.to); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    /* op de telefoon: knop onderin zodra de grote knoppen uit beeld zijn */
-    const bar = $('#lnbar', m), cta = $('.ln-hero .ln-cta', m), fin = $('.ln-final', m);
-    const onScroll = () => { const r = cta.getBoundingClientRect(), f = fin.getBoundingClientRect(); bar.classList.toggle('show', r.bottom < 0 && f.top > innerHeight - 40); };
+      <div class="ln-deco" aria-hidden="true">${wave('w2', 'M0 50 C 300 0 520 10 760 45 C 1000 80 1220 80 1440 40 V90 H0Z')}
+        <span class="d1">${Art.obj.appel}</span><span class="d2">${Art.owl('happy', 110)}</span><span class="d3">${Art.obj.bal}</span><span class="d4">${Art.obj.bloem}</span></div>
+      <footer class="ln-foot"><div class="ln-in">
+        <div class="ln-brand">${Art.owl('happy', 34)}<b>Schooly<small>spelend leren</small></b></div>
+        <nav><a href="${LOGIN}">Inloggen</a><button data-faq>Veelgestelde vragen</button></nav>
+        <small>Voor groep 3 t/m 8 · Gratis en zonder reclame · Gegevens blijven op dit apparaat</small></div></footer></div>`;
+    $('[data-faq]', m).onclick = () => $('.ln-faqs', m).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    /* koptekst krijgt een schaduw zodra je scrolt */
+    const top = $('.ln-top', m), onScroll = () => top.classList.toggle('sc', scrollY > 8);
     addEventListener('scroll', onScroll, { passive: true }); onScroll();
     this.cleanup = () => removeEventListener('scroll', onScroll);
   };
