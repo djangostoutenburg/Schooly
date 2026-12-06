@@ -187,7 +187,8 @@ const App = {
     const cheap = Math.min(...Object.entries(SHOP).flatMap(([k, c]) => c.items.filter(([id]) => !p.owned.includes(k + ':' + id)).map(x => x[1])));
     if (act === 'badges') p.badgesSeen = p.badges.length;
     if (act === 'shop') p.shopSeen = p.coins;
-    const dots = { home: p.daily !== today(), shop: p.coins >= cheap && p.coins > (p.shopSeen || 0), badges: p.badges.length > (p.badgesSeen || 0) };
+    if (act === 'shop' && (location.hash === '#/shop' || location.hash.startsWith('#/shop/vandaag'))) p.shopDay = Winkel.localDay();
+    const dots = { home: p.daily !== today(), shop: (p.coins >= cheap && p.coins > (p.shopSeen || 0)) || Winkel.unseen(p), badges: p.badges.length > (p.badgesSeen || 0) };
     let nav = $('#navwrap .bottomnav');
     if (!nav) {
       $('#navwrap').innerHTML = `<button class="nav-tog" id="navtog" aria-label="Menu in- of uitklappen"><i class="nt-open">${Ico.menu}</i><i class="nt-close">${Ico.inklap}</i><span>Menu</span></button><nav class="bottomnav" aria-label="Menu"><span class="nav-ind"></span>${items.map(([v, l, ic, h]) => `<a href="${h}" data-v="${v}"><i>${Art.icons[ic]}<b class="dot"></b></i><span>${l}</span></a>`).join('')}</nav>`;
@@ -338,6 +339,8 @@ const App = {
             <span class="q-ic">${dailyDone ? Art.icons.ster : Art.icons.cadeau}</span>
             <span class="q-txt"><b>${dailyDone ? 'Dagopdracht klaar!' : 'Dagopdracht'}</b><small>${dailyDone ? 'Morgen wacht er een nieuwe.' : '8 vragen · +30 munten · +50 XP'}</small></span>
             ${dailyDone ? '' : '<span class="go">Start</span>'}</button>
+          ${(() => { const sp = Winkel.today().special, has = p.owned.includes(Winkel.key(sp)), nw = Winkel.unseen(p);
+            return `<a class="quest nieuw" href="#/shop/vandaag" id="nieuw"><span class="q-ic">${Winkel.icon(sp, p.look)}</span><span class="q-txt"><b>Nieuw vandaag${nw ? '<em class="nw-badge">Nieuw</em>' : ''}</b><small>${esc(sp.label)} · ${has ? 'Heb je al!' : `<i class="q-coin">${Art.icons.munt}</i>${sp.price} munten`}</small></span><span class="go">Kijk</span></a>`; })()}
           <div class="goal-card"><div class="goal-top"><b>Dagdoel</b><span>${Math.min(d.q, goal)}/${goal} vragen</span></div><div class="goalbar"><span style="width:${Math.min(100, d.q / goal * 100)}%"></span></div></div>
           ${this.installEvt ? `<button class="quest small install" id="inst"><span class="q-ic">${Art.icons.cadeau}</span><span class="q-txt"><b>Zet Slimzy op je beginscherm</b><small>Dan open je het als echte app</small></span></button>` : ''}
           <a class="quest small" href="#/review"><span class="q-ic">${Art.icons.ster}</span><span class="q-txt"><b>Fouten oefenen</b><small>${p.mistakes.length ? p.mistakes.length + ' vragen om nog eens te proberen' : 'Nog geen fouten. Knap!'}</small></span></a>
@@ -597,12 +600,22 @@ const App = {
   },
 
   /* ---------- Mijn figuur / winkel ---------- */
-  vShop(m, tab = 'basis') {
-    if (tab !== 'basis' && tab !== 'dans' && !SHOP[tab]) tab = 'basis';
+  vShop(m, tab = 'vandaag') {
+    if (tab !== 'basis' && tab !== 'dans' && tab !== 'vandaag' && !SHOP[tab]) tab = 'vandaag';
     const p = Store.profile, L = p.look;
-    const tabs = [['basis', 'Uiterlijk'], ...Object.entries(SHOP).map(([k, c]) => [k, c.name]), ['dans', 'Dansjes']];
+    if (tab === 'vandaag' && p.shopDay !== Winkel.localDay()) { p.shopDay = Winkel.localDay(); Store.save(); }
+    const tabs = [['vandaag', 'Vandaag'], ['basis', 'Uiterlijk'], ...Object.entries(SHOP).map(([k, c]) => [k, c.name]), ['dans', 'Dansjes']];
     let grid = '';
-    if (tab === 'basis') {
+    const card = (it, big) => { const owned = p.owned.includes(Winkel.key(it)), on = it.cat === 'pet' ? p.equip.pet === it.id : L[it.cat] === it.id;
+      return `<button class="shop-item ${big ? 'today-big' : ''} ${on ? 'on' : ''} ${owned ? 'owned' : ''} ${!owned && p.coins < it.price ? 'poor' : ''}" data-cat="${it.cat}" data-id="${it.id}" data-price="${it.price}">
+        ${big ? '<em class="nw-badge">Nieuw vandaag</em>' : ''}<span class="si-prev">${Winkel.preview(it, L, big ? 130 : 84)}</span><span class="si-txt"><b>${esc(it.label)}</b><small class="muted">${Winkel.CATN[it.cat]}</small></span>
+        <span class="si-price">${on ? 'Aan' : owned ? 'Gebruiken' : `<i>${Art.icons.munt}</i>${it.price}`}</span></button>`; };
+    if (tab === 'vandaag') {
+      const t = Winkel.today();
+      grid = `<div class="today"><div class="today-top"><b>Elke dag nieuwe spullen!</b><span class="today-clock">Nieuwe spullen over <span id="tleft">${Winkel.left()}</span></span></div>
+        ${card(t.special, true)}<h3 class="today-h">Ook vandaag in de winkel</h3><div class="shop-grid">${t.offers.map(it => card(it)).join('')}</div>
+        <p class="muted">Wat je koopt blijft van jou. Je vindt het daarna ook in de andere tabbladen.</p></div>`;
+    } else if (tab === 'basis') {
       const sw = (key, list) => `<div class="swatches" data-k="${key}">${list.map(c => `<button class="sw ${L[key] === c ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="kleur"></button>`).join('')}</div>`;
       grid = `<div class="panel basis"><label class="lbl">Huidskleur</label>${sw('skin', Art.SKIN)}
         <label class="lbl">Haar</label><div class="chips" id="phair">${Art.HAIR.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${L.hair === v ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -615,7 +628,7 @@ const App = {
           <span class="si-prev"><span class="dance-prev dance-loop-${id}">${Art.kid(L, 70)}</span></span><b>${label}</b>
           <span class="si-price">${on ? 'Aan' : owned ? 'Gebruiken' : `<i>${Art.icons.munt}</i>${price}`}</span></button>`; }).join('')}</div>`;
     } else {
-      grid = `<div class="shop-grid">${SHOP[tab].items.map(([id, price, label]) => {
+      grid = `<div class="shop-grid">${[...SHOP[tab].items, ...Winkel.ownedIn(tab, p)].map(([id, price, label]) => {
         const key = tab + ':' + id, owned = p.owned.includes(key), on = tab === 'pet' ? p.equip.pet === id : L[tab] === id;
         const prev = tab === 'pet' ? `<span class="pet-prev">${Art.pet(id)}</span>` : Art.kid({ ...L, [tab]: id }, 84);
         return `<button class="shop-item ${on ? 'on' : ''} ${owned ? 'owned' : ''} ${!owned && p.coins < price ? 'poor' : ''}" data-id="${id}" data-price="${price}">
@@ -647,15 +660,18 @@ const App = {
       $$('#phair button', m).forEach(b => b.onclick = () => { L.hair = b.dataset.v; Store.save(); Sound.click(); this.route(); });
       return;
     }
+    if (tab === 'vandaag') {
+      const tl = $('#tleft', m), iv = setInterval(() => { if (!document.body.contains(tl)) return clearInterval(iv); tl.textContent = Winkel.left(); }, 30000);
+    }
     $$('.shop-item', m).forEach(b => b.onclick = async () => {
-      const id = b.dataset.id, price = +b.dataset.price, key = tab + ':' + id;
+      const cat = b.dataset.cat || tab, id = b.dataset.id, price = +b.dataset.price, key = cat + ':' + id;
       if (!p.owned.includes(key)) {
         if (p.coins < price) { toast(`Je hebt nog ${price - p.coins} munten tekort. Oefen nog even!`); Sound.bad(); return; }
         if (!(await ask(`Wil je dit kopen voor <b>${price} munten</b>?`, 'Kopen!', 'Nee'))) return;
         p.coins -= price; p.owned.push(key); confetti.buy(b);
       }
-      if (tab === 'pet') p.equip.pet = p.equip.pet === id ? null : id;
-      else L[tab] = L[tab] === id ? null : id;
+      if (cat === 'pet') p.equip.pet = p.equip.pet === id ? null : id;
+      else L[cat] = L[cat] === id ? null : id;
       Store.save(); this.checkBadges(); this.route();
     });
   },

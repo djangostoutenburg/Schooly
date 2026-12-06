@@ -1630,3 +1630,29 @@ button.q-owl { position: relative; border: 0; background: none; cursor: pointer;
 .speak.hint, .coach-say.hint { animation: speakhint 2.4s ease-in-out 3; box-shadow: 0 0 0 3px #ffe066; }
 @keyframes speakhint { 0%, 70%, 100% { transform: none; } 75% { transform: rotate(-12deg) scale(1.08); } 85% { transform: rotate(10deg) scale(1.08); } 92% { transform: rotate(-5deg); } }
 @media (prefers-reduced-motion: reduce) { .speak.hint, .coach-say.hint { animation: none; } }
+
+/* ---------- dagwinkel: elke dag nieuwe spullen ---------- */
+.quest.nieuw { background: linear-gradient(135deg, #d9c8ff, #a259ff); box-shadow: 0 6px 0 #7b3fe0; color: #fff; text-decoration: none; }
+.quest.nieuw .q-ic { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.quest.nieuw .q-ic .ri, .quest.nieuw .q-ic svg { width: 100%; height: 100%; }
+.quest.nieuw .go { color: #7b3fe0; }
+.quest .q-coin { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; }
+.quest .q-coin svg { width: 100%; height: 100%; }
+.nw-badge { display: inline-block; font-style: normal; font-size: .72rem; font-weight: 800; background: #ff4d8d; color: #fff; padding: 2px 8px; border-radius: 10px; margin-left: 6px; vertical-align: 2px; animation: nwpuls 1.6s ease-in-out infinite; }
+@keyframes nwpuls { 50% { transform: scale(1.1); } }
+.today { display: flex; flex-direction: column; gap: 14px; }
+.today-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: #fff; border-radius: 18px; padding: 10px 14px; box-shadow: 0 4px 0 rgba(43, 42, 74, .1); }
+.today-top b { font-size: 1.1rem; }
+.today-clock { font-weight: 700; color: #7b3fe0; background: #f1eaff; padding: 4px 12px; border-radius: 12px; }
+.today-h { margin: 4px 0 0; font-size: 1.05rem; }
+.shop-item.today-big { position: relative; flex-direction: row; gap: 16px; padding: 14px; background: linear-gradient(135deg, #fff7d6, #ffe3f1); box-shadow: 0 6px 0 #e3b3d6; text-align: left; }
+.shop-item.today-big .si-prev { width: 150px; height: 160px; flex: none; background: radial-gradient(circle at 50% 40%, #fff, #f6e9ff); }
+.shop-item.today-big .pet-prev { width: 110px; height: 110px; }
+.shop-item.today-big .si-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.shop-item.today-big .si-txt b { font-size: 1.4rem; }
+.shop-item.today-big .nw-badge { position: absolute; top: -10px; left: 14px; margin: 0; font-size: .85rem; padding: 4px 12px; }
+.shop-item.today-big .si-price { font-size: 1.15rem; padding: 8px 16px; }
+.shop-item .si-txt { display: flex; flex-direction: column; align-items: center; }
+.shop-item .si-txt small { font-size: .78rem; }
+@media (max-width: 520px) { .shop-item.today-big { flex-wrap: wrap; justify-content: center; text-align: center; } .shop-item.today-big .si-txt { align-items: center; } }
+@media (prefers-reduced-motion: reduce) { .nw-badge { animation: none; } }

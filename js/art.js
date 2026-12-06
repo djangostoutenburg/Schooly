@@ -54,6 +54,9 @@ Art.SHIRT = ['#ff6b6b', '#4c9aff', '#2ecc71', '#ffb020', '#a259ff', '#ff8fc7', '
 Art.HAIR = [['kort', 'Kort'], ['stekels', 'Stekels'], ['lang', 'Lang'], ['krul', 'Krullen'], ['staart', 'Staart'], ['knot', 'Knotje'], ['kaal', 'Kaal']];
 Art.defaultLook = () => ({ skin: Art.SKIN[1], hair: 'kort', hairColor: Art.HAIRC[1], shirt: Art.SHIRT[1], pattern: null, hat: null, glasses: null });
 
+/* extra spullen uit de dagwinkel (js/winkel.js) tekenen zich hier in: Art.extra[soort][id](L, clipId) */
+Art.extra = { hat: {}, glasses: {}, pattern: {} };
+Art.extraPart = (cat, L, id) => { const f = Art.extra[cat] && Art.extra[cat][L[cat]]; return f ? f(L, id) : ''; };
 Art.kid = (L = {}, size = 120, mood = 'happy') => {
   L = { ...Art.defaultLook(), ...L };
   const s = L.skin, hc = L.hairColor, sh = L.pattern === 'goud' ? '#ffcc33' : L.shirt, id = uid('k');
@@ -72,13 +75,14 @@ Art.kid = (L = {}, size = 120, mood = 'happy') => {
   if (L.pattern === 'regenboog') pattern = `<g clip-path="url(#${id})">${['#ff6b6b', '#ffb020', '#ffe066', '#2ecc71', '#4c9aff', '#a259ff'].map((c, i) => `<rect x="0" y="${102 + i * 7}" width="120" height="7" fill="${c}"/>`).join('')}</g>`;
   if (L.pattern === 'ster') pattern = `<path d="M60 108 l4 9 10 1 -8 6 3 10 -9 -5 -9 5 3 -10 -8 -6 10 -1z" fill="#ffe066" stroke="#e1a100" stroke-width="1.5"/>`;
   if (L.pattern === 'voetbal') pattern = `<text x="60" y="130" text-anchor="middle" font-size="22" font-weight="700" fill="#fff" font-family="Fredoka,sans-serif">10</text>`;
+  if (!pattern && L.pattern) pattern = Art.extraPart('pattern', L, id);
   const cape = L.pattern === 'cape' ? `<path d="M30 106 L10 140 L110 140 L90 106Z" fill="#e74c3c"/>` : '';
   const emblem = L.pattern === 'cape' ? `<circle cx="60" cy="120" r="9" fill="#ffe066"/><path d="M56 115 L64 115 L58 121 L64 121 L55 128" stroke="#e74c3c" stroke-width="2.5" fill="none"/>` : '';
   const glasses = {
     rond: `<g fill="rgba(255,255,255,.25)" stroke="#2d3436" stroke-width="3"><circle cx="47" cy="66" r="9"/><circle cx="73" cy="66" r="9"/></g><path d="M56 66 h8" stroke="#2d3436" stroke-width="3"/>`,
     zon: `<rect x="36" y="59" width="21" height="14" rx="6" fill="#2d3436"/><rect x="63" y="59" width="21" height="14" rx="6" fill="#2d3436"/><path d="M57 64 h6" stroke="#2d3436" stroke-width="3"/><path d="M40 62 l6 0" stroke="#fff" stroke-width="2" opacity=".6"/>`,
     ster: `<g fill="#ff8fc7" stroke="#d63384" stroke-width="2"><path d="M47 55 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z"/><path d="M73 55 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z"/></g>`
-  }[L.glasses] || '';
+  }[L.glasses] || Art.extraPart('glasses', L, id);
   const hats = {
     pet: `<path d="M26 54 C 26 24 94 24 94 54Z" fill="#ff6b6b"/><path d="M58 50 L110 54 C 108 61 70 61 58 58Z" fill="#c0392b"/><circle cx="60" cy="28" r="4" fill="#c0392b"/>`,
     muts: `<path d="M26 56 C 24 20 96 20 94 56Z" fill="#4c9aff"/><rect x="24" y="48" width="72" height="12" rx="6" fill="#2f7be0"/><circle cx="60" cy="20" r="9" fill="#fff"/>`,
@@ -88,7 +92,7 @@ Art.kid = (L = {}, size = 120, mood = 'happy') => {
     koptelefoon: `<path d="M24 64 C 22 18 98 18 96 64" stroke="#2d3436" stroke-width="7" fill="none"/><rect x="14" y="56" width="16" height="24" rx="7" fill="#a259ff"/><rect x="90" y="56" width="16" height="24" rx="7" fill="#a259ff"/>`,
     kroon: `<path d="M32 42 L34 14 L47 28 L60 8 L73 28 L86 14 L88 42Z" fill="#ffd32a" stroke="#e1a100" stroke-width="3" stroke-linejoin="round"/><circle cx="60" cy="32" r="5" fill="#ff6b6b"/><circle cx="44" cy="35" r="3.5" fill="#4c9aff"/><circle cx="76" cy="35" r="3.5" fill="#2ecc71"/>`,
     tovenaar: `<path d="M22 46 L64 -12 L98 46Z" fill="#6c5ce7"/><ellipse cx="60" cy="46" rx="44" ry="9" fill="#5241d4"/><path d="M58 14 l2 5 5 1 -4 3 1 5 -4 -3 -4 3 1 -5 -4 -3 5 -1z M74 30 l1.5 3.5 3.5 .5 -2.5 2 1 3.5 -3 -2 -3 2 1 -3.5 -2.5 -2 3.5 -.5z" fill="#ffe066"/>`
-  }[L.hat] || '';
+  }[L.hat] || Art.extraPart('hat', L, id);
   const mouth = mood === 'sad' ? `<path d="M51 84 Q60 77 69 84" fill="none" stroke="#2d3436" stroke-width="3" stroke-linecap="round"/>` : `<path d="M49 78 Q60 92 71 78Z" fill="#c0392b"/><path d="M53 83 Q60 88 67 83" fill="#ff8a8a"/>`;
   return `<svg class="kid" viewBox="0 -16 120 158" width="${size}" height="${size * 158 / 120}" aria-hidden="true">
     <defs><clipPath id="${id}"><path d="M24 142 C 24 112 38 100 60 100 C 82 100 96 112 96 142Z"/></clipPath></defs>
