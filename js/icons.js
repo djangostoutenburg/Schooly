@@ -112,6 +112,9 @@
     boeken: `${R(10, 40, 44, 12, 3, '#ff5a5f')}${R(14, 28, 40, 12, 3, '#4c9aff')}${R(8, 16, 42, 12, 3, '#2ecc71')}${P('M14 22 H42 M20 34 H48 M16 46 H46', 'none', 'stroke="#fff" stroke-width="2"')}`,
     check: `${C(32, 32, 26, '#2ecc71')}${P('M20 33 L28 41 L44 24', 'none', 'stroke="#fff" stroke-width="6"')}`,
     diamant: `${P('M16 10 H48 L60 24 L32 58 L4 24Z', '#7df9ff')}${P('M4 24 H60 M16 10 L24 24 L32 58 L40 24 L48 10 M24 24 L32 10 L40 24', 'none', 'stroke-width="2"')}${hl('M18 14 H26 L20 22Z')}`,
+    bord: `${R(6, 8, 52, 36, 5, '#8a5a32')}${R(10, 12, 44, 28, 3, '#2e8b57')}${P('M16 22 H24 M20 18 V26 M30 22 H38 M44 18 L40 26', 'none', 'stroke="#fff" stroke-width="2.6"')}${P('M16 32 H34', 'none', 'stroke="#fff" stroke-width="2" opacity=".6"')}${P('M20 44 L14 58 M44 44 L50 58', 'none', 'stroke-width="4"')}${R(40, 40, 10, 4, 1.5, '#fff')}${hl('M12 14 H30 V16 H12Z')}`,
+    pauze: `${C(32, 32, 26, '#4c9aff')}${R(22, 19, 7, 26, 3, '#fff')}${R(35, 19, 7, 26, 3, '#fff')}${hl('M14 22 C 18 14 26 10 32 10 C 24 14 20 18 17 26Z')}`,
+    bericht: `${P('M8 12 H56 C 59 12 60 13 60 16 V40 C 60 43 59 44 56 44 H26 L14 56 V44 H8 C 5 44 4 43 4 40 V16 C 4 13 5 12 8 12Z', '#ffcc33')}${P('M14 24 H50 M14 33 H40', 'none', 'stroke-width="3.4"')}${hl('M8 16 H30 V19 H8Z')}`,
     microfoon: `${R(22, 4, 20, 34, 10, '#ff5a5f')}${P('M22 20 H30 M22 27 H30', 'none', 'stroke="#fff" stroke-width="2.4" opacity=".8"')}${P('M14 28 C 14 40 22 46 32 46 C 42 46 50 40 50 28', 'none', 'stroke-width="4"')}${P('M32 46 V56 M22 58 H42', 'none', 'stroke-width="4"')}${hl('M26 10 C 27 7 30 6 31 7 V16 C 28 15 26 13 26 10Z')}`,
     luidspreker: `${P('M8 24 H18 L32 12 V52 L18 40 H8Z', '#4c9aff')}${P('M40 22 C 46 28 46 36 40 42 M46 16 C 56 26 56 38 46 48', 'none', 'stroke-width="4"')}`,
     /* wijzend handje (voor het introductiefilmpje): wijsvinger omhoog, de top zit linksboven (ongeveer 22,6) */

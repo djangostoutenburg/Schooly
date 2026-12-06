@@ -10,7 +10,8 @@
     const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode('slimzy-toegang'), iterations: 150000, hash: 'SHA-256' }, base, 256);
     return hex(bits) === HASH;
   }
-  const open = () => { try { return localStorage.getItem(KEY) === HASH; } catch (e) { return false; } };
+  /* leerlingen die via de QR-code van de klas binnenkomen, hoeven de code niet te weten: zij zien alleen de les */
+  const open = () => { if (/^#\/klas\/mee\//.test(location.hash)) return true; try { return localStorage.getItem(KEY) === HASH; } catch (e) { return false; } };
   const _init = App.init;
   App.init = function () {
     if (open()) return _init.call(this);

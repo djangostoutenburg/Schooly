@@ -207,6 +207,14 @@
         <p>In het ouderportaal, beveiligd met een pincode, zie je de voortgang per vak. Je stelt er ook de groep, de voorleesstem en een inlogcode per kind in. Meerdere kinderen kunnen op één apparaat oefenen.</p>
       </div></section>
 
+      ${typeof Klas !== 'undefined' && Klas.allowed() ? `<section class="ln-blk ln-klas"><div class="ln-in">
+        <div class="ln-ill kl-lill" aria-hidden="true"><div class="kl-lboard"><span class="kl-lqr">${(() => { try { const q = qrcode(0, 'L'); q.addData(Klas.joinUrl('00000')); q.make(); return q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); } catch (e) { return ''; } })()}</span><b>Doe mee!</b><small>Code 48213</small></div>
+          <div class="kl-lkids">${KIDS.map((k, i) => `<span class="kl-lkid" style="--d:${i * .4}s">${Art.kidHead(k, 46)}<i>${Ico.check}</i></span>`).join('')}</div></div>
+        <h2>Ook voor in de klas</h2>
+        <p>Juf of meester? Geef les met Slimzy via je telefoon, tablet of het digibord. De leerlingen scannen een QR-code en doen meteen mee op hun eigen apparaat, zonder account. Laat Olli een onderwerp uitleggen, speel samen een quiz met punten, of laat iedereen in eigen tempo oefenen terwijl jij live ziet wie hulp nodig heeft.</p>
+        <div class="kl-lbtns"><a class="ln-yel" href="#/klas">Les starten</a><a class="kl-lalt" href="#/klas/mee">Meedoen met een code</a></div>
+      </div></section>` : ''}
+
       <section class="ln-blk ln-price"><div class="ln-in">
         <h2>Eén abonnement voor het hele gezin</h2>
         <p>Probeer alles 14 dagen gratis. Bevalt het, dan kost Slimzy daarna €4,99 per maand.</p>
