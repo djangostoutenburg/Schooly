@@ -1656,3 +1656,7 @@ button.q-owl { position: relative; border: 0; background: none; cursor: pointer;
 .shop-item .si-txt small { font-size: .78rem; }
 @media (max-width: 520px) { .shop-item.today-big { flex-wrap: wrap; justify-content: center; text-align: center; } .shop-item.today-big .si-txt { align-items: center; } }
 @media (prefers-reduced-motion: reduce) { .nw-badge { animation: none; } }
+
+/* geen schuifbalken: scrollen kan gewoon, maar het voelt als een echte app */
+html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
