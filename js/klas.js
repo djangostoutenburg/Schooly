@@ -552,7 +552,10 @@ const Klas = (() => {
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
     Speech.stop(); this.prevView = 'klas'; this.underCover = false; this.started = true; this.say = null;
     document.body.dataset.view = 'klas';
-    $('#hudwrap').innerHTML = ''; $('#navwrap').innerHTML = '';
+    $('#hudwrap').innerHTML = '';
+    /* de voorbereiding van de les heeft het menu onderin (met de knop Klas); tijdens de les en bij leerlingen niet */
+    const withNav = Store.profile && a !== 'mee' && !(a === 'les' && H);
+    if (withNav) { $('#hudwrap').innerHTML = this.hud(Store.profile); this.bindHud(); this.setNav('klas'); } else $('#navwrap').innerHTML = '';
     try { this.scene('kaart'); } catch (e) { }
     const m = $('#main'); m.innerHTML = ''; m.style.transform = ''; m.style.opacity = ''; Scroller.to(0);
     if (!allowed()) { m.innerHTML = `<div class="kl"><div class="panel kl-msgbox"><span class="kl-owl">${Art.owl('sad', 90)}</span><h2>De klasmodus staat uit</h2><p>Deze Slimzy is ingesteld zonder klasmodus.</p><a class="btn" href="#/welkom">Terug</a></div></div>`; return; }

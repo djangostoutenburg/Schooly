@@ -2124,3 +2124,21 @@ html, body { height: 100%; overflow: hidden; }
 }
 body.kl-printing .kl-modal { position: static; background: none; backdrop-filter: none; }
 @media print { body.kl-printing > *:not(.kl-modal) { display: none !important; } body:not(.kl-printing) .kl-top, body:not(.kl-printing) .row { display: none !important; } }
+
+/* ---------- schuifbaar menu onderin ---------- */
+.bottomnav { overflow: hidden; }
+.nav-scroll { position: relative; display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.nav-scroll::-webkit-scrollbar { display: none; }
+.nav-scroll a { flex: 1 0 76px; scroll-snap-align: start; }
+.bottomnav .nav-ind { top: 0; bottom: 0; left: 0; width: 0; transition: left .42s cubic-bezier(.3, 1.4, .5, 1), width .3s; }
+.bottomnav.scrolly:not(.at-end) .nav-scroll { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 70px), rgba(0,0,0,.15)); mask-image: linear-gradient(90deg, #000 calc(100% - 70px), rgba(0,0,0,.15)); }
+.bottomnav.scrolly.at-end:not(.at-start) .nav-scroll { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 70px), rgba(0,0,0,.15)); mask-image: linear-gradient(270deg, #000 calc(100% - 70px), rgba(0,0,0,.15)); }
+.nav-more { display: none; position: absolute; right: 6px; top: 50%; z-index: 3; width: 34px; height: 34px; margin-top: -17px; border-radius: 50%; background: var(--primary); color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.2); place-items: center; animation: navnudge 1.6s ease-in-out infinite; }
+.bottomnav.scrolly .nav-more { display: grid; }
+.bottomnav.at-end .nav-more { right: auto; left: 6px; transform: scaleX(-1); animation: none; }
+@keyframes navnudge { 50% { transform: translateX(4px); } }
+@media (max-width: 640px) { .nav-more { margin-top: calc(-17px - env(safe-area-inset-bottom) / 2); } .nav-scroll a { flex-basis: 70px; } }
+@media (orientation: landscape) and (min-width: 900px) and (hover: none) and (pointer: coarse) {
+  #navwrap .bottomnav .nav-scroll { flex-direction: column; gap: 2px; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  #navwrap .bottomnav .nav-more { display: none; }
+}

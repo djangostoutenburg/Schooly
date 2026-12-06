@@ -183,6 +183,7 @@ const App = {
   },
   setNav(view) {
     const items = [['home', 'Kaart', 'kaart', '#/home'], ['games', 'Spellen', 'spellen', '#/games'], ['shop', 'Mijn figuur', 'figuur', '#/shop'], ['badges', 'Prijzen', 'prijzen', '#/badges'], ['parents', 'Ouders', 'ouders', '#/parents']];
+    if (typeof Klas !== 'undefined' && Klas.allowed()) items.push(['klas', 'Klas', Ico.bord, '#/klas']);
     const act = view === 'subject' ? 'home' : view === 'kamer' ? 'shop' : view, i = items.findIndex(x => x[0] === act), p = Store.profile;
     const cheap = Math.min(...Object.entries(SHOP).flatMap(([k, c]) => c.items.filter(([id]) => !p.owned.includes(k + ':' + id)).map(x => x[1])));
     if (act === 'badges') p.badgesSeen = p.badges.length;
@@ -191,8 +192,16 @@ const App = {
     const dots = { home: p.daily !== today(), shop: (p.coins >= cheap && p.coins > (p.shopSeen || 0)) || Winkel.unseen(p), badges: p.badges.length > (p.badgesSeen || 0) };
     let nav = $('#navwrap .bottomnav');
     if (!nav) {
-      $('#navwrap').innerHTML = `<button class="nav-tog" id="navtog" aria-label="Menu in- of uitklappen"><i class="nt-open">${Ico.menu}</i><i class="nt-close">${Ico.inklap}</i><span>Menu</span></button><nav class="bottomnav" aria-label="Menu"><span class="nav-ind"></span>${items.map(([v, l, ic, h]) => `<a href="${h}" data-v="${v}"><i>${Art.icons[ic]}<b class="dot"></b></i><span>${l}</span></a>`).join('')}</nav>`;
+      $('#navwrap').innerHTML = `<button class="nav-tog" id="navtog" aria-label="Menu in- of uitklappen"><i class="nt-open">${Ico.menu}</i><i class="nt-close">${Ico.inklap}</i><span>Menu</span></button><nav class="bottomnav" aria-label="Menu"><div class="nav-scroll"><span class="nav-ind"></span>${items.map(([v, l, ic, h]) => `<a href="${h}" data-v="${v}"><i>${ic.startsWith('<') ? ic : Art.icons[ic]}<b class="dot"></b></i><span>${l}</span></a>`).join('')}</div>
+        <button class="nav-more" aria-label="Meer knoppen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></nav>`;
       nav = $('#navwrap .bottomnav');
+      /* schuifbaar menu: rand en pijltje laten zien dat er meer knoppen zijn */
+      const sc = $('.nav-scroll', nav), more = $('.nav-more', nav);
+      const edges = () => { const over = sc.scrollWidth > sc.clientWidth + 2, end = sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 4; nav.classList.toggle('scrolly', over); nav.classList.toggle('at-end', over && end); nav.classList.toggle('at-start', sc.scrollLeft <= 4); };
+      sc.addEventListener('scroll', edges, { passive: true }); addEventListener('resize', edges);
+      more.onclick = () => { Sound.click(); sc.scrollBy({ left: nav.classList.contains('at-end') ? -sc.scrollWidth : sc.clientWidth * .7, behavior: 'smooth' }); };
+      this._navEdges = edges;
+      requestAnimationFrame(() => { edges(); if (nav.classList.contains('scrolly')) { let seen = false; try { seen = sessionStorage.getItem('slimzy-nav-hint'); sessionStorage.setItem('slimzy-nav-hint', '1'); } catch (e) { } if (!seen) { setTimeout(() => sc.scrollTo({ left: 70, behavior: 'smooth' }), 900); setTimeout(() => sc.scrollTo({ left: 0, behavior: 'smooth' }), 1700); } } });
       /* liggende tablet: menuknop links bovenin, het menu klapt eronder uit als lijst */
       $('#navtog').onclick = () => { const w = $('#navwrap'); w.classList.toggle('mini'); Sound.click(); };
       if (!this._navDoc) { this._navDoc = true; document.addEventListener('pointerdown', e => { const w = $('#navwrap'); if (w && !w.contains(e.target)) w.classList.add('mini'); }); }
@@ -201,6 +210,13 @@ const App = {
     nav.style.setProperty('--i', Math.max(0, i));
     nav.classList.toggle('noind', i < 0);
     $$('a', nav).forEach(x => { const on = x.dataset.v === act; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); x.classList.toggle('has-dot', !!dots[x.dataset.v] && !on); });
+    /* het lichte vlakje onder de actieve knop, en die knop in beeld schuiven */
+    requestAnimationFrame(() => {
+      const a = $('a.on', nav), ind = $('.nav-ind', nav), sc = $('.nav-scroll', nav); if (!sc) return;
+      if (a && ind) { ind.style.left = a.offsetLeft + 'px'; ind.style.width = a.offsetWidth + 'px'; }
+      if (a && (a.offsetLeft < sc.scrollLeft || a.offsetLeft + a.offsetWidth > sc.scrollLeft + sc.clientWidth)) sc.scrollTo({ left: a.offsetLeft - 20, behavior: 'smooth' });
+      if (this._navEdges) this._navEdges();
+    });
   },
 
   /* ---------- HUD & navigatie ---------- */
