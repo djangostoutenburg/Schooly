@@ -62,8 +62,14 @@
         <h1>Ontdek hoe leuk oefenen kan zijn</h1>
         <p>Slimzy heeft ${GAMES.length} leerspellen en honderden oefenvragen voor rekenen, taal, spelling, Engels en wereldoriëntatie. In het ouderportaal volg je eenvoudig de voortgang.</p>
         <div class="ln-hnote"><span>${IC.star}</span>14 dagen gratis proberen · daarna €4,99 per maand · geen betaalgegevens nodig</div>
-        <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="${NEW}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p></div></a>`).join('')}</div>
+        <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="${NEW}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p><span class="ln-play"><i></i>Bekijk het filmpje</span></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
+
+      <section class="ln-blk ln-filmblk"><div class="ln-in">
+        <h2>Zo ziet oefenen met Slimzy eruit</h2>
+        <div class="ln-film-tabs" role="tablist">${[[3, 'Groep 3 en 4'], [5, 'Groep 5 en 6'], [7, 'Groep 7 en 8']].map(([g, l], k) => `<button role="tab" data-g="${g}" class="${k ? '' : 'on'}">${l}</button>`).join('')}</div>
+        <div class="ln-film" id="lnfilm"></div>
+      </div></section>
 
       <section class="ln-blk"><div class="ln-in">
         <div class="ln-ill ln-stairs" aria-hidden="true"><div class="ln-st">${steps}</div><span class="ln-st-owl">${Art.owl('cheer', 96)}</span></div>
@@ -118,14 +124,22 @@
         <nav><a href="${LOGIN}">Inloggen</a><button data-price>Prijs</button><button data-faq>Veelgestelde vragen</button></nav>
         <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
-    if (!Cloud.on) $$('.ln-yel, .ln-gc', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(+a.dataset.groep || 5); });
+    if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });
+    /* groepkaart: eerst een kort filmpje over die groep, daarna beginnen */
+    $$('.ln-gc', m).forEach(a => a.onclick = e => { e.preventDefault(); const g = +a.dataset.groep || 5; Intro.open(g, () => Cloud.on ? this.go(a.getAttribute('href')) : this.quickStart(g)); });
+    /* filmpje op de pagina zelf: speelt alleen als het in beeld is */
+    let film = null, filmG = 3, seen = false;
+    const host = $('#lnfilm', m), startFilm = () => { if (film) film.stop(); film = Intro.play(host, filmG, { loop: true, sound: false }); };
+    $$('.ln-film-tabs button', m).forEach(b => b.onclick = () => { filmG = +b.dataset.g; $$('.ln-film-tabs button', m).forEach(x => x.classList.toggle('on', x === b)); startFilm(); });
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(([en]) => { if (en.isIntersecting) { if (!film) startFilm(); seen = true; } else if (film && seen) { film.stop(); film = null; } }, { threshold: .35 }) : null;
+    if (io) io.observe(host); else startFilm();
     $('#lndl', m).onclick = () => this.installApp();
     $('[data-faq]', m).onclick = () => scrollToEl($('.ln-faqs', m), 'start', 80);
     $('[data-price]', m).onclick = () => scrollToEl($('.ln-price', m), 'start', 80);
     /* koptekst krijgt een schaduw zodra je scrolt */
     const top = $('.ln-top', m), onScroll = () => top.classList.toggle('sc', Scroller.y > 8);
     const offScroll = Scroller.on(onScroll); onScroll();
-    this.cleanup = offScroll;
+    this.cleanup = () => { offScroll(); if (io) io.disconnect(); if (film) film.stop(); $$('.film-modal').forEach(x => x.remove()); };
   };
 
   /* ---------- inloggen ---------- */

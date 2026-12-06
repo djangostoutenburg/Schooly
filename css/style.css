@@ -1696,3 +1696,125 @@ html, body { height: 100%; overflow: hidden; }
 .plan-today small { width: 100%; }
 .plan-prog { margin: 0; padding-left: 18px; }
 .plan-prog .up { color: #1e9e57; font-weight: 700; }
+
+/* ---------- introductiefilmpjes (js/intro.js) ---------- */
+.film { --fc: #6c4ef2; position: relative; width: 100%; aspect-ratio: 16 / 10.5; border-radius: 28px; padding: 10px; background: #2d2550; box-shadow: 0 14px 0 rgba(45, 37, 80, .18), 0 20px 40px rgba(45, 37, 80, .25); }
+.film-screen { position: relative; width: 100%; height: 100%; border-radius: 19px; overflow: hidden; background: linear-gradient(#7fd3ff, #c8f0ff); font-family: var(--font); color: #2d2550; container-type: size; }
+.fs { position: absolute; inset: 0; opacity: 0; transition: opacity .45s; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.fs.on { opacity: 1; }
+.f-burst { position: absolute; left: 50%; top: 50%; width: 260cqmax; height: 260cqmax; margin: -130cqmax 0 0 -130cqmax; background: repeating-conic-gradient(from 0deg, var(--fc) 0 10deg, color-mix(in srgb, var(--fc) 78%, #fff) 10deg 20deg); animation: fspin 18s linear infinite; }
+.f-burst.soft { background: repeating-conic-gradient(from 0deg, #ffe9a8 0 10deg, #fff4cf 10deg 20deg); }
+@keyframes fspin { to { transform: rotate(360deg); } }
+.f-owl { position: relative; z-index: 2; display: block; }
+.f-owl svg { width: 30cqh; height: auto; display: block; }
+.fs.go .f-owl { animation: fpop .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes fpop { from { transform: scale(0) rotate(-20deg); } to { transform: none; } }
+.f-bubble { position: absolute; z-index: 3; left: 58%; top: 18%; background: #fff; padding: 2.4cqh 3.4cqh; border-radius: 3cqh; font-size: 6cqh; font-weight: 700; box-shadow: 0 1cqh 0 rgba(0, 0, 0, .12); opacity: 0; }
+.fs-hallo.go .f-bubble { animation: fbub .5s .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+.fs-hallo.go .f-owl { animation: fpop .7s cubic-bezier(.3, 1.6, .5, 1) both, fbob 1.2s 1s ease-in-out infinite; }
+@keyframes fbub { from { opacity: 0; transform: scale(.3) translateY(4cqh); } to { opacity: 1; transform: none; } }
+@keyframes fbob { 50% { transform: translateY(-2.5cqh) rotate(-4deg); } }
+/* vraagscherm, net als in de app */
+.fs-vraag { flex-direction: column; justify-content: flex-start; gap: 5cqh; padding: 2.5cqh 5cqh; background: linear-gradient(#bfeaff, #e6f7ff); }
+.f-top { width: 100%; display: flex; align-items: center; gap: 3cqh; }
+.f-bar { flex: 1; height: 2.6cqh; background: rgba(45, 37, 80, .12); border-radius: 2cqh; overflow: hidden; }
+.f-bar i { display: block; height: 100%; width: 20%; background: linear-gradient(90deg, #ffd32a, #ff9f43); border-radius: 2cqh; transition: width .6s; }
+.f-coins, .f-total { display: inline-flex; align-items: center; gap: 1cqh; background: #fff; border-radius: 4cqh; padding: .8cqh 2.4cqh .8cqh 1cqh; font-weight: 700; font-size: 4.6cqh; }
+.f-coins i, .f-total i { width: 5.5cqh; height: 5.5cqh; display: block; } .f-coins svg, .f-total svg { width: 100%; height: 100%; }
+.f-card { background: #fff; border-radius: 4cqh; padding: 2.6cqh 4cqh; text-align: center; box-shadow: 0 1.2cqh 0 rgba(45, 37, 80, .1); display: flex; flex-direction: column; align-items: center; gap: 1cqh; min-width: 60%; }
+.f-card small { font-size: 3.2cqh; opacity: .6; font-weight: 600; }
+.f-card b { font-size: 7.5cqh; line-height: 1.15; } .f-card b.big { font-size: 13cqh; }
+.f-pics { display: flex; gap: 1.5cqh; }
+.f-pics span { width: 16cqh; height: 16cqh; display: block; }
+.f-pics svg { width: 100%; height: 100%; }
+.fs-vraag.go .f-card { animation: fbub .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+.fs-vraag.go .f-pics span { animation: fbub .45s calc(.3s + var(--d)) cubic-bezier(.3, 1.6, .5, 1) both; }
+.f-opts { display: flex; gap: 3cqh; }
+.f-opt { min-width: 21cqh; padding: 2.8cqh 4.5cqh; text-align: center; font-size: 8cqh; font-weight: 700; background: #fff; border-radius: 3cqh; box-shadow: 0 1.2cqh 0 #c9c2ee; transition: transform .15s, background .2s, color .2s, box-shadow .2s; }
+.fs-vraag.go .f-opt { animation: fbub .45s .55s cubic-bezier(.3, 1.6, .5, 1) both; }
+.fs-vraag.go .f-opt:nth-child(2) { animation-delay: .65s; } .fs-vraag.go .f-opt:nth-child(3) { animation-delay: .75s; }
+.f-opt.good { background: #2ecc71; color: #fff; box-shadow: 0 1.2cqh 0 #1e9e57; animation: fgood .5s both !important; }
+@keyframes fgood { 40% { transform: scale(1.15); } to { transform: none; } }
+.fs-vraag .f-owl.small { position: absolute; left: 3cqh; bottom: 2cqh; }
+.fs-vraag .f-owl.small svg { width: 21cqh; }
+.f-star { position: absolute; right: 8cqh; bottom: 10cqh; width: 16cqh; height: 16cqh; opacity: 0; z-index: 3; }
+.f-star svg { width: 100%; height: 100%; }
+.fs-vraag.ok .f-star { animation: fstar 1s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes fstar { 0% { opacity: 0; transform: scale(0) rotate(-90deg); } 40% { opacity: 1; transform: scale(1.3) rotate(10deg); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translate(10cqh, -50cqh) scale(.4); } }
+.fs-vraag.ok .f-owl.small { animation: fjump .5s 2 ease-in-out; }
+@keyframes fjump { 50% { transform: translateY(-4cqh); } }
+/* handje */
+.f-hand { position: absolute; left: 0; top: 0; width: 13cqh; height: 13cqh; margin: -1.5cqh 0 0 -4cqh; z-index: 10; opacity: 0; transform: translate(80cqw, 110cqh); transition: transform .8s cubic-bezier(.4, 0, .2, 1), opacity .3s; filter: drop-shadow(0 1cqh 1cqh rgba(0, 0, 0, .2)); }
+.f-hand.show { opacity: 1; }
+.f-hand svg { width: 100%; height: 100%; transition: transform .15s; }
+.f-hand.tap svg { transform: scale(.8); }
+/* munten */
+.fs-munten .f-owl { margin-top: 6cqh; }
+.fs-munten .f-total { position: absolute; z-index: 3; top: 6cqh; left: 50%; transform: translateX(-50%); font-size: 7cqh; padding: 1.2cqh 3.4cqh 1.2cqh 1.4cqh; }
+.fs-munten .f-total i { width: 8cqh; height: 8cqh; }
+.f-fly { position: absolute; z-index: 2; left: 50%; top: 55%; width: 9cqh; height: 9cqh; margin: -4.5cqh; opacity: 0; }
+.f-fly svg { width: 100%; height: 100%; }
+.fs-munten.go .f-fly { animation: ffly 1.3s var(--d) cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes ffly { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) rotate(calc(-1 * var(--a))) scale(.3); } 35% { opacity: 1; transform: rotate(var(--a)) translateY(-26cqh) rotate(calc(-1 * var(--a))) scale(1.1); } 100% { opacity: 0; transform: translate(0, -42cqh) scale(.4); } }
+.f-stars { position: absolute; z-index: 3; bottom: 6cqh; display: flex; gap: 2cqh; }
+.f-stars span { width: 12cqh; height: 12cqh; display: block; }
+.f-stars svg { width: 100%; height: 100%; }
+.fs-munten.go .f-stars span { animation: fpop .6s var(--d) cubic-bezier(.3, 1.8, .5, 1) both; }
+/* figuurtje */
+.f-stage { position: relative; z-index: 2; width: 42cqh; height: 56cqh; }
+.f-stage::after { content: ''; position: absolute; left: 5%; right: 5%; bottom: -1cqh; height: 5cqh; border-radius: 50%; background: #a259ff; z-index: -1; }
+.f-kid { position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-end; transition: opacity .3s; }
+.f-kid svg.kid { width: 100%; height: auto; }
+.f-kid.prize { opacity: 0; }
+.fs-figuur.ok .f-kid { opacity: 0; } .fs-figuur.ok .f-kid.prize { opacity: 1; animation: fgood .5s both; }
+.f-shopcard { position: absolute; z-index: 3; right: 8cqh; top: 12cqh; display: flex; flex-direction: column; align-items: center; gap: 1cqh; background: #fff; padding: 2cqh 3cqh; border-radius: 3cqh; font-size: 4.4cqh; opacity: 0; box-shadow: 0 1cqh 0 rgba(0, 0, 0, .1); }
+.f-shopcard .kid-head { width: 14cqh !important; height: 14cqh !important; } .f-shopcard .kid-head svg { width: 100%; height: 100%; }
+.fs-figuur.ok .f-shopcard { animation: fbub .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+/* toets */
+.fs-toets { background: linear-gradient(#e9e3ff, #f7f5ff); }
+.f-card.wide { min-width: 70%; }
+.f-chart { display: flex; gap: 6cqh; align-items: flex-end; height: 38cqh; padding-top: 2cqh; }
+.f-chart > div { display: flex; flex-direction: column; align-items: center; gap: 1cqh; height: 100%; justify-content: flex-end; }
+.f-chart span { position: relative; width: 13cqh; height: 0; border-radius: 2cqh 2cqh 0 0; background: linear-gradient(#8f6bff, #6c4ef2); }
+.fs-toets.go .f-chart span { animation: fbar .9s var(--d) cubic-bezier(.3, 1.3, .5, 1) both; }
+@keyframes fbar { from { height: 0; } to { height: var(--h); } }
+.f-chart em { position: absolute; top: -5.5cqh; left: 50%; transform: translateX(-50%); font-style: normal; font-weight: 700; font-size: 4cqh; }
+.f-chart small { font-size: 3.4cqh !important; }
+.fs-toets .f-owl.small { position: absolute; right: 4cqh; bottom: 3cqh; } .fs-toets .f-owl.small svg { width: 19cqh; }
+/* einde */
+.fs-eind { flex-direction: column; gap: 1cqh; }
+.f-logo { position: relative; z-index: 2; font-size: 13cqh; color: #fff; text-shadow: 0 1cqh 0 rgba(45, 37, 80, .35); }
+.f-tag { position: relative; z-index: 2; font-size: 4.4cqh; font-weight: 700; color: #fff; background: rgba(45, 37, 80, .35); padding: 1cqh 3cqh; border-radius: 3cqh; }
+.fs-eind.go .f-logo { animation: fbub .5s .4s cubic-bezier(.3, 1.6, .5, 1) both; } .fs-eind.go .f-tag { animation: fbub .5s .6s both; }
+/* onder het filmpje: voortgang en uitleg */
+.film-dots { display: flex; gap: 6px; margin: 14px 4px 0; }
+.film-dots i { flex: 1; height: 6px; border-radius: 4px; background: rgba(45, 37, 80, .15); overflow: hidden; }
+.film-dots i b { display: block; height: 100%; width: 0; background: var(--fc, #6c4ef2); border-radius: 4px; }
+.film-dots i.done b { width: 100%; }
+.film-dots i.now b { animation: fdot var(--t, 3s) linear both; }
+@keyframes fdot { to { width: 100%; } }
+.film-cap { min-height: 3em; margin: 10px 4px 0; font-size: 1.05rem; font-weight: 600; text-align: center; color: #2d2550; }
+/* groot scherm over de pagina */
+.film-modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: rgba(30, 24, 60, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .3s; overflow-y: auto; }
+.film-modal.on { opacity: 1; }
+.fm-in { position: relative; width: min(760px, 100%); background: #fff; border-radius: 28px; padding: 18px 18px 20px; transform: translateY(30px) scale(.96); transition: transform .4s cubic-bezier(.3, 1.4, .5, 1); }
+.film-modal.on .fm-in { transform: none; }
+.fm-in h2 { margin: 2px 0 14px; text-align: center; font-size: 1.35rem; padding: 0 70px; }
+.fm-x { position: absolute; left: 14px; top: 14px; display: inline-flex; align-items: center; gap: 4px; background: #f3f1ff; border-radius: 14px; padding: 6px 12px 6px 6px; font-weight: 700; font-size: .9rem; color: #2d2550; }
+.fm-x svg { width: 22px; height: 22px; }
+.fm-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+.fm-btns button { padding: 12px 20px; border-radius: 18px; font-weight: 700; font-size: 1.05rem; }
+.fm-again { background: #f3f1ff; color: #2d2550; }
+.fm-go { background: #ffd32a; color: #2d2550; box-shadow: 0 5px 0 #e1a100; }
+.film-modal.ended .fm-go { animation: nwpuls 1.2s ease-in-out infinite; }
+@media (max-width: 560px) { .fm-in h2 { font-size: 1.1rem; padding: 0 0 0 76px; text-align: left; } .film { padding: 7px; border-radius: 20px; } .film-screen { border-radius: 14px; } }
+/* filmpje op de landingspagina */
+.ln-film { max-width: 760px; margin: 0 auto; }
+.ln-film-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+.ln-film-tabs button { padding: 8px 16px; border-radius: 16px; background: #fff; font-weight: 700; color: #2d2550; box-shadow: 0 4px 0 rgba(45, 37, 80, .1); }
+.ln-film-tabs button.on { background: #2d2550; color: #fff; }
+.ln-gc p:has(+ .ln-play) { margin-bottom: 8px; }
+.ln-gc .ln-play { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px; font-size: .85rem; font-weight: 700; color: #6c4ef2; background: #f1eaff; padding: 3px 10px 3px 4px; border-radius: 12px; }
+.ln-gc .ln-play i { width: 20px; height: 20px; border-radius: 50%; background: #6c4ef2; display: grid; place-items: center; }
+.ln-gc .ln-play i::after { content: ''; border-left: 7px solid #fff; border-top: 5px solid transparent; border-bottom: 5px solid transparent; margin-left: 2px; }
+@media (prefers-reduced-motion: reduce) { .f-burst { animation: none; } }
