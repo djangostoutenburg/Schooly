@@ -12,3 +12,4 @@
 ## Opstarten
 - Zet geen inline `<style>` en geen `onload`-attributen in `index.html`: dat breekt het laden in de Claude-app op iOS. Alleen gewone `<script src>`-regels toevoegen.
 - Nieuw JS-bestand: voeg het toe aan `index.html` en aan `FILES` in `sw.js`, en verhoog de cacheversie in `sw.js`.
+  - Uitzondering: `js/stem-worker.js` is een Web Worker (rekent de stem uit). Die staat alleen in `FILES`, niet als `<script>` in `index.html`.

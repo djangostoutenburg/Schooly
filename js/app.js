@@ -66,7 +66,15 @@ const App = {
       this.splash();
       Cloud.init().then(() => { if (Cloud.user && cur && Store.data.profiles.some(x => x.id === cur) && !/welkom/.test(location.hash)) Store.data.current = cur; this.route(); });
     } else { this.route(); this.splash(); }
-    try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
+    try {
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('sw.js').catch(() => { });
+        /* de service worker zet 'cross-origin isolation' aan (snellere stem): die werkt pas na één keer herladen */
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          try { if (!self.crossOriginIsolated && !sessionStorage.getItem('slimzy-coi')) { sessionStorage.setItem('slimzy-coi', '1'); if (!Speech.busy) location.reload(); } } catch (e) { }
+        });
+      }
+    } catch (e) { }
   },
   go(h) { location.hash = h; },
   scene(key) { if (this.sceneKey !== key) { this.sceneKey = key; $('#scene').innerHTML = Art.scene(key); } },
@@ -432,7 +440,7 @@ const App = {
         <button class="coach-x" aria-label="Sluiten">×</button>
       </div></div>`);
     document.body.appendChild(el);
-    let i = 0, timer = null;
+    let i = 0, timer = null, adv = null;
     const txt = $('.coach-txt', el), nxt = $('.coach-next', el), say = $('.coach-say', el);
     const plain = x => x.replace(/<[^>]+>/g, '');
     const show = auto => {
@@ -452,10 +460,23 @@ const App = {
       };
       timer = setInterval(tick, 60); tick();
       if (lines[i + 1]) Speech.prefetch(plain(lines[i + 1])); /* volgende uitleg alvast maken terwijl je leest */
+      /* vanzelf door naar de volgende uitleg: als Olli klaar is met praten (of, zonder stem, als je het rustig kon lezen) */
+      clearInterval(adv);
+      if (i < lines.length - 1 && opts.auto !== false) {
+        let quiet = 0; const words2 = plain(line).split(' ').length;
+        adv = setInterval(() => {
+          if (!el.isConnected) return clearInterval(adv);
+          const t = Date.now() - t0, speaking = talks && (Speech.busy || t < 600);
+          if (speaking) { quiet = 0; return; }
+          if (!quiet) quiet = Date.now();
+          const minRead = talks ? words2 * 180 : Math.max(2600, words2 * 330 + 1200);
+          if (k >= words.length && t > minRead && Date.now() - quiet > (talks ? 900 : 0)) { clearInterval(adv); i++; show(auto); }
+        }, 150);
+      }
       if (opts.spot) { const sp = typeof opts.spot === 'function' ? opts.spot(i) : opts.spot; $$('.spot').forEach(x => x.classList.remove('spot')); if (sp) { sp.classList.add('spot'); if (opts.scroll !== false) scrollToEl(sp, 'center'); } }
     };
     const onHash = () => close();
-    const close = () => { removeEventListener('hashchange', onHash); clearInterval(timer); Speech.stop && Speech.stop(); $$('.spot').forEach(x => x.classList.remove('spot')); el.classList.add('out'); setTimeout(() => el.remove(), 220); if (opts.onClose) opts.onClose(); };
+    const close = () => { removeEventListener('hashchange', onHash); clearInterval(timer); clearInterval(adv); Speech.stop && Speech.stop(); $$('.spot').forEach(x => x.classList.remove('spot')); el.classList.add('out'); setTimeout(() => el.remove(), 220); if (opts.onClose) opts.onClose(); };
     nxt.onclick = () => { if (i < lines.length - 1) { i++; show(false); } else close(); };
     say.onclick = () => { if (Speech.busy) Speech.stop(); else Speech.speak(plain(lines[i]), 'nl-NL', .9, say); };
     $('.coach-x', el).onclick = close;

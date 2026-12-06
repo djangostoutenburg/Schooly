@@ -104,7 +104,6 @@ const Stem = {
     const prog = x => { this.progress = x; if (this.onProgress) this.onProgress(x); };
     (async () => {
       const cfg = await this.config();
-      await this.script(this.base + 'ort.wasm.min.js');
       const items = [
         { key: this.ORT, size: 14848852, get: t => this.buf(this.base + 'ort-wasm-simd-threaded.wasm', t) },
         { key: 'st-tekens-' + cfg.name, size: 212141, get: t => this.buf(this.base + 'tekens.json', t) },
@@ -114,14 +113,22 @@ const Stem = {
         } }))
       ];
       const [ortWasm, tekens, dp, te, ve, voc] = await this.fetchAll(items, x => prog(x * .92));
+      this.indexer = JSON.parse(new TextDecoder().decode(tekens));
+      /* eerst proberen in een apart proces (de app blijft dan soepel); lukt dat niet, dan zoals vroeger */
+      try {
+        await this.startWorker(cfg, ortWasm, { dp, te, ve, voc }); prog(1);
+        this.state = 'ready'; this.waiters.splice(0).forEach(([r]) => r(this)); this.cleanOld(); return;
+      } catch (e) { console.warn('Stem: apart proces lukt niet, verder zonder', e); this.worker = null; }
+      const again = async (u, k) => u.buffer.byteLength ? u : await this.kept(k);
+      const [ortW, dpB, teB, veB, vocB] = await Promise.all([again(ortWasm, this.ORT), ...['dp', 'te', 've', 'voc'].map((m, k) => again([dp, te, ve, voc][k], this.partKey(m, cfg)))]);
+      await this.script(this.base + 'ort.wasm.min.js');
       const ort = window.ort;
       ort.env.wasm.wasmPaths = new URL(this.base, location.href).href;
-      ort.env.wasm.wasmBinary = ortWasm.buffer.byteLength === ortWasm.length ? ortWasm.buffer : ortWasm.slice().buffer;
+      ort.env.wasm.wasmBinary = ortW.buffer.byteLength === ortW.length ? ortW.buffer : ortW.slice().buffer;
       ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
       ort.env.wasm.proxy = false;
-      this.indexer = JSON.parse(new TextDecoder().decode(tekens));
       const opt = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }, mk = b => ort.InferenceSession.create(b, opt);
-      this.dp = await mk(dp); prog(.94); this.te = await mk(te); prog(.95); this.ve = await mk(ve); prog(.98); this.voc = await mk(voc);
+      this.dp = await mk(dpB); prog(.94); this.te = await mk(teB); prog(.95); this.ve = await mk(veB); prog(.98); this.voc = await mk(vocB);
       this.styles = {};
       for (const [k, s] of Object.entries(cfg.styles)) this.styles[k] = { ttl: new ort.Tensor('float32', Float32Array.from(s.ttl.data), s.ttl.dims), dp: new ort.Tensor('float32', Float32Array.from(s.dp.data), s.dp.dims) };
       this.state = 'ready'; prog(1);
@@ -133,6 +140,23 @@ const Stem = {
       this.waiters.splice(0).forEach(([, j]) => j(e));
     });
     return p;
+  },
+
+  /* ---------- apart rekenproces (Web Worker) ---------- */
+  worker: null, wid: 0, wwait: {}, threads: 1,
+  wcall(msg, transfer = []) {
+    return new Promise((res, rej) => { const id = ++this.wid; this.wwait[id] = [res, rej]; this.worker.postMessage({ ...msg, id }, transfer); });
+  },
+  startWorker(cfg, ortWasm, models) {
+    const own = u => u.byteOffset === 0 && u.byteLength === u.buffer.byteLength ? u.buffer : u.slice().buffer;
+    const w = this.worker = new Worker('js/stem-worker.js');
+    const failAll = err => { for (const k in this.wwait) { this.wwait[k][1](err); delete this.wwait[k]; } };
+    w.onmessage = e => { const d = e.data, p = this.wwait[d.id]; if (!p) return; delete this.wwait[d.id]; d.ok ? p[0](d) : p[1](new Error(d.msg)); };
+    w.onerror = e => { failAll(new Error((e && e.message) || 'stem-proces fout')); };
+    const bufs = { ortWasm: own(ortWasm), models: {} }; for (const k in models) bufs.models[k] = own(models[k]);
+    const go = this.wcall({ type: 'init', base: new URL(this.base, location.href).href, cfg, ...bufs }, [bufs.ortWasm, ...Object.values(bufs.models)]);
+    const late = new Promise((_, rej) => setTimeout(() => rej(new Error('stem-proces start niet')), 60000));
+    return Promise.race([go, late]).then(d => { this.threads = d.info.threads; }, e => { try { w.terminate(); } catch (x) { } throw e; });
   },
 
   /* tekst klaarmaken zoals het model hem kent (zelfde stappen als de Supertonic-bibliotheek) */
@@ -167,18 +191,25 @@ const Stem = {
     const job = this.queue.splice(k, 1)[0]; this.running = true;
     job.run().then(job.res, job.rej).finally(() => { this.running = false; setTimeout(() => this.pump(), 0); });
   },
-  async make(key, text, { tempo = 1, english = false, mood = null, steps = this.rtf > .85 ? 4 : this.STEPS } = {}) {
+  async make(key, text, { tempo = 1, english = false, mood = null, steps = this.rtf > 1 ? 3 : this.rtf > .7 ? 4 : this.STEPS } = {}) {
     await this.load(key);
     const t0 = performance.now();
-    const ort = window.ort, cfg = this.cfg, v = this.voice(key), st = this.styles[v.style] || this.styles.vrouw;
+    const cfg = this.cfg, v = this.voice(key), sr = cfg.sampleRate;
     const md = mood || { pitch: 1, len: 1, pause: .15 }, pitch = Math.min(1.18, Math.max(.88, v.pitch * md.pitch)); /* niet te hoog: anders klinkt het als een tekenfilm */
     const ids = this.prep(text, english ? 'en' : 'nl'); if (!ids.length) return null;
-    const L = ids.length;
+    /* tempo: groter = langzamer. Hoger afspelen (toonhoogte) maakt het ook sneller: dat wordt hier gecompenseerd */
+    const speed = Math.max(.7, Math.min(2, 1.05 / (tempo * md.len) / pitch));
+    const raw = this.worker ? (await this.wcall({ type: 'make', ids, style: v.style, speed, steps })).pcm : await this.makeHere(v, ids, speed, steps);
+    const pcm = this.trim(raw, sr);
+    this.rtf = (performance.now() - t0) / 1000 / (pcm.length / sr / pitch);
+    return this.wavUrl(pcm, Math.round(sr * pitch), md.pause);
+  },
+  /* zonder apart proces: hier op de pagina rekenen */
+  async makeHere(v, ids, speed, steps) {
+    const ort = window.ort, cfg = this.cfg, st = this.styles[v.style] || this.styles.vrouw, L = ids.length;
     const textIds = new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, L]);
     const textMask = new ort.Tensor('float32', new Float32Array(L).fill(1), [1, 1, L]);
     const [durT] = Object.values(await this.dp.run({ text_ids: textIds, style_dp: st.dp, text_mask: textMask }));
-    /* tempo: groter = langzamer. Hoger afspelen (toonhoogte) maakt het ook sneller: dat wordt hier gecompenseerd */
-    const speed = Math.max(.7, Math.min(2, 1.05 / (tempo * md.len) / pitch));
     const dur = durT.data[0] / speed;
     const [emb] = Object.values(await this.te.run({ text_ids: textIds, style_ttl: st.ttl, text_mask: textMask }));
     const sr = cfg.sampleRate, chunk = cfg.baseChunk * cfg.compress, len = Math.max(1, Math.ceil(dur * sr / chunk)), dim = cfg.latentDim * cfg.compress;
@@ -190,9 +221,7 @@ const Stem = {
     }
     const [wav] = Object.values(await this.voc.run({ latent: xt }));
     const n = Math.min(wav.data.length, Math.round(dur * sr) + Math.round(sr * .05));
-    const pcm = this.trim(wav.data.subarray(0, n), sr);
-    this.rtf = (performance.now() - t0) / 1000 / (pcm.length / sr / pitch);
-    return this.wavUrl(pcm, Math.round(sr * pitch), md.pause);
+    return wav.data.subarray(0, n);
   },
 
   /* knipt de stilte aan begin en eind weg, zodat zinnen vloeiend op elkaar aansluiten */
