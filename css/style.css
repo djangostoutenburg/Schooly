@@ -1663,3 +1663,36 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 /* de pagina zelf scrolt niet meer, alleen #app: zo laat ook de iPhone geen schuifbalk zien */
 html, body { height: 100%; overflow: hidden; }
 #app { position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+
+/* ---------- oefenplan: dagdoelen op de kaart en advies voor ouders ---------- */
+.quest.plan-card { flex-direction: column; align-items: stretch; gap: 8px; background: linear-gradient(135deg, #fff, #ffeef0); box-shadow: 0 6px 0 #ffc2c8; }
+.quest.plan-card.all { background: linear-gradient(135deg, #e6fff0, #b8f5c8); box-shadow: 0 6px 0 #6ee39a; }
+.plan-card .pl-head { display: flex; align-items: center; gap: 12px; }
+.pl-row { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 6px 8px; text-decoration: none; color: inherit; box-shadow: 0 3px 0 rgba(43, 42, 74, .08); }
+.pl-row .pl-ic { width: 40px; height: 40px; flex: none; display: flex; }
+.pl-row .pl-ic svg { width: 100%; height: 100%; }
+.pl-row .pl-txt { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
+.pl-row .pl-txt small { font-size: .8rem; opacity: .7; }
+.pl-row .go { background: #ff5a5f; color: #fff; font-weight: 700; padding: 6px 12px; border-radius: 12px; }
+.pl-row.done { opacity: .75; }
+.pl-row.done .pl-txt b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.pl-ok { width: 30px; height: 30px; display: grid; place-items: center; background: #2ecc71; border-radius: 50%; }
+.pl-ok .ico { width: 20px; height: 20px; }
+.plan-panel h4 { margin: 14px 0 6px; }
+.adv-row { padding: 10px 0; border-bottom: 1px solid #eee9fb; display: flex; flex-direction: column; gap: 4px; }
+.adv-row .adv-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.adv-row .track { height: 10px; background: #eee9fb; border-radius: 6px; overflow: hidden; }
+.adv-row .track div { height: 100%; background: linear-gradient(90deg, #ff6b6b, #ffb020); border-radius: 6px; }
+.adv-row .adv-pick { align-self: flex-start; margin-top: 4px; }
+.adv-tag { font-size: .78rem; font-weight: 700; padding: 2px 10px; border-radius: 10px; }
+.adv-tag.hard { background: #ffe0e0; color: #c0392b; } .adv-tag.mid { background: #fff0d1; color: #b86b00; } .adv-tag.soft { background: #e8f1ff; color: #2f7be0; }
+.adv-none { background: #e6fff0; border-radius: 14px; padding: 10px 14px; }
+.plan-set { margin-top: 12px; background: #f7f5fc; border-radius: 18px; padding: 12px 14px; }
+.toggle.big { font-size: 1.1rem; margin: 0 0 6px; }
+.toggle.big input { width: 22px; height: 22px; }
+.plan-today { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.plan-today span { background: #fff; padding: 4px 12px; border-radius: 12px; display: inline-flex; align-items: center; gap: 4px; }
+.plan-today span.ok { background: #d8f8e4; }
+.plan-today small { width: 100%; }
+.plan-prog { margin: 0; padding-left: 18px; }
+.plan-prog .up { color: #1e9e57; font-weight: 700; }
