@@ -199,7 +199,7 @@ const Klas = (() => {
           <li><b>Afsluiten.</b> Je ziet per leerling hoe het ging en welke vragen lastig waren. Je kunt het overzicht kopiëren of afdrukken.</li></ol>
           <p class="muted">Houd dit scherm open tijdens de les: jouw apparaat is de klas. Namen en antwoorden blijven op jouw apparaat.</p></div>
         ${lessons.length ? `<div class="panel kl-prev"><h3>Vorige lessen</h3>${lessons.slice(0, 6).map((r, k) => `<button class="kl-prev-r" data-k="${k}"><b>${esc(r.name || 'Les')}</b><span>Groep ${r.group} · ${r.list.length} leerlingen · ${new Date(r.when).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</span></button>`).join('')}</div>` : ''}
-        <div class="row center"><a class="btn" href="#/${Store.profile ? 'home' : 'welkom'}">Terug</a></div></div>`;
+        ${Store.profile ? '' : `<div class="row center"><a class="btn" href="#/welkom">Terug</a></div>`}</div>`;
       const save = () => { st.teacher = $('#kteach', m).value.trim(); st.name = $('#kname', m).value.trim(); LS.set('slimzy-klas-keuze', st); };
       $$('#kgroup button', m).forEach(b => b.onclick = () => { save(); st.group = +b.dataset.g; Sound.click(); draw(); });
       $$('#ksubs button', m).forEach(b => b.onclick = () => { save(); const s = b.dataset.s; st.subs = st.subs.includes(s) ? st.subs.filter(x => x !== s) : [...st.subs, s]; Sound.click(); draw(); });
