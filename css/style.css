@@ -2146,3 +2146,12 @@ body.kl-printing .kl-modal { position: static; background: none; backdrop-filter
 .round-btn.klas-btn { display: inline-grid; place-items: center; padding: 6px; }
 .round-btn.klas-btn .ico { width: 100%; height: 100%; }
 .round-btn.klas-btn.on { box-shadow: 0 0 0 3px var(--primary); }
+
+/* vorige lessen: ingedrukt houden om te verwijderen */
+.kl-prev-tip { margin: -4px 0 4px; font-size: .85rem; }
+.kl-prev-r { position: relative; overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.kl-prev-r::after { content: ''; position: absolute; inset: 0; background: rgba(255, 90, 95, .18); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.kl-prev-r.pressing::after { transform: scaleX(1); transition: transform .6s linear; }
+.kl-del { width: min(420px, 100%); text-align: center; }
+.kl-del .row { gap: 10px; }
+.btn.kl-delbtn { background: #ff5a5f; color: #fff; }

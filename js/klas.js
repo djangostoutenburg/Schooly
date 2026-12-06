@@ -198,14 +198,34 @@ const Klas = (() => {
           <li><b>Lesgeven.</b> Kies <b>Uitleg</b> (Olli legt het onderwerp uit op elk scherm), <b>Quiz</b> (samen vraag voor vraag, met punten) of <b>Zelf oefenen</b> (ieder in eigen tempo, jij ziet live wie hulp nodig heeft).</li>
           <li><b>Afsluiten.</b> Je ziet per leerling hoe het ging en welke vragen lastig waren. Je kunt het overzicht kopiëren of afdrukken.</li></ol>
           <p class="muted">Houd dit scherm open tijdens de les: jouw apparaat is de klas. Namen en antwoorden blijven op jouw apparaat.</p></div>
-        ${lessons.length ? `<div class="panel kl-prev"><h3>Vorige lessen</h3>${lessons.slice(0, 6).map((r, k) => `<button class="kl-prev-r" data-k="${k}"><b>${esc(r.name || 'Les')}</b><span>Groep ${r.group} · ${r.list.length} leerlingen · ${new Date(r.when).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</span></button>`).join('')}</div>` : ''}
+        ${lessons.length ? `<div class="panel kl-prev"><h3>Vorige lessen</h3><p class="muted kl-prev-tip">Tik om te bekijken, houd ingedrukt om te verwijderen</p>${lessons.slice(0, 6).map((r, k) => `<button class="kl-prev-r" data-k="${k}"><b>${esc(r.name || 'Les')}</b><span>Groep ${r.group} · ${r.list.length} leerling${r.list.length === 1 ? "" : "en"} · ${new Date(r.when).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</span></button>`).join('')}</div>` : ''}
         ${Store.profile ? '' : `<div class="row center"><a class="btn" href="#/welkom">Terug</a></div>`}</div>`;
       const save = () => { st.teacher = $('#kteach', m).value.trim(); st.name = $('#kname', m).value.trim(); LS.set('slimzy-klas-keuze', st); };
       $$('#kgroup button', m).forEach(b => b.onclick = () => { save(); st.group = +b.dataset.g; Sound.click(); draw(); });
       $$('#ksubs button', m).forEach(b => b.onclick = () => { save(); const s = b.dataset.s; st.subs = st.subs.includes(s) ? st.subs.filter(x => x !== s) : [...st.subs, s]; Sound.click(); draw(); });
       $$('#ktopics button', m).forEach(b => b.onclick = () => { save(); const t = b.dataset.t; st.topics = st.topics.includes(t) ? st.topics.filter(x => x !== t) : [...st.topics, t]; Sound.click(); draw(); });
       [['#klevel', 'level'], ['#kcount', 'count'], ['#ktime', 'time']].forEach(([sel, k]) => $$(sel + ' button', m).forEach(b => b.onclick = () => { save(); st[k] = +b.dataset.v; Sound.click(); draw(); }));
-      $$('.kl-prev-r', m).forEach(b => b.onclick = () => showReport(lessons[+b.dataset.k]));
+      $$('.kl-prev-r', m).forEach(b => {
+        /* tikken = overzicht bekijken; ingedrukt houden (of rechtsklik) = verwijderen */
+        let t = null, long = false;
+        const stop = () => { clearTimeout(t); t = null; b.classList.remove('pressing'); };
+        b.addEventListener('pointerdown', e => { if (e.button > 0) return; long = false; b.classList.add('pressing'); t = setTimeout(() => { stop(); long = true; if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) { } askDelete(lessons[+b.dataset.k]); }, 600); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+        b.addEventListener('contextmenu', e => { e.preventDefault(); if (!long) { stop(); long = true; askDelete(lessons[+b.dataset.k]); } });
+        b.onclick = () => { if (long) { long = false; return; } showReport(lessons[+b.dataset.k]); };
+      });
+      const askDelete = r => {
+        const box = document.createElement('div'); box.className = 'kl-modal';
+        box.innerHTML = `<div class="kl-modal-in panel kl-del"><h3>Les verwijderen?</h3><p><b>${esc(r.name || 'Les')}</b><br><span class="muted">Groep ${r.group} · ${r.list.length} leerling${r.list.length === 1 ? "" : "en"} · ${new Date(r.when).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</span></p><p class="muted">Het overzicht van deze les is daarna weg.</p><div class="row center"><button class="btn" id="kdelno">Annuleren</button><button class="btn kl-delbtn" id="kdelyes">Verwijderen</button></div></div>`;
+        document.body.appendChild(box);
+        const close = () => box.remove();
+        box.onclick = e => { if (e.target === box) close(); };
+        $('#kdelno', box).onclick = () => { Sound.click(); close(); };
+        $('#kdelyes', box).onclick = () => {
+          LS.set('slimzy-klas-lessen', LS.get('slimzy-klas-lessen', []).filter(x => !(x.when === r.when && x.name === r.name)));
+          close(); toast('Les verwijderd'); App.route();
+        };
+      };
       $('#kopen', m).onclick = () => {
         save(); const btn = $('#kopen', m); btn.disabled = true; $('#kerr', m).textContent = 'De klas wordt geopend...';
         const lesson = { teacher: st.teacher, name: st.name || st.topics.map(id => TOPIC[id].name).slice(0, 2).join(' en '), group: st.group, topics: st.topics.slice(), level: st.level, count: st.count, time: st.time };
