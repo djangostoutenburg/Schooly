@@ -615,6 +615,8 @@ const App = {
       const t = Winkel.today();
       grid = `<div class="today"><div class="today-top"><b>Elke dag nieuwe spullen!</b><span class="today-clock">Nieuwe spullen over <span id="tleft">${Winkel.left()}</span></span></div>
         ${card(t.special, true)}<h3 class="today-h">Ook vandaag in de winkel</h3><div class="shop-grid">${t.offers.map(it => card(it)).join('')}</div>
+        ${(sn => sn ? `<div class="seiz" style="--sc:${sn.color}"><div class="seiz-h"><i>${Ico[sn.icon]}</i><div><b>${sn.name}-spullen</b><small>Alleen te koop tot en met ${sn.to[1]} ${['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][sn.to[0] - 1]}. Nog ${sn.days === 1 ? 'vandaag' : sn.days + ' dagen'}!</small></div></div>
+          <div class="shop-grid">${sn.items.map(it => card(it)).join('')}</div></div>` : '')(Winkel.seasonNow())}
         <p class="muted">Alles wat hier ligt blijft daarna bewaard in de andere tabbladen. Morgen en de dagen erna kun je het daar nog steeds vinden en kopen.</p></div>`;
     } else if (tab === 'basis') {
       const sw = (key, list) => `<div class="swatches" data-k="${key}">${list.map(c => `<button class="sw ${L[key] === c ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="kleur"></button>`).join('')}</div>`;

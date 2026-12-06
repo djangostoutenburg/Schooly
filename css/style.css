@@ -1938,3 +1938,10 @@ html, body { height: 100%; overflow: hidden; }
 .mic-msg.bad { color: #d63031; }
 .opt.heard { outline: 4px solid #ffcc33; outline-offset: 2px; }
 #in.heard { box-shadow: 0 0 0 4px #ffcc33; }
+
+/* ---------- seizoensspullen in de winkel ---------- */
+.seiz { margin-top: 18px; padding: 14px; border-radius: 22px; background: color-mix(in srgb, var(--sc) 14%, #fff); border: 3px solid var(--sc); }
+.seiz-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.seiz-h i .ico { width: 44px; height: 44px; }
+.seiz-h b { display: block; font-size: 1.15rem; color: #2d2550; }
+.seiz-h small { color: #5a5280; font-weight: 700; }

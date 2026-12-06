@@ -126,6 +126,71 @@ const Winkel = (() => {
     add(cat, id, pr, `${K[c][2]} ${noun}`, cat === 'pattern' ? f : () => f, false);
   }
 
+  /* ---------- seizoensspullen: alleen te koop in hun eigen periode (zie SEASONS in slim.js) ---------- */
+  const SHAT = {
+    pietenbaret: () => `<ellipse cx="56" cy="38" rx="38" ry="12" fill="#e84393" transform="rotate(-8 56 38)"/><path d="M24 50 C 32 40 84 40 94 46 L92 54 C 80 48 38 48 26 56Z" fill="#c2185b"/><path d="M78 32 C 90 12 110 6 116 12 C 104 16 94 24 86 36Z" fill="#ffe066"/><path d="M84 30 C 92 22 100 16 110 12" stroke="#e1b100" stroke-width="1.6" fill="none"/><path d="M34 34 C 42 28 54 26 62 27" stroke="#fff" stroke-width="3" opacity=".45" fill="none"/>`,
+    kerstmuts: () => `<path d="M28 52 C 30 18 70 6 92 20 C 104 28 108 44 106 60 C 98 44 90 36 84 34 C 90 40 92 46 92 52Z" fill="#e53935"/><path d="M40 30 C 50 22 64 18 74 18" stroke="#fff" stroke-width="3" opacity=".45" fill="none"/><rect x="24" y="46" width="72" height="13" rx="6.5" fill="#fff"/><circle cx="106" cy="62" r="8" fill="#fff"/>`,
+    oorwarmers: () => `<path d="M26 64 C 24 22 96 22 94 64" stroke="#7b5cff" stroke-width="6" fill="none"/>${[[25, 66], [95, 66]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" fill="#ffe3f1"/><circle cx="${x - 4}" cy="${y - 3}" r="3" fill="#ffb3d6" stroke="none"/><circle cx="${x + 4}" cy="${y + 3}" r="3" fill="#ffb3d6" stroke="none"/><circle cx="${x + 3}" cy="${y - 5}" r="2" fill="#fff" stroke="none"/>`).join('')}`,
+    vlinder: () => `<g transform="translate(86 34) rotate(15)"><path d="M0 0 C -14 -18 -24 -4 -14 4 C -22 12 -8 20 0 6Z" fill="#ff8fc7"/><path d="M0 0 C 14 -18 24 -4 14 4 C 22 12 8 20 0 6Z" fill="#a259ff"/><ellipse rx="2.6" ry="9" cy="2" fill="#2d2550"/><path d="M-1 -6 C -3 -12 -6 -14 -8 -15 M1 -6 C 3 -12 6 -14 8 -15" stroke-width="1.6" fill="none"/><circle cx="-11" cy="-4" r="3" fill="#fff" stroke="none" opacity=".75"/><circle cx="11" cy="-4" r="3" fill="#fff" stroke="none" opacity=".75"/></g>`,
+    zonneklep: () => `<path d="M26 52 C 28 42 92 42 94 52 L94 58 C 80 52 40 52 26 58Z" fill="#ffb020"/><path d="M60 50 L114 52 C 112 62 74 62 62 56Z" fill="#ff7b54"/><path d="M72 54 C 84 56 96 56 106 54" stroke="#fff" stroke-width="2" opacity=".5" fill="none"/>`,
+    pompoen: () => `<path d="M30 46 C 24 22 50 14 60 22 C 70 14 96 22 90 46 C 76 52 44 52 30 46Z" fill="#ff922b"/><path d="M48 22 C 44 32 44 42 48 50 M72 22 C 76 32 76 42 72 50" stroke="#e8590c" stroke-width="2.4" fill="none"/><path d="M58 22 C 58 14 60 8 66 6" stroke="#2f9e44" stroke-width="5" fill="none"/><path d="M64 10 C 72 2 82 6 82 12 C 76 14 68 13 64 10Z" fill="#51cf66"/><path d="M36 30 C 40 24 46 22 50 22" stroke="#fff" stroke-width="3" opacity=".45" fill="none"/>`
+  };
+  const flake = (x, y, r, c) => `<g stroke="${c}" stroke-width="2.4" stroke-linecap="round">${[0, 60, 120].map(a => `<path d="M${x} ${y - r} V${y + r} M${x - 3} ${y - r + 3} L${x} ${y - r + 6} L${x + 3} ${y - r + 3} M${x - 3} ${y + r - 3} L${x} ${y + r - 6} L${x + 3} ${y + r - 3}" transform="rotate(${a} ${x} ${y})" fill="none"/>`).join('')}</g>`;
+  const tulip = (x, y, c) => `<path d="M${x} ${y + 4} V${y + 16}" stroke="#2f9e44" stroke-width="2.4"/><path d="M${x - 6} ${y - 6} L${x - 3} ${y - 2} L${x} ${y - 7} L${x + 3} ${y - 2} L${x + 6} ${y - 6} C ${x + 7} ${y + 4} ${x + 3} ${y + 6} ${x} ${y + 6} C ${x - 3} ${y + 6} ${x - 7} ${y + 4} ${x - 6} ${y - 6}Z" fill="${c}" stroke="#2d2550" stroke-width="1.4"/>`;
+  const ice = (x, y, c) => `<path d="M${x - 6} ${y} L${x} ${y + 14} L${x + 6} ${y}Z" fill="#e8b46a" stroke="#2d2550" stroke-width="1.4"/><circle cx="${x}" cy="${y - 3}" r="7" fill="${c}" stroke="#2d2550" stroke-width="1.4"/><circle cx="${x - 2}" cy="${y - 6}" r="1.6" fill="#fff"/>`;
+  const leaf = (x, y, a, c) => `<path d="M${x} ${y - 8} C ${x + 8} ${y - 4} ${x + 6} ${y + 6} ${x} ${y + 8} C ${x - 6} ${y + 6} ${x - 8} ${y - 4} ${x} ${y - 8}Z M${x} ${y - 6} V${y + 10}" fill="${c}" stroke="#2d2550" stroke-width="1.3" transform="rotate(${a} ${x} ${y})"/>`;
+  const SPAT = {
+    pepernoten: (L, id) => clip(id, [[36, 110], [52, 118], [70, 108], [86, 118], [44, 132], [62, 134], [80, 132]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#b5651d" stroke="#7a3e0c" stroke-width="1.4"/><circle cx="${x - 1.6}" cy="${y - 1.6}" r="1.3" fill="#fff" opacity=".5"/>`).join('')),
+    sneeuwvlok: (L, id) => clip(id, flake(60, 122, 11, '#fff') + flake(36, 110, 5, '#dff1ff') + flake(84, 132, 5, '#dff1ff') + flake(86, 108, 4, '#dff1ff')),
+    tulpen: (L, id) => clip(id, tulip(40, 118, '#ff5a5f') + tulip(60, 114, '#ffcc33') + tulip(80, 118, '#ff8fc7')),
+    ijsjes: (L, id) => clip(id, ice(44, 116, '#ff8fc7') + ice(64, 112, '#7bed6f') + ice(84, 118, '#ffe066')),
+    bladeren: (L, id) => clip(id, leaf(40, 114, -30, '#ff922b') + leaf(62, 122, 20, '#e8590c') + leaf(84, 112, 40, '#ffcc33') + leaf(50, 136, 70, '#c0392b') + leaf(78, 136, -50, '#ff922b'))
+  };
+  const SPETS = {
+    sneeuwpop: V(`<circle cx="32" cy="45" r="15" fill="#fff"/><circle cx="32" cy="24" r="11" fill="#fff"/><rect x="22" y="7" width="20" height="8" rx="2" fill="#3d3d5c"/><rect x="18" y="13" width="28" height="4" rx="2" fill="#3d3d5c"/>
+      <path d="M21 31 C 26 35 38 35 43 31 L44 36 C 38 39 26 39 20 36Z" fill="#ff5a5f"/><path d="M38 35 L42 46 L36 45Z" fill="#ff5a5f"/>${eye(28, 22, 2)}${eye(36, 22, 2)}<path d="M32 25 L40 27 L32 28Z" fill="#ff922b" stroke-width="1.4"/>${cheeks(25, 39, 27, 2.2)}
+      <circle cx="32" cy="43" r="1.8" fill="${O}" stroke="none"/><circle cx="32" cy="50" r="1.8" fill="${O}" stroke="none"/><path d="M17 40 L6 34 M47 40 L58 34" stroke="#8a5a32" stroke-width="2.4" fill="none"/>${hl('M22 40 C 24 36 28 34 31 34 C 27 37 25 39 24 42Z')}`),
+    ijsbeer: V(`<ellipse cx="32" cy="46" rx="18" ry="13" fill="#f8f9ff"/><circle cx="19" cy="17" r="6" fill="#f8f9ff"/><circle cx="45" cy="17" r="6" fill="#f8f9ff"/><circle cx="19" cy="17" r="2.6" fill="#ffd1dc" stroke="none"/><circle cx="45" cy="17" r="2.6" fill="#ffd1dc" stroke="none"/>
+      <circle cx="32" cy="28" r="15" fill="#f8f9ff"/><ellipse cx="32" cy="33" rx="7" ry="5" fill="#e6ecf7" stroke-width="1.8"/><ellipse cx="32" cy="31" rx="3" ry="2" fill="${O}" stroke="none"/><path d="M29 35 Q32 38 35 35" fill="none" stroke-width="1.8"/>${eye(26, 26)}${eye(38, 26)}${cheeks(21, 43, 31, 2.4)}
+      <ellipse cx="22" cy="56" rx="6" ry="4" fill="#f8f9ff"/><ellipse cx="42" cy="56" rx="6" ry="4" fill="#f8f9ff"/>${hl('M22 20 C 25 16 30 15 33 16 C 28 18 25 20 24 23Z')}`),
+    lammetje: V(`${[[20, 42], [28, 36], [38, 36], [46, 42], [44, 52], [32, 54], [20, 52]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#fff"/>`).join('')}<ellipse cx="32" cy="45" rx="14" ry="10" fill="#fff" stroke="none"/>
+      <path d="M24 56 V61 M40 56 V61" stroke-width="3.4"/><ellipse cx="17" cy="24" rx="6" ry="3.4" fill="#5c4a6e" transform="rotate(-25 17 24)"/><ellipse cx="47" cy="24" rx="6" ry="3.4" fill="#5c4a6e" transform="rotate(25 47 24)"/>
+      <ellipse cx="32" cy="26" rx="11" ry="12" fill="#5c4a6e"/><circle cx="26" cy="15" r="5" fill="#fff"/><circle cx="32" cy="13" r="5" fill="#fff"/><circle cx="38" cy="15" r="5" fill="#fff"/>
+      <ellipse cx="27.5" cy="25" rx="2.6" ry="3" fill="#fff" stroke="none"/><ellipse cx="36.5" cy="25" rx="2.6" ry="3" fill="#fff" stroke="none"/><circle cx="28" cy="25.5" r="1.5" fill="${O}" stroke="none"/><circle cx="37" cy="25.5" r="1.5" fill="${O}" stroke="none"/>
+      <path d="M29 32 Q32 35 35 32" fill="none" stroke="#fff" stroke-width="1.8"/>${cheeks(23, 41, 30, 2.2)}`),
+    krab: V(`<path d="M14 40 L4 46 M14 46 L6 54 M50 40 L60 46 M50 46 L58 54" stroke-width="3" fill="none"/><path d="M16 32 C 8 26 6 16 12 12 C 12 18 16 20 20 18 C 18 24 20 28 22 30Z" fill="#ff5a5f"/><path d="M48 32 C 56 26 58 16 52 12 C 52 18 48 20 44 18 C 46 24 44 28 42 30Z" fill="#ff5a5f"/>
+      <ellipse cx="32" cy="42" rx="20" ry="14" fill="#ff6b6b"/><path d="M26 30 V20 M38 30 V20" stroke-width="2.4"/><circle cx="26" cy="18" r="5" fill="#fff"/><circle cx="38" cy="18" r="5" fill="#fff"/>${eye(26, 18, 2.2)}${eye(38, 18, 2.2)}
+      <path d="M26 45 Q32 50 38 45" fill="none" stroke-width="2.2"/>${cheeks(20, 44, 43, 2.6)}${hl('M18 36 C 22 32 28 30 32 30 C 27 33 22 36 20 40Z')}`),
+    egel: V(`<path d="M10 46 L6 38 L13 37 L10 28 L18 30 L18 20 L26 25 L30 15 L35 23 L42 16 L44 25 L52 21 L51 30 L58 31 L54 38 L60 44 C 52 56 18 58 10 46Z" fill="#8a5a32"/>
+      <path d="M18 34 L22 30 M28 26 L31 22 M40 26 L42 22 M48 32 L52 30" stroke="#c99566" stroke-width="2" fill="none"/>
+      <path d="M8 48 C 6 36 22 32 32 38 C 40 42 44 50 40 54 C 30 58 12 56 8 48Z" fill="#f2d1a8"/><circle cx="7" cy="47" r="3" fill="${O}" stroke="none"/>${eye(18, 42, 2.2)}${cheeks(14, 26, 48, 2.2)}<path d="M14 51 Q18 54 22 51" fill="none" stroke-width="1.8"/>
+      <ellipse cx="24" cy="57" rx="5" ry="3" fill="#f2d1a8"/><ellipse cx="42" cy="56" rx="5" ry="3" fill="#f2d1a8"/>`)
+  };
+  /* per seizoen: [soort, id, prijs, naam] */
+  const SEIZ = {
+    sint: [['hat', 'pietenbaret', 140, 'Pietenbaret'], ['pattern', 'pepernoten', 110, 'Pepernoten']],
+    kerst: [['hat', 'kerstmuts', 130, 'Kerstmuts'], ['pattern', 'sneeuwvlok', 120, 'Sneeuwvlok'], ['pet', 'sneeuwpop', 190, 'Sneeuwpopje']],
+    winter: [['hat', 'oorwarmers', 120, 'Oorwarmers'], ['pet', 'ijsbeer', 210, 'IJsbeertje']],
+    lente: [['hat', 'vlinder', 110, 'Vlinderspeld'], ['pattern', 'tulpen', 110, 'Tulpen'], ['pet', 'lammetje', 180, 'Lammetje']],
+    zomer: [['hat', 'zonneklep', 100, 'Zonneklep'], ['pattern', 'ijsjes', 110, 'IJsjes'], ['pet', 'krab', 170, 'Krabbetje']],
+    herfst: [['hat', 'pompoen', 130, 'Pompoenmuts'], ['pattern', 'bladeren', 110, 'Herfstbladeren'], ['pet', 'egel', 190, 'Egeltje']]
+  };
+  const SEAS_ITEMS = [];
+  for (const [sid, list] of Object.entries(SEIZ)) for (const [cat, id, price, label] of list) {
+    SEAS_ITEMS.push({ cat, id, price, label, season: sid });
+    if (cat === 'hat') Art.extra.hat[id] = SHAT[id];
+    else if (cat === 'pattern') Art.extra.pattern[id] = SPAT[id];
+    else Art.pets[id] = SPETS[id];
+  }
+  /* welk seizoen is het nu, en hoeveel dagen duurt het nog? */
+  const seasonNow = (d = new Date()) => {
+    if (typeof SEASONS === 'undefined') return null;
+    const md = (d.getMonth() + 1) * 100 + d.getDate();
+    const s = SEASONS.find(x => md >= x.from[0] * 100 + x.from[1] && md <= x.to[0] * 100 + x.to[1]); if (!s || !SEIZ[s.id]) return null;
+    const end = new Date(d.getFullYear(), s.to[0] - 1, s.to[1]), start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    return { ...s, days: Math.round((end - start) / 864e5) + 1, items: SEAS_ITEMS.filter(x => x.season === s.id) };
+  };
+
   /* ---------- welke spullen liggen er vandaag? ---------- */
   const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const dayNum = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
@@ -145,14 +210,15 @@ const Winkel = (() => {
   const released = () => { const seen = new Set(), end = dayNum(); for (let n = Math.min(START, end); n <= end; n++) { const d = dayOf(n); seen.add(key(d.special)); d.offers.forEach(it => seen.add(key(it))); } return seen; };
   /* bewaar het bij het profiel: zo blijft het er, ook als de winkel later verandert */
   const remember = p => { const list = p.shopItems || (p.shopItems = []); let added = false; for (const k of released()) if (!list.includes(k)) { list.push(k); added = true; } return added; };
-  const inCat = (cat, p) => { const have = new Set([...(p.shopItems || []), ...released(), ...p.owned]); return ITEMS.filter(x => x.cat === cat && have.has(key(x))).map(x => [x.id, x.price, x.label]); };
+  const inCat = (cat, p) => { const have = new Set([...(p.shopItems || []), ...released(), ...p.owned]), sn = seasonNow();
+    return [...ITEMS.filter(x => x.cat === cat && have.has(key(x))), ...SEAS_ITEMS.filter(x => x.cat === cat && (p.owned.includes(key(x)) || (sn && x.season === sn.id)))].map(x => [x.id, x.price, x.label]); };
   const key = it => it.cat + ':' + it.id;
-  const find = (cat, id) => ITEMS.find(x => x.cat === cat && x.id === id);
+  const find = (cat, id) => ITEMS.find(x => x.cat === cat && x.id === id) || SEAS_ITEMS.find(x => x.cat === cat && x.id === id);
   /* spullen uit de dagwinkel die je al hebt: die staan ook gewoon in hun eigen tabblad */
   const unseen = p => p.shopDay !== localDay();
   const left = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.max(0, Math.floor((m - n) / 1000)); const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60); return h ? `${h} uur en ${mi} min` : `${mi} min`; };
   const preview = (it, L, size = 84) => it.cat === 'pet' ? `<span class="pet-prev">${Art.pet(it.id)}</span>` : Art.kid({ ...L, [it.cat]: it.id }, size);
   const icon = (it, L) => it.cat === 'pet' ? Art.pet(it.id) : it.cat === 'pattern' ? Art.kid({ ...L, pattern: it.id }, 40) : Art.kidHead({ ...L, [it.cat]: it.id }, 40);
   const CATN = { hat: 'Hoedje', glasses: 'Bril', pattern: 'Shirt', pet: 'Huisdier' };
-  return { ITEMS, today, key, find, inCat, remember, released, unseen, left, preview, icon, localDay, CATN };
+  return { ITEMS, SEAS_ITEMS, seasonNow, today, key, find, inCat, remember, released, unseen, left, preview, icon, localDay, CATN };
 })();
