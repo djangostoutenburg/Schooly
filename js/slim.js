@@ -1,5 +1,5 @@
 /* Slimzy – slimmer oefenen
-   1. Elke dag andere vragen: per speler onthouden welke vragen al gesteld zijn (twee weken niet opnieuw)
+   1. Elke dag andere vragen: per speler onthouden welke vragen al gesteld zijn (eerst alle nieuwe, pas na 45 dagen een oude terug)
    2. Slim herhalen: fouten komen terug na 1, 3 en 7 dagen
    3. Uitleg in stapjes bij sommen
    4. Toetstraining
@@ -15,7 +15,7 @@ const emo = e => `<span class="q-ic emo" aria-hidden="true">${e}</span>`;
 
 /* ================= 1. Elke dag andere vragen ================= */
 const Fresh = {
-  DAYS: 14, KEEP: 300,
+  DAYS: 45, KEEP: 500,
   key(q) {
     const strip = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     const s = strip(q.q) + '|' + strip(q.visual).slice(0, 120) + '|' + q.answer;
@@ -27,9 +27,9 @@ const Fresh = {
     const m = this.map(p, tid); delete m[k]; m[k] = dayNo();
     const ks = Object.keys(m); if (ks.length > this.KEEP) ks.slice(0, ks.length - this.KEEP).forEach(x => delete m[x]);
   },
-  /* maak een paar kandidaten en kies er een die deze speler de laatste twee weken niet heeft gehad;
+  /* maak een paar kandidaten en kies er een die deze speler nog nooit (of 45 dagen niet) heeft gehad;
      lukt dat niet (kleine onderwerpen), dan de vraag die het langst geleden is */
-  pick(p, tid, gen, avoid = new Set(), tries = 40) {
+  pick(p, tid, gen, avoid = new Set(), tries = 80) {
     const m = this.map(p, tid); let best = null, bestAge = -1, bestK = '';
     for (let t = 0; t < tries; t++) {
       const q = gen(), k = this.key(q);
