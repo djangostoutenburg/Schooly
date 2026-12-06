@@ -1625,3 +1625,8 @@ button.q-owl { position: relative; border: 0; background: none; cursor: pointer;
 @keyframes helpwave { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg) scale(1.06); } 75% { transform: rotate(8deg) scale(1.06); } }
 @media (max-width: 720px) { .q-help { margin-left: auto; } }
 @media (max-width: 400px) { .q-help span { display: none; } .q-help { padding: 3px; } }
+
+/* Luidspreker-hint: voorlezen gebeurt alleen als je zelf tikt; de knop wiebelt even om te laten zien dat het kan */
+.speak.hint, .coach-say.hint { animation: speakhint 2.4s ease-in-out 3; box-shadow: 0 0 0 3px #ffe066; }
+@keyframes speakhint { 0%, 70%, 100% { transform: none; } 75% { transform: rotate(-12deg) scale(1.08); } 85% { transform: rotate(10deg) scale(1.08); } 92% { transform: rotate(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .speak.hint, .coach-say.hint { animation: none; } }

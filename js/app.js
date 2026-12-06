@@ -350,7 +350,6 @@ const App = {
     const sayOwl = (btn, quiet) => { const n = dayPart(); Speech.speak(`${n.greet} ${p.name}! ${n.label}. Het is nu ${n.words}. ${n.line} ${tip}`, 'nl-NL', .9, btn, quiet); };
     this.say = sayOwl;
     $('#owl', m).onclick = () => { if (Speech.busy) Speech.stop(); else sayOwl($('#owl', m)); };
-    if (SS.get('greeted') !== today()) { SS.set('greeted', today()); setTimeout(() => { if (document.body.dataset.view === 'home' && !Speech.busy) sayOwl(null, true); }, 1600); }
     const iv = setInterval(() => { const c = $('#clock', m); if (c) c.textContent = dayPart().clock; }, 15000);
     this.cleanup = () => clearInterval(iv);
     const inst = $('#inst', m); if (inst) inst.onclick = async () => { const e = this.installEvt; this.installEvt = null; e.prompt(); try { await e.userChoice; } catch (x) { } this.route(); };
@@ -440,7 +439,7 @@ const App = {
         <button class="coach-x" aria-label="Sluiten">×</button>
       </div></div>`);
     document.body.appendChild(el);
-    let i = 0, timer = null, adv = null;
+    let i = 0, timer = null, adv = null, voiced = false; /* Olli praat pas als je zelf op de luidspreker tikt */
     const txt = $('.coach-txt', el), nxt = $('.coach-next', el), say = $('.coach-say', el);
     const plain = x => x.replace(/<[^>]+>/g, '');
     const show = auto => {
@@ -451,7 +450,8 @@ const App = {
       el.classList.add('typing'); txt.innerHTML = '';
       /* de tekst loopt mee met wat Olli zegt; praat hij niet (of nog niet), dan op de klok.
          Gemeten op tijd en niet per tik: zo raakt de tekst niet achter als het apparaat even druk is */
-      const t0 = Date.now(), talks = Speech.speak(plain(line), 'nl-NL', .9, say, auto);
+      const t0 = Date.now(), talks = voiced ? Speech.speak(plain(line), 'nl-NL', .9, say) : false;
+      say.classList.toggle('hint', !voiced);
       const tick = () => {
         const f = Speech.spoken(), clock = Math.floor((Date.now() - t0) / 85);
         const want = f == null ? (talks && Speech.busy && Speech.voice !== 'apparaat' && Date.now() - t0 < 6000 ? Math.min(3, clock) : clock) : Math.ceil(f * words.length) + 2;
@@ -459,7 +459,7 @@ const App = {
         if (k >= words.length) { clearInterval(timer); el.classList.remove('typing'); }
       };
       timer = setInterval(tick, 60); tick();
-      if (lines[i + 1]) Speech.prefetch(plain(lines[i + 1])); /* volgende uitleg alvast maken terwijl je leest */
+      if (voiced && lines[i + 1]) Speech.prefetch(plain(lines[i + 1])); /* volgende uitleg alvast maken terwijl je leest */
       /* vanzelf door naar de volgende uitleg: als Olli klaar is met praten (of, zonder stem, als je het rustig kon lezen) */
       clearInterval(adv);
       if (i < lines.length - 1 && opts.auto !== false) {
@@ -470,7 +470,7 @@ const App = {
           if (speaking) { quiet = 0; return; }
           if (!quiet) quiet = Date.now();
           const minRead = talks ? words2 * 180 : Math.max(2600, words2 * 330 + 1200);
-          if (k >= words.length && t > minRead && Date.now() - quiet > (talks ? 900 : 0)) { clearInterval(adv); i++; show(auto); }
+          if (k >= words.length && t > minRead && Date.now() - quiet > (talks ? 900 : 0)) { clearInterval(adv); i++; show(); }
         }, 150);
       }
       if (opts.spot) { const sp = typeof opts.spot === 'function' ? opts.spot(i) : opts.spot; $$('.spot').forEach(x => x.classList.remove('spot')); if (sp) { sp.classList.add('spot'); if (opts.scroll !== false) scrollToEl(sp, 'center'); } }
@@ -478,11 +478,11 @@ const App = {
     const onHash = () => close();
     const close = () => { removeEventListener('hashchange', onHash); clearInterval(timer); clearInterval(adv); Speech.stop && Speech.stop(); $$('.spot').forEach(x => x.classList.remove('spot')); el.classList.add('out'); setTimeout(() => el.remove(), 220); if (opts.onClose) opts.onClose(); };
     nxt.onclick = () => { if (i < lines.length - 1) { i++; show(false); } else close(); };
-    say.onclick = () => { if (Speech.busy) Speech.stop(); else Speech.speak(plain(lines[i]), 'nl-NL', .9, say); };
+    say.onclick = () => { if (Speech.busy) { Speech.stop(); voiced = false; } else { voiced = true; show(); } };
     $('.coach-x', el).onclick = close;
     addEventListener('hashchange', onHash); /* ga je naar een ander scherm, dan gaat Olli ook weg */
     el.onclick = e => { if (e.target === el) close(); };
-    show(!opts.speakNow);
+    show();
     return close;
   },
   /* uitleg over de slotjes op een eiland: de eerste keer vanzelf, daarna via de knop 'Hoe werken de slotjes?' */

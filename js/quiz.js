@@ -93,7 +93,7 @@ class Quiz {
         <div class="feedback" id="fb"></div>
       </div>`;
     $('#qx', this.el).onclick = async () => { if (this.i === 0 || await ask('Wil je stoppen? Je voortgang van deze ronde gaat verloren.', 'Stoppen', 'Doorgaan')) { this.destroy(); this.o.onQuit(); } };
-    $('#qspeak', this.el).onclick = e => this.readQ(e.currentTarget);
+    $('#qspeak', this.el).onclick = e => { e.currentTarget.classList.remove('hint'); this.readQ(e.currentTarget); };
     $('#qowl', this.el).onclick = $('#qhelp', this.el).onclick = () => this.help();
     /* de eerste keer bij een opdracht vertelt Olli vanzelf wat je gaat doen */
     if (this.i === 0 && this.o.topicId && !(this.p.helpSeen || {})[this.o.topicId] && hulpFor(this.o.topicId)) {
@@ -104,9 +104,8 @@ class Quiz {
     if (this.wrongRow >= 2) { $('#qhelp', this.el).classList.add('wave'); $('#qowl', this.el).classList.add('wave'); }
     App.say = btn => this.readQ(btn || $('#qspeak', this.el));
     { const hf = this.o.topicId ? hulpFor(this.o.topicId) : null; if (hf) setTimeout(() => { if (this.q === q) Speech.prefetch(hf[0]); }, 2500); } /* Olli's hulp alvast klaarzetten */
-    if (q.autoSpeak && q.speak) setTimeout(() => Speech.speak(q.speak, q.lang || 'nl-NL', .9, null, true), 350);
-    /* groep 3 en 4 kunnen nog niet (goed) lezen: de vraag wordt vanzelf voorgelezen */
-    else if (this.p.group <= 4) setTimeout(() => { if (this.q === q && !this.answered) { Speech.stop(); this.readQ($('#qspeak', this.el)); } }, 450);
+    /* niets vanzelf voorlezen: dat kies je zelf met de luidspreker. Bij luistervragen (en groep 3 en 4) wiebelt die even als hint */
+    if ((q.autoSpeak && q.speak) || this.p.group <= 4) $('#qspeak', this.el).classList.add('hint');
     const A = $('#answers', this.el);
     if (q.type === 'mc') {
       A.className = 'answers mc' + (q.options.length === 2 ? ' two' : '') + (q.options.length === 3 ? ' three' : '') + (q.options.some(o => o.length > 22) ? ' long' : '') + (q.options.every(o => String(o).replace(/<[^>]+>/g, '').length <= 10) ? ' short' : '');
@@ -180,7 +179,6 @@ class Quiz {
     $('.qdots', this.el).outerHTML = this.dots();
     $('#qowl .owl', this.el).outerHTML = Art.owl(ok ? (this.streak >= 2 ? 'cheer' : 'happy') : 'sad', 110);
     $('#qowl', this.el).classList.add(ok ? 'jump' : 'droop');
-    if (q.speakAfter && q.speak) setTimeout(() => Speech.speak(q.speak, q.lang || 'nl-NL'), 300);
     const fb = $('#fb', this.el);
     fb.className = 'feedback show ' + (ok ? 'ok' : 'nok');
     fb.innerHTML = `<div class="fb-inner"><div class="fb-text">
