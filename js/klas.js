@@ -221,6 +221,7 @@ const Klas = (() => {
       m.innerHTML = `<div class="kl kl-start">
         <div class="kl-hero"><span class="kl-owl">${Art.owl('cheer', 96)}</span><div><h1>Lesgeven met Slimzy</h1>
           <p>Kies wat je wilt oefenen en open de klas. De leerlingen scannen de QR-code met hun telefoon of tablet en doen meteen mee. Jij bepaalt het tempo.</p></div></div>
+        <a class="panel kl-joinrow" href="#/klas/mee"><span class="kl-joinrow-ic">${Ico.bord}</span><span class="kl-joinrow-t"><b>Ben je leerling?</b><small>Doe mee met de klascode van je juf of meester</small></span><span class="btn play">Doe mee</span></a>
         <div class="panel kl-form">
           <div class="kl-row2"><label class="lbl">Jouw naam (zien de leerlingen)<input class="field" id="kteach" maxlength="30" placeholder="Bijvoorbeeld juf Anna" value="${esc(st.teacher)}"></label>
           <label class="lbl">Naam van de les<input class="field" id="kname" maxlength="40" placeholder="Bijvoorbeeld Tafels van 7" value="${esc(st.name)}"></label></div>
@@ -647,10 +648,7 @@ const Klas = (() => {
     return _init.apply(this, arguments);
   };
 
-  /* knoppen elders in de app (alleen als de klasmodus op dit apparaat aan staat) */
-  const btnJoin = `<a class="quest kl-joinq" href="#/klas/mee"><span class="q-ic">${Ico.bord}</span><span class="q-txt"><b>Meedoen met de klas</b><small>Met de klascode</small></span><span class="go">Doe mee</span></a>`;
-  const _home = App.vHome;
-  App.vHome = function (m) { const r = _home.apply(this, arguments); if (deviceOn()) { const at = $('.home-side .goal-card', m) || $('.home-side', m); if (at) at.insertAdjacentHTML(at.classList.contains('goal-card') ? 'beforebegin' : 'afterbegin', btnJoin); } return r; };
+  /* klasmodus aan/uit in het ouderportaal */
   const _par = App.vParents;
   App.vParents = function (m) {
     const r = _par.apply(this, arguments);
