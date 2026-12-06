@@ -1891,3 +1891,13 @@ html, body { height: 100%; overflow: hidden; }
 @media (max-width: 760px) { .gp-ib .ln-in { grid-template-columns: 1fr; gap: 26px; text-align: center; } .gp-ib.alt .gp-ill { order: 0; } .gp-ib h2 { margin-top: 0; } }
 .gp-ill > .ln-ill.ln-q, .gp-ill > .ln-ill.ln-dash { width: min(400px, 100%); }
 .gp-ill .ln-q-opts span { font-size: 1rem; padding: 11px 4px; overflow-wrap: anywhere; }
+
+/* ---------- toegangscode (js/toegang.js) ---------- */
+#gate { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 50% 35%, #8c6bff, #5a3fd6); transition: opacity .35s; overflow-y: auto; }
+#gate.ok { opacity: 0; }
+.gate-in { width: min(380px, 100%); background: #fff; border-radius: 30px; padding: 26px 24px 22px; text-align: center; box-shadow: 0 10px 0 rgba(0, 0, 0, .15); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.gate-owl svg { display: block; margin-top: -70px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .2)); }
+.gate-logo { font-family: var(--font); font-size: 2.2rem; color: #6c4ef2; line-height: 1; }
+.gate-in p { margin: 0 0 6px; color: var(--mut); }
+.gate-code { width: 100%; text-align: center; font-size: 1.2rem; letter-spacing: .1em; }
+.gate-msg { min-height: 1.2em; color: #c0392b; font-weight: 600; }
