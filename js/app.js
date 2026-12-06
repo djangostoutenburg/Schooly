@@ -603,7 +603,8 @@ const App = {
   vShop(m, tab = 'vandaag') {
     if (tab !== 'basis' && tab !== 'dans' && tab !== 'vandaag' && !SHOP[tab]) tab = 'vandaag';
     const p = Store.profile, L = p.look;
-    if (tab === 'vandaag' && p.shopDay !== Winkel.localDay()) { p.shopDay = Winkel.localDay(); Store.save(); }
+    const fresh = Winkel.remember(p);
+    if ((tab === 'vandaag' && p.shopDay !== Winkel.localDay()) || fresh) { if (tab === 'vandaag') p.shopDay = Winkel.localDay(); Store.save(); }
     const tabs = [['vandaag', 'Vandaag'], ['basis', 'Uiterlijk'], ...Object.entries(SHOP).map(([k, c]) => [k, c.name]), ['dans', 'Dansjes']];
     let grid = '';
     const card = (it, big) => { const owned = p.owned.includes(Winkel.key(it)), on = it.cat === 'pet' ? p.equip.pet === it.id : L[it.cat] === it.id;
@@ -614,7 +615,7 @@ const App = {
       const t = Winkel.today();
       grid = `<div class="today"><div class="today-top"><b>Elke dag nieuwe spullen!</b><span class="today-clock">Nieuwe spullen over <span id="tleft">${Winkel.left()}</span></span></div>
         ${card(t.special, true)}<h3 class="today-h">Ook vandaag in de winkel</h3><div class="shop-grid">${t.offers.map(it => card(it)).join('')}</div>
-        <p class="muted">Wat je koopt blijft van jou. Je vindt het daarna ook in de andere tabbladen.</p></div>`;
+        <p class="muted">Alles wat hier ligt blijft daarna bewaard in de andere tabbladen. Morgen en de dagen erna kun je het daar nog steeds vinden en kopen.</p></div>`;
     } else if (tab === 'basis') {
       const sw = (key, list) => `<div class="swatches" data-k="${key}">${list.map(c => `<button class="sw ${L[key] === c ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="kleur"></button>`).join('')}</div>`;
       grid = `<div class="panel basis"><label class="lbl">Huidskleur</label>${sw('skin', Art.SKIN)}
@@ -628,7 +629,7 @@ const App = {
           <span class="si-prev"><span class="dance-prev dance-loop-${id}">${Art.kid(L, 70)}</span></span><b>${label}</b>
           <span class="si-price">${on ? 'Aan' : owned ? 'Gebruiken' : `<i>${Art.icons.munt}</i>${price}`}</span></button>`; }).join('')}</div>`;
     } else {
-      grid = `<div class="shop-grid">${[...SHOP[tab].items, ...Winkel.ownedIn(tab, p)].map(([id, price, label]) => {
+      grid = `<div class="shop-grid">${[...SHOP[tab].items, ...Winkel.inCat(tab, p)].map(([id, price, label]) => {
         const key = tab + ':' + id, owned = p.owned.includes(key), on = tab === 'pet' ? p.equip.pet === id : L[tab] === id;
         const prev = tab === 'pet' ? `<span class="pet-prev">${Art.pet(id)}</span>` : Art.kid({ ...L, [tab]: id }, 84);
         return `<button class="shop-item ${on ? 'on' : ''} ${owned ? 'owned' : ''} ${!owned && p.coins < price ? 'poor' : ''}" data-id="${id}" data-price="${price}">

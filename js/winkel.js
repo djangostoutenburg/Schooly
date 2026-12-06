@@ -1,5 +1,6 @@
 /* Slimzy – de dagwinkel: elke dag andere spullen om met munten te kopen, en elke dag één "Nieuw vandaag".
-   Wat je koopt blijft van jou, ook als het de volgende dag niet meer in de winkel ligt.
+   Alles wat ooit in de dagwinkel lag, blijft daarna in de gewone tabbladen staan (ook kopen kan dan nog),
+   en het wordt bij je profiel bewaard, zodat het er ook morgen en de dagen erna nog is.
    De keuze hangt alleen af van de datum: iedereen ziet op dezelfde dag dezelfde spullen. */
 const Winkel = (() => {
   /* ---------- kleuren voor varianten: [licht, donker, bijvoeglijk naamwoord] ---------- */
@@ -131,21 +132,27 @@ const Winkel = (() => {
   const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const shuffle = (arr, seed) => { const a = arr.slice(), R = rng(seed); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const NEW = shuffle(ITEMS.filter(x => x.nieuw), 7);   /* elke dag de volgende: pas na een hele ronde komt er een terug */
-  const today = () => {
-    const n = dayNum(), special = NEW[n % NEW.length];
+  const START = dayNum(new Date(2026, 11, 6));   /* de eerste dag van de dagwinkel */
+  const dayOf = n => {
+    const special = NEW[n % NEW.length];
     /* 4 andere spullen, elke dag anders gehusseld, uit verschillende soorten */
     const rest = shuffle(ITEMS.filter(x => x !== special), n * 31 + 5), offers = [], cats = {};
     for (const it of rest) { if (offers.length >= 4) break; if ((cats[it.cat] || 0) >= 2) continue; cats[it.cat] = (cats[it.cat] || 0) + 1; offers.push(it); }
-    return { day: localDay(), special, offers };
+    return { special, offers };
   };
+  const today = () => ({ day: localDay(), ...dayOf(dayNum()) });
+  /* alles wat sinds de eerste dag in de winkel heeft gelegen (tot en met vandaag) */
+  const released = () => { const seen = new Set(), end = dayNum(); for (let n = Math.min(START, end); n <= end; n++) { const d = dayOf(n); seen.add(key(d.special)); d.offers.forEach(it => seen.add(key(it))); } return seen; };
+  /* bewaar het bij het profiel: zo blijft het er, ook als de winkel later verandert */
+  const remember = p => { const list = p.shopItems || (p.shopItems = []); let added = false; for (const k of released()) if (!list.includes(k)) { list.push(k); added = true; } return added; };
+  const inCat = (cat, p) => { const have = new Set([...(p.shopItems || []), ...released(), ...p.owned]); return ITEMS.filter(x => x.cat === cat && have.has(key(x))).map(x => [x.id, x.price, x.label]); };
   const key = it => it.cat + ':' + it.id;
   const find = (cat, id) => ITEMS.find(x => x.cat === cat && x.id === id);
   /* spullen uit de dagwinkel die je al hebt: die staan ook gewoon in hun eigen tabblad */
-  const ownedIn = (cat, p) => ITEMS.filter(x => x.cat === cat && p.owned.includes(key(x))).map(x => [x.id, x.price, x.label]);
   const unseen = p => p.shopDay !== localDay();
   const left = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), s = Math.max(0, Math.floor((m - n) / 1000)); const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60); return h ? `${h} uur en ${mi} min` : `${mi} min`; };
   const preview = (it, L, size = 84) => it.cat === 'pet' ? `<span class="pet-prev">${Art.pet(it.id)}</span>` : Art.kid({ ...L, [it.cat]: it.id }, size);
   const icon = (it, L) => it.cat === 'pet' ? Art.pet(it.id) : it.cat === 'pattern' ? Art.kid({ ...L, pattern: it.id }, 40) : Art.kidHead({ ...L, [it.cat]: it.id }, 40);
   const CATN = { hat: 'Hoedje', glasses: 'Bril', pattern: 'Shirt', pet: 'Huisdier' };
-  return { ITEMS, today, key, find, ownedIn, unseen, left, preview, icon, localDay, CATN };
+  return { ITEMS, today, key, find, inCat, remember, released, unseen, left, preview, icon, localDay, CATN };
 })();
