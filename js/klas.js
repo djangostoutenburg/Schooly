@@ -597,3 +597,9 @@ const Klas = (() => {
   };
   return { get on() { return deviceOn(); }, allowed, joinUrl, get host() { return H; }, get student() { return S; } };
 })();
+
+/* onthoud waar je was voor je naar Klas ging: de Klas-knop bovenin brengt je daar weer naartoe */
+addEventListener('hashchange', e => {
+  const o = (e.oldURL.split('#')[1] || '') ? '#' + e.oldURL.split('#')[1] : '';
+  if (location.hash.startsWith('#/klas') && o && !o.startsWith('#/klas')) App._preKlas = o;
+});
