@@ -44,6 +44,35 @@
   /* golvende overgang tussen twee kleuren */
   const wave = (cls, d) => `<svg class="ln-wave ${cls}" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
 
+  /* plaatjes voor de groepspagina's */
+  const qCard = (sub, q, body, opts, ok, speak, rot = -1.5) => `<div class="ln-ill ln-q" style="transform:rotate(${rot}deg)"><div class="ln-q-top"><small>${sub}</small>${speak ? `<span class="ln-spk">${IC.voice}</span>` : ''}</div><b>${q}</b>${body ? `<div class="ln-q-objs">${body}</div>` : ''}<div class="ln-q-opts" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map((o, k) => `<span class="${k === ok ? 'ok' : ''}">${o}</span>`).join('')}</div></div>`;
+  const stairs = () => `<div class="ln-ill ln-stairs"><div class="ln-st">${['#ff5a5f', '#ff9f43', '#ffd32a', '#22b573', '#4c9aff', '#a259ff'].map((c, k) => `<span style="--h:${34 + k * 22}px;--c:${c}"><b>${k + 1}</b></span>`).join('')}</div><span class="ln-st-owl">${Art.owl('cheer', 96)}</span></div>`;
+  const figure = (k, extra, pet) => `<div class="ln-ill gp-fig"><span class="gp-fig-k">${Art.kid({ ...KIDS[k], ...extra }, 150)}</span>${pet ? `<span class="gp-fig-p">${Art.pet(pet)}</span>` : ''}<span class="gp-coin"><i>${Art.icons.munt}</i><b>120</b></span><span class="gp-buy">Gekocht!</span></div>`;
+  const explain = (sub, q, opts, ok, why) => `<div class="ln-ill gp-expl">${qCard(sub, q, '', opts, ok, false, 0)}<div class="gp-why"><span>${Art.owl('think', 64)}</span><p>${why}</p></div></div>`;
+  const story = () => `<div class="ln-ill ln-q" style="transform:rotate(1.5deg)"><div class="ln-q-top"><small>Leeshoek</small><span class="ln-spk">${IC.voice}</span></div><b>De verloren sleutel</b><p class="gp-story">Sam zoekt overal naar de sleutel van de schuur. Onder de mat? Niet daar. In de jaszak van opa? Ook niet. Dan blaft Bobbie bij de bloempot...</p><small class="gp-sq">Waar ligt de sleutel, denk je?</small><div class="ln-q-opts" style="grid-template-columns:1fr 1fr"><span class="ok">bij de bloempot</span><span>onder de mat</span></div></div>`;
+  const goals = (names) => `<div class="ln-ill ln-dash gp-goals"><div class="ln-dash-h"><span>${Ico.doel}</span><div><b>Jouw dagdoelen</b><small>+30 munten als alles af is</small></div></div>${names.map((n, k) => `<div class="gp-goal ${k ? '' : 'done'}"><b>${n}</b><span>${k ? 'Start' : Ico.mini('check')}</span></div>`).join('')}</div>`;
+  const dash = (title, rows) => `<div class="ln-ill ln-dash"><div class="ln-dash-h"><span>${Art.kidHead(KIDS[2], 40)}</span><div><b>${title}</b><small>Voorbeeld</small></div></div>${rows.map(([n, v, c, lab]) => `<div class="ln-dr"><span>${n}</span><div class="ln-bar"><i style="width:${v}%;background:${c}"></i></div><b>${lab || v + '%'}</b></div>`).join('')}</div>`;
+  const advice = () => `<div class="ln-ill ln-dash gp-adv"><div class="ln-dash-h"><span>${Art.icons.ouders}</span><div><b>Advies</b><small>Hier heeft Sam het nog moeilijk mee</small></div></div>
+    ${[['Breuken', 48, 'Heel lastig', 'hard'], ['Procenten', 61, 'Lastig', 'mid'], ['Verhoudingen', 70, 'Kan nog beter', 'soft']].map(([n, v, l, c]) => `<div class="gp-adv-r"><div><b>${n}</b><span class="adv-tag ${c}">${l}</span></div><div class="ln-bar"><i style="width:${v}%;background:linear-gradient(90deg,#ff6b6b,#ffb020)"></i></div></div>`).join('')}
+    <div class="gp-switch"><i></i>Oefenplan aan</div></div>`;
+  const ILL = {
+    3: () => [
+      [qCard('Rekenen · groep 3', 'Hoeveel appels zijn het?', objRow(5, 'appel'), ['4', '5', '6'], 1, true), 'Olli leest alles voor', 'Tikt je kind op de luidspreker, dan leest Olli de vraag voor. Zo kan je kind ook oefenen als het lezen nog niet zo snel gaat. De knoppen zijn groot en duidelijk, en bij bijna elke vraag hoort een plaatje.'],
+      [qCard('Taal · groep 3', 'Met welke letter begint dit woord?', `<span class="gp-pic1">${Pic('vis')}</span>`, ['m', 'v', 'k'], 1, true, 1.5), 'Letters en klanken', 'Je kind leert letters en klanken herkennen met plaatjes van dingen die het kent: een vis, een boom, een maan. Later volgen hele woorden en korte zinnen.'],
+      [stairs(), 'Elke dag een stapje verder', 'Slimzy begint makkelijk en wordt pas moeilijker als het goed gaat. Wat nog lastig is, komt een paar dagen later vanzelf terug. Zo blijft het leuk en leert je kind het echt.'],
+      [figure(0, { hat: 'kroon' }, 'kuiken'), 'Munten voor een eigen figuurtje', 'Met elk goed antwoord verdient je kind munten. Daarmee koopt het een kroon, een huisdier of een dansje voor een eigen figuurtje. Elke dag liggen er nieuwe spullen in de winkel.']],
+    5: () => [
+      [qCard('Rekenen · groep 5', '7 × 8 = ?', '', ['54', '56', '64'], 1, false), 'De tafels, tot ze er vanzelf uitkomen', 'Korte rondes met de tafels, en spellen als Tafelrace en Ballonnen knallen. Wat je kind al kent, komt minder vaak terug; de lastige tafels juist vaker.'],
+      [explain('Spelling · groep 6', 'Welk woord is goed geschreven?', ['hont', 'hond'], 1, 'Je hoort een t, maar het is <b>hond</b>. Maak het woord langer: hon<b>d</b>en. Dan hoor je de d.'), 'Spelling met uitleg', 'Gaat er iets mis, dan legt Olli kort uit hoe het zit. Daarna probeert je kind het nog een keer. Zo leert het de regel, en niet alleen het antwoord.'],
+      [story(), 'Begrijpend lezen in de Leeshoek', 'Korte, grappige verhaaltjes met vragen erover. Je kind leest zelf, of laat Olli voorlezen. Zo oefent het lezen én begrijpen wat er staat.'],
+      [goals(['Tafels van 7 en 8', 'Hoofdletters']), 'Dagdoelen op maat', 'Zet in het ouderportaal het oefenplan aan. Je kind krijgt dan elke dag een paar doelen met precies de onderwerpen die nog lastig zijn, en munten als alles af is.']],
+    7: () => [
+      [qCard('Rekenen · groep 7', 'Hoeveel is 25% van 80?', '', ['20', '25', '40'], 0, false), 'Breuken, procenten en verhoudingen', 'Stap voor stap van makkelijk naar moeilijk, met uitleg bij elke fout. Precies de stof waar veel kinderen in groep 7 en 8 tegenaan lopen.'],
+      [qCard('Engels · groep 8', 'Wat betekent "library"?', `<span class="gp-pic1">${Pic('boek')}</span>`, ['winkel', 'bibliotheek', 'school'], 1, true, 1.5), 'Engels voor de brugklas', 'Woorden, zinnen en luisteroefeningen in het Engels, met een stem die alles uitspreekt. Een fijne voorsprong voor de middelbare school.'],
+      [dash('Oefentoets', [['Lezen', 82, '#4c9aff', '2F'], ['Taal', 70, '#a259ff', '1F'], ['Rekenen', 88, '#ff7a59', '2F']]), 'Oefenen voor de doorstroomtoets', 'Oefentoetsen voor lezen, taal en rekenen, zoals op school. Na afloop zie je per onderdeel een niveau, zodat je weet waar nog winst te halen is.'],
+      [advice(), 'Advies voor jou als ouder', 'In het ouderportaal zie je waar je kind het nog moeilijk mee heeft. Met één tik zet je een oefenplan aan: dan oefent je kind elke dag precies die onderwerpen.']]
+  };
+
   /* ---------- pagina per groep (#/welkom/groep3, groep5, groep7): filmpje bovenaan en uitleg eronder ---------- */
   const GP = {
     3: { name: 'Groep 3 en 4', g: [3, 4], color: '#ff9f43', kid: 0,
@@ -89,10 +118,7 @@
           <div class="gp-tps">${ts.slice(0, 7).map(t => `<span>${t.name}</span>`).join('')}${ts.length > 7 ? `<span class="more">en nog ${ts.length - 7}</span>` : ''}</div></div>`).join('')}</div>
       </div></section>
 
-      <section class="ln-blk"><div class="ln-in">
-        <h2>Zo helpt Slimzy je kind</h2>
-        <ul class="ln-badges gp-steps">${G.steps.map(([c, ic, t, d]) => `<li><i style="--c:${c}">${ic}</i><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ul>
-      </div></section>
+      ${ILL[g]().map(([ill, t, d], k) => `<section class="ln-blk gp-ib ${k % 2 ? 'alt' : ''}"><div class="ln-in"><div class="gp-ill">${ill}</div><div class="gp-txt"><h2>${t}</h2><p>${d}</p></div></div></section>`).join('')}
 
       <section class="ln-blk"><div class="ln-in">
         <h2>${GAMES.length} leerspellen</h2>
@@ -146,11 +172,6 @@
         <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="#/welkom/groep${[3, 5, 7][k]}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p><span class="ln-play"><i></i>Filmpje en uitleg</span></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
-      <section class="ln-blk ln-filmblk"><div class="ln-in">
-        <h2>Zo ziet oefenen met Slimzy eruit</h2>
-        <div class="ln-film-tabs" role="tablist">${[[3, 'Groep 3 en 4'], [5, 'Groep 5 en 6'], [7, 'Groep 7 en 8']].map(([g, l], k) => `<button role="tab" data-g="${g}" class="${k ? '' : 'on'}">${l}</button>`).join('')}</div>
-        <div class="ln-film" id="lnfilm"></div>
-      </div></section>
 
       <section class="ln-blk"><div class="ln-in">
         <div class="ln-ill ln-stairs" aria-hidden="true"><div class="ln-st">${steps}</div><span class="ln-st-owl">${Art.owl('cheer', 96)}</span></div>
@@ -206,19 +227,13 @@
         <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });
-    /* filmpje op de pagina zelf: speelt alleen als het in beeld is */
-    let film = null, filmG = 3, seen = false;
-    const host = $('#lnfilm', m), startFilm = () => { if (film) film.stop(); film = Intro.play(host, filmG, { loop: true, sound: false }); };
-    $$('.ln-film-tabs button', m).forEach(b => b.onclick = () => { filmG = +b.dataset.g; $$('.ln-film-tabs button', m).forEach(x => x.classList.toggle('on', x === b)); startFilm(); });
-    const io = 'IntersectionObserver' in window ? new IntersectionObserver(([en]) => { if (en.isIntersecting) { if (!film) startFilm(); seen = true; } else if (film && seen) { film.stop(); film = null; } }, { threshold: .35 }) : null;
-    if (io) io.observe(host); else startFilm();
     $('#lndl', m).onclick = () => this.installApp();
     $('[data-faq]', m).onclick = () => scrollToEl($('.ln-faqs', m), 'start', 80);
     $('[data-price]', m).onclick = () => scrollToEl($('.ln-price', m), 'start', 80);
     /* koptekst krijgt een schaduw zodra je scrolt */
     const top = $('.ln-top', m), onScroll = () => top.classList.toggle('sc', Scroller.y > 8);
     const offScroll = Scroller.on(onScroll); onScroll();
-    this.cleanup = () => { offScroll(); if (io) io.disconnect(); if (film) film.stop(); $$('.film-modal').forEach(x => x.remove()); };
+    this.cleanup = offScroll;
   };
 
   /* ---------- inloggen ---------- */

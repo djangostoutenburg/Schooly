@@ -1861,3 +1861,33 @@ html, body { height: 100%; overflow: hidden; }
 .gp-others { margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
 .gp-others a { color: #fff; font-weight: 700; background: rgba(255, 255, 255, .16); padding: 5px 12px; border-radius: 12px; text-decoration: none; }
 @media (max-width: 640px) { .gp-head { flex-direction: column; text-align: center; gap: 10px; margin-bottom: 18px; } .gp-kid { width: 64px; height: 64px; } .gp-kid svg { width: 58px; margin-bottom: -12px; } .gp-head p { font-size: 1rem; } .gp-back { margin-bottom: 12px; } .gp-film { padding: 10px 10px 4px; border-radius: 22px; } .gp-film-h b { font-size: .95rem; } .gp-subj { grid-template-columns: 1fr; } }
+/* groepspagina: blokken met een plaatje en uitleg ernaast */
+.gp-ib .ln-in { max-width: 1040px; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; text-align: left; }
+.gp-ib.alt .gp-ill { order: 2; }
+.gp-ib h2 { margin-top: 0; }
+.gp-ib .gp-txt p { margin: 0; }
+.gp-ill { display: flex; justify-content: center; }
+.gp-ib:nth-of-type(even) { background: #fff; }
+.gp-pic1 { width: 70px; height: 70px; display: block; } .gp-pic1 svg { width: 100%; height: 100%; }
+.gp-fig { position: relative; width: 300px; height: 250px; border-radius: 30px; background: radial-gradient(circle at 50% 40%, #fff7d6, #ffe3f1); display: flex; justify-content: center; align-items: flex-end; overflow: hidden; box-shadow: 0 6px 0 #e4dff5, 0 24px 50px rgba(29, 24, 56, .1); }
+.gp-fig-k svg { display: block; margin-bottom: -10px; }
+.gp-fig-p { position: absolute; left: 22px; bottom: 14px; width: 72px; height: 72px; } .gp-fig-p .ri { width: 100%; height: 100%; }
+.gp-coin { position: absolute; left: 16px; top: 16px; display: inline-flex; align-items: center; gap: 6px; background: #fff; border-radius: 16px; padding: 4px 12px 4px 6px; font-weight: 700; } .gp-coin i { width: 26px; height: 26px; display: grid; } .gp-coin svg { width: 100%; height: 100%; }
+.gp-buy { position: absolute; right: 16px; top: 18px; background: #22b573; color: #fff; font-weight: 700; padding: 4px 12px; border-radius: 12px; transform: rotate(6deg); }
+.gp-expl { position: relative; width: min(400px, 100%); }
+.gp-expl .ln-q { width: auto !important; }
+.gp-why { position: relative; display: flex; align-items: flex-end; gap: 6px; margin: 14px 0 0 10px; }
+.gp-why span svg { display: block; }
+.gp-why p { background: #fff7d6; border-radius: 18px 18px 18px 4px; padding: 10px 14px; font-size: .98rem !important; color: var(--ink) !important; line-height: 1.4 !important; text-align: left; box-shadow: 0 4px 0 #f0dc95; margin: 0 0 24px !important; flex: 1; }
+.gp-story { font-size: 1rem !important; line-height: 1.55 !important; background: #f8f7fd; border-radius: 14px; padding: 12px 14px; margin: 0 0 8px !important; text-align: left; color: var(--ink) !important; }
+.gp-sq { display: block; font-weight: 700; color: var(--ink); }
+.gp-goals .ln-dash-h > span:first-child, .gp-adv .ln-dash-h > span:first-child { width: 40px; height: 40px; display: grid; } .gp-goals .ln-dash-h svg, .gp-adv .ln-dash-h svg { width: 100%; height: 100%; }
+.gp-goal { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; margin-top: 8px; border-radius: 14px; background: #fff3f4; }
+.gp-goal span { background: #ff5a5f; color: #fff; font-weight: 700; padding: 4px 12px; border-radius: 10px; font-size: .9rem; }
+.gp-goal.done { background: #e6fff0; } .gp-goal.done b { text-decoration: line-through; opacity: .7; } .gp-goal.done span { background: none; padding: 0; } .gp-goal.done svg { width: 26px; height: 26px; }
+.gp-adv-r { padding: 8px 0; } .gp-adv-r > div:first-child { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.gp-switch { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 700; background: #f3f0ff; padding: 10px 12px; border-radius: 14px; }
+.gp-switch i { width: 42px; height: 24px; border-radius: 12px; background: #22b573; position: relative; } .gp-switch i::after { content: ''; position: absolute; right: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+@media (max-width: 760px) { .gp-ib .ln-in { grid-template-columns: 1fr; gap: 26px; text-align: center; } .gp-ib.alt .gp-ill { order: 0; } .gp-ib h2 { margin-top: 0; } }
+.gp-ill > .ln-ill.ln-q, .gp-ill > .ln-ill.ln-dash { width: min(400px, 100%); }
+.gp-ill .ln-q-opts span { font-size: 1rem; padding: 11px 4px; overflow-wrap: anywhere; }
