@@ -210,6 +210,9 @@ const Klas = (() => {
   /* ---------- schermen van de leerkracht ---------- */
   function startView(m) {
     const st = LS.get('slimzy-klas-keuze', { group: 5, subs: ['rekenen'], topics: [], level: 2, count: 10, time: 30, teacher: '', name: '' });
+    if (st.mode !== 'hw') st.mode = 'les';
+    const dueDef = () => { const d = new Date(); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10); };
+    if (!st.due || st.due < today()) st.due = dueDef();
     const subjOf = g => SUBJECTS.filter(sb => topicsFor(g, [sb.id]).length);
     const lessons = LS.get('slimzy-klas-lessen', []);
     const draw = () => {
@@ -217,13 +220,15 @@ const Klas = (() => {
       st.topics = st.topics.filter(id => ts.some(t => t.id === id));
       /* eerste keer: de leerdoelen met gekozen onderwerpen staan open */
       if (!Array.isArray(st.open)) st.open = goalTree(ts).flatMap(x => x.goals).filter(gl => gl.list.some(t => st.topics.includes(t.id))).map(gl => gl.key);
-      m.innerHTML = `<div class="kl kl-start">
-        <div class="kl-hero"><span class="kl-owl">${Art.owl('cheer', 96)}</span><div><h1>Lesgeven met Slimzy</h1>
-          <p>Kies wat je wilt oefenen en open de klas. De leerlingen scannen de QR-code met hun telefoon of tablet en doen meteen mee. Jij bepaalt het tempo.</p></div></div>
-        <a class="panel kl-joinrow" href="#/klas/mee"><span class="kl-joinrow-ic">${Ico.bord}</span><span class="kl-joinrow-t"><b>Ben je leerling?</b><small>Doe mee met de klascode van je juf of meester</small></span><span class="btn play">Doe mee</span></a>
+      const HWM = st.mode === 'hw', tooMany = HWM && st.topics.length > HW_MAX;
+      m.innerHTML = `<div class="kl kl-start ${HWM ? 'hwmode' : ''}">
+        <div class="kl-hero"><span class="kl-owl">${Art.owl('cheer', 96)}</span><div><h1>${HWM ? 'Huiswerk klaarzetten' : 'Lesgeven met Slimzy'}</h1>
+          <p>${HWM ? 'Kies wat de leerlingen thuis oefenen. Je krijgt een code en een link. Iedereen krijgt dezelfde vragen, en de uitslagen komen vanzelf bij jou binnen.' : 'Kies wat je wilt oefenen en open de klas. De leerlingen scannen de QR-code met hun telefoon of tablet en doen meteen mee. Jij bepaalt het tempo.'}</p></div></div>
+        <div class="panel kl-joinrow"><span class="kl-joinrow-ic">${Ico.bord}</span><span class="kl-joinrow-t"><b>Ben je leerling?</b><small>Doe mee in de klas, of maak je huiswerk</small></span><span class="kl-joinrow-b"><a class="btn play" href="#/klas/mee">Doe mee</a><a class="btn" href="#/klas/hw">${Ico.mini('huiswerk')}Huiswerk</a></span></div>
+        <div class="seg kl-mode" id="kmode"><button data-v="les" class="${HWM ? '' : 'on'}">${Ico.mini('bord')}Les in de klas</button><button data-v="hw" class="${HWM ? 'on' : ''}">${Ico.mini('huiswerk')}Huiswerk</button></div>
         <div class="panel kl-form">
           <div class="kl-row2"><label class="lbl">Jouw naam (zien de leerlingen)<input class="field" id="kteach" maxlength="30" placeholder="Bijvoorbeeld juf Anna" value="${esc(st.teacher)}"></label>
-          <label class="lbl">Naam van de les<input class="field" id="kname" maxlength="40" placeholder="Bijvoorbeeld Tafels van 7" value="${esc(st.name)}"></label></div>
+          <label class="lbl">${HWM ? 'Naam van het huiswerk' : 'Naam van de les'}<input class="field" id="kname" maxlength="40" placeholder="Bijvoorbeeld Tafels van 7" value="${esc(st.name)}"></label></div>
           <label class="lbl">Groep</label><div class="chips" id="kgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button class="chipbtn ${st.group === g ? 'on' : ''}" data-g="${g}">Groep ${g}</button>`).join('')}</div>
           <label class="lbl">Vakken</label><div class="chips" id="ksubs">${subjOf(st.group).map(sb => `<button class="chipbtn kl-sub ${st.subs.includes(sb.id) ? 'on' : ''}" data-s="${sb.id}" style="--c:${sb.color}"><i>${Art.icons[sb.id]}</i>${sb.name}</button>`).join('')}</div>
           <label class="lbl">Onderwerpen <small class="muted">(kies er een of meer)</small></label>
@@ -233,19 +238,25 @@ const Klas = (() => {
                 <div class="kl-goal-in">${gl.list.length > 1 ? `<button class="kl-all" data-key="${gl.key}">${n === gl.list.length ? 'Alles uit' : 'Kies alles'}</button>` : ''}<div class="kl-topics">${gl.list.map(t => `<button class="kl-tp ${st.topics.includes(t.id) ? 'on' : ''}" data-t="${t.id}"><i>${Art.topic[t.id] || ''}</i><span>${esc(t.name)}</span></button>`).join('')}</div></div></details>`; }).join('')}</div>`).join('') : '<p class="muted">Kies eerst een vak.</p>'}</div>
           <div class="kl-row3">
             <div><label class="lbl">Niveau</label><div class="seg" id="klevel">${LEVEL.map(([v, l]) => `<button data-v="${v}" class="${st.level === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-            <div><label class="lbl">Aantal quizvragen</label><div class="seg" id="kcount">${[5, 10, 15, 20].map(v => `<button data-v="${v}" class="${st.count === v ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-            <div><label class="lbl">Tijd per vraag</label><div class="seg" id="ktime">${[[0, 'Geen'], [20, '20 s'], [30, '30 s'], [60, '60 s']].map(([v, l]) => `<button data-v="${v}" class="${st.time === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+            <div><label class="lbl">${HWM ? 'Aantal vragen' : 'Aantal quizvragen'}</label><div class="seg" id="kcount">${[5, 10, 15, 20].map(v => `<button data-v="${v}" class="${st.count === v ? 'on' : ''}">${v}</button>`).join('')}</div></div>
+            ${HWM ? `<div><label class="lbl" for="kdue">Inleveren voor</label><input class="field kl-due" type="date" id="kdue" min="${today()}" value="${st.due}"></div>` : `<div><label class="lbl">Tijd per vraag</label><div class="seg" id="ktime">${[[0, 'Geen'], [20, '20 s'], [30, '30 s'], [60, '60 s']].map(([v, l]) => `<button data-v="${v}" class="${st.time === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`}
           </div>
-          <button class="btn play big block" id="kopen" ${st.topics.length ? '' : 'disabled'}>${Ico.bord}Klas openen</button>
-          <small class="kl-err muted" id="kerr" aria-live="polite">${st.topics.length ? `${st.topics.length} onderwerp${st.topics.length > 1 ? 'en' : ''} gekozen` : 'Kies minstens één onderwerp.'}</small>
+          ${HWM ? `<button class="btn play big block" id="khw" ${st.topics.length && !tooMany ? '' : 'disabled'}>${Ico.huiswerk}Huiswerk klaarzetten</button>` : `<button class="btn play big block" id="kopen" ${st.topics.length ? '' : 'disabled'}>${Ico.bord}Klas openen</button>`}
+          <small class="kl-err muted ${tooMany ? 'bad' : ''}" id="kerr" aria-live="polite">${tooMany ? `Kies voor huiswerk maximaal ${HW_MAX} onderwerpen.` : st.topics.length ? `${st.topics.length} onderwerp${st.topics.length > 1 ? 'en' : ''} gekozen` : 'Kies minstens één onderwerp.'}</small>
         </div>
-        <div class="panel kl-how"><h3>Zo werkt het</h3><ol>
+        ${HWM ? hwPanel() : ''}
+        ${HWM ? `<div class="panel kl-how"><h3>Zo werkt huiswerk</h3><ol>
+          <li><b>Klaarzetten.</b> Kies de onderwerpen en de inleverdatum. Je krijgt een code, een link en een QR-code.</li>
+          <li><b>Delen.</b> Zet de code in de agenda, op het bord, of stuur de link naar de ouders.</li>
+          <li><b>Thuis maken.</b> Leerlingen openen de link of typen de code bij <b>Klas &gt; Huiswerk</b>. Een eigen account is niet nodig. Iedereen krijgt dezelfde vragen.</li>
+          <li><b>Uitslagen.</b> Die komen vanzelf binnen op dit apparaat zodra Slimzy hier open is. Lukt dat niet, dan geeft de leerling een uitslagcode van 4 tekens die je zelf invoert.</li></ol>
+          <p class="muted">Namen en uitslagen blijven op jouw apparaat.</p></div>` : `<div class="panel kl-how"><h3>Zo werkt het</h3><ol>
           <li><b>Klas openen.</b> Je krijgt een QR-code en een code van 5 cijfers. Zet die op het digibord of laat je scherm zien.</li>
           <li><b>Leerlingen doen mee.</b> Ze scannen de code met de camera of typen de code in bij Slimzy. Een eigen account is niet nodig.</li>
           <li><b>Lesgeven.</b> Kies <b>Uitleg</b> (Olli legt het onderwerp uit op elk scherm), <b>Quiz</b> (samen vraag voor vraag, met punten) of <b>Zelf oefenen</b> (ieder in eigen tempo, jij ziet live wie hulp nodig heeft).</li>
           <li><b>Afsluiten.</b> Je ziet per leerling hoe het ging en welke vragen lastig waren. Je kunt het overzicht kopiëren of afdrukken.</li></ol>
-          <p class="muted">Houd dit scherm open tijdens de les: jouw apparaat is de klas. Namen en antwoorden blijven op jouw apparaat.</p></div>
-        ${lessons.length ? `<div class="panel kl-prev"><h3>Vorige lessen</h3><p class="muted kl-prev-tip">Tik om te bekijken, houd ingedrukt om te verwijderen</p>${lessons.slice(0, 6).map((r, k) => `<button class="kl-prev-r" data-k="${k}"><b>${esc(r.name || 'Les')}</b><span>Groep ${r.group} · ${r.list.length} leerling${r.list.length === 1 ? "" : "en"} · ${new Date(r.when).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</span></button>`).join('')}</div>` : ''}
+          <p class="muted">Houd dit scherm open tijdens de les: jouw apparaat is de klas. Namen en antwoorden blijven op jouw apparaat.</p></div>`}
+        ${!HWM && lessons.length ? `<div class="panel kl-prev"><h3>Vorige lessen</h3><p class="muted kl-prev-tip">Tik om te bekijken, houd ingedrukt om te verwijderen</p>${lessons.slice(0, 6).map((r, k) => `<button class="kl-prev-r" data-k="${k}"><b>${esc(r.name || 'Les')}</b><span>Groep ${r.group} · ${r.list.length} leerling${r.list.length === 1 ? "" : "en"} · ${new Date(r.when).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</span></button>`).join('')}</div>` : ''}
         ${Store.profile ? '' : `<div class="row center"><a class="btn" href="#/welkom">Terug</a></div>`}</div>`;
       const save = () => { st.teacher = $('#kteach', m).value.trim(); st.name = $('#kname', m).value.trim(); LS.set('slimzy-klas-keuze', st); };
       $$('#kgroup button', m).forEach(b => b.onclick = () => { save(); st.group = +b.dataset.g; Sound.click(); draw(); });
@@ -259,6 +270,13 @@ const Klas = (() => {
       });
       /* welke submenu's open staan, onthouden */
       $$('#ktopics details', m).forEach(d => d.addEventListener('toggle', () => { const k = d.dataset.key; st.open = d.open ? [...new Set([...st.open, k])] : st.open.filter(x => x !== k); LS.set('slimzy-klas-keuze', st); }));
+      $$('#kmode button', m).forEach(b => b.onclick = () => { save(); st.mode = b.dataset.v; LS.set('slimzy-klas-keuze', st); Sound.click(); draw(); });
+      const due = $('#kdue', m); if (due) due.onchange = () => { if (due.value) { st.due = due.value < today() ? today() : due.value; save(); } };
+      const khw = $('#khw', m); if (khw) khw.onclick = () => {
+        save(); if (!st.topics.length || st.topics.length > HW_MAX) return;
+        const [y, mo, d] = st.due.split('-').map(Number), hw = hwCreate(st, dayOf(new Date(y, mo - 1, d)));
+        Sound.good(); hwListen(); App.go('#/klas/huiswerk/' + hw.code);
+      };
       [['#klevel', 'level'], ['#kcount', 'count'], ['#ktime', 'time']].forEach(([sel, k]) => $$(sel + ' button', m).forEach(b => b.onclick = () => { save(); st[k] = +b.dataset.v; Sound.click(); draw(); }));
       $$('.kl-prev-r', m).forEach(b => {
         /* tikken = overzicht bekijken; ingedrukt houden (of rechtsklik) = verwijderen */
@@ -281,7 +299,7 @@ const Klas = (() => {
           close(); toast('Les verwijderd'); App.route();
         };
       };
-      $('#kopen', m).onclick = () => {
+      if ($('#kopen', m)) $('#kopen', m).onclick = () => {
         save(); const btn = $('#kopen', m); btn.disabled = true; $('#kerr', m).textContent = 'De klas wordt geopend...';
         const lesson = { teacher: st.teacher, name: st.name || st.topics.map(id => TOPIC[id].name).slice(0, 2).join(' en '), group: st.group, topics: st.topics.slice(), level: st.level, count: st.count, time: st.time };
         openRoom(lesson, (h, err) => {
@@ -464,6 +482,7 @@ const Klas = (() => {
         <label class="lbl">Jouw naam<input class="field" id="kjn" maxlength="20" placeholder="Je voornaam" value="${esc(p ? p.name : saved.name || '')}"></label>
         <div class="kl-jlook"><span>${Art.kid(look, 110)}</span><small class="muted">${p ? 'Zo zien de anderen jou.' : 'Tik om een andere kleur te kiezen.'}</small></div>
         <button class="btn play big block" id="kjgo">Meedoen</button><small class="kl-err" id="kjerr" aria-live="polite"></small></form>
+      <p class="kl-small kl-hwlink"><a href="#/klas/hw">${Ico.mini('huiswerk')}Heb je een huiswerkcode? Tik hier.</a></p>
       <p class="muted kl-small">Je doet mee als gast. Je naam en antwoorden gaan alleen naar het apparaat van je juf of meester.</p></div></div>`;
     if (!p) $('.kl-jlook span', m).onclick = () => { look.shirt = SHIRTS[(SHIRTS.indexOf(look.shirt) + 1) % SHIRTS.length]; $('.kl-jlook span', m).innerHTML = Art.kid(look, 110); Sound.click(); };
     if ($('#kjc', m).value && !$('#kjn', m).value) setTimeout(() => $('#kjn', m).focus(), 300);
@@ -619,11 +638,297 @@ const Klas = (() => {
     }
   }
 
+  /* =====================================================================
+     HUISWERK
+     De juf of meester zet huiswerk klaar. Alles staat in de code zelf
+     (groep, niveau, aantal, onderwerpen, inleverdatum en het adres van de
+     juf), dus er is geen server nodig. Iedereen krijgt dezelfde vragen,
+     omdat de vragen met een vaste toevalsreeks worden gemaakt.
+     De uitslag gaat rechtstreeks naar het apparaat van de juf zodra die
+     Slimzy open heeft; lukt dat niet, dan probeert de app het later opnieuw.
+     ===================================================================== */
+  const HW_KEY = 'slimzy-klas-huiswerk', HW_DONE = 'slimzy-hw-klaar', HW_OUT = 'slimzy-hw-uit', HW_MAX = 6, HW_COUNTS = [5, 10, 15, 20];
+  /* vaste volgorde van onderwerpen voor de code: nieuwe onderwerpen komen er vanzelf achteraan */
+  const HW_BASE = ['tellen', 'splitsen', 'plusmin20', 'vergelijken', 'getallenrij', 'tot100', 'tafels', 'delen', 'klok', 'geld', 'tot1000', 'keersommen', 'breuken', 'komma', 'procenten', 'meten', 'oppervlakte', 'verhaal', 'afronden', 'romeins', 'negatief', 'grotegetallen', 'bewerkingen', 'plaatjes', 'beginletter', 'missendeletter', 'rijmen', 'meervoud', 'verkleinwoord', 'dehet', 'tegenstelling', 'synoniem', 'alfabet', 'woordsoort', 'zinsdelen', 'spreekwoorden', 'lezen', 'klanken', 'eiij', 'auou', 'chg', 'hoofdletters', 'dt', 'moeilijk', 'dictee', 'en-kleuren', 'en-getallen', 'en-dieren', 'en-eten', 'en-familie', 'en-lichaam', 'en-school', 'en-kleding', 'en-werkwoorden', 'en-dagen', 'en-zinnetjes', 'en-luisteren', 'en-grammatica', 'provincies', 'europa', 'werelddelen', 'rivieren', 'tijdvakken', 'w-geschiedenis', 'w-natuur', 'w-dieren', 'w-verkeer', 'w-jaar'];
+  const hwIds = () => [...HW_BASE, ...TOPICS.map(t => t.id).filter(id => !HW_BASE.includes(id))];
+  const B32 = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const DAY0 = Date.UTC(2026, 0, 1), dayOf = d => Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - DAY0) / 864e5);
+  const dateOf = n => { const d = new Date(DAY0 + n * 864e5); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
+  const fmtDay = n => dateOf(n).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+  const hash = s => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };
+  const cleanCode = s => String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+  const niceCode = c => c.match(/.{1,4}/g).join('-');
+  const jufId = () => { let id = LS.get('slimzy-klas-jufid', 0); if (!id) { id = rnd(1, (1 << 20) - 1); LS.set('slimzy-klas-jufid', id); } return id; };
+  const hwPid = () => { let id = LS.get('slimzy-hw-pid', ''); if (!id) { id = 'h' + Math.random().toString(36).slice(2, 10); LS.set('slimzy-hw-pid', id); } return id; };
+
+  function hwEncode(o) {
+    const ids = hwIds();
+    let bits = '';
+    const put = (v, n) => { bits += (v >>> 0).toString(2).padStart(n, '0').slice(-n); };
+    put(o.group - 3, 3); put(o.level - 1, 2); put(HW_COUNTS.indexOf(o.count), 2); put(((o.due % 1024) + 1024) % 1024, 10); put(o.seed, 8); put(o.tid, 20);
+    o.topics.forEach(id => put(ids.indexOf(id), 8));
+    while (bits.length % 5) bits += '0';
+    const vals = bits.match(/.{5}/g).map(b => parseInt(b, 2));
+    const chk = vals.reduce((s, v, i) => s + v * (i % 7 + 1), 0) % 32;
+    vals.splice(9, 0, chk);
+    return vals.map(v => B32[v]).join('');
+  }
+  function hwDecode(raw) {
+    const c = cleanCode(raw);
+    if (c.length < 12 || [...c].some(ch => !B32.includes(ch))) return null;
+    const vals = [...c].map(ch => B32.indexOf(ch)), chk = vals.splice(9, 1)[0];
+    if (vals.reduce((s, v, i) => s + v * (i % 7 + 1), 0) % 32 !== chk) return null;
+    const bits = vals.map(v => v.toString(2).padStart(5, '0')).join('');
+    let at = 0; const get = n => { const v = parseInt(bits.slice(at, at + n), 2); at += n; return v; };
+    const group = get(3) + 3, level = get(2) + 1, count = HW_COUNTS[get(2)], d10 = get(10), seed = get(8), tid = get(20);
+    if (group > 8 || level > 3) return null;
+    const ids = hwIds(), topics = [];
+    while (bits.length - at >= 8) { const id = ids[get(8)]; if (id && TOPIC[id] && !topics.includes(id)) topics.push(id); }
+    if (!topics.length) return null;
+    /* inleverdatum: de dag met deze rest die het dichtst bij vandaag ligt */
+    const now = dayOf(new Date()); let due = now - ((now - d10) % 1024 + 1024) % 1024; if (now - due > 512) due += 1024;
+    return { code: c, group, level, count, due, seed, tid, topics };
+  }
+  /* dezelfde vragen voor iedereen: maak ze met een vaste toevalsreeks */
+  function hwQuestions(hw) {
+    const r0 = Math.random; let a = hash(hw.code) || 1;
+    Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    try {
+      const ts = hw.topics.map(id => TOPIC[id]).filter(Boolean), seen = new Set();
+      return shuffle(Array.from({ length: hw.count }, (_, i) => genQ(ts[i % ts.length], hw.group, hw.level, seen)));
+    } finally { Math.random = r0; }
+  }
+  /* uitslagcode: als het versturen niet lukt, kan de leerling deze code aan de juf geven */
+  const resCode = (code, name, r) => { const v = ((r & 31) << 15) | (hash(code + '|' + name.trim().toLowerCase() + '|' + r) & 32767); return Array.from({ length: 4 }, (_, k) => B32[(v >> (15 - k * 5)) & 31]).join(''); };
+  const hwLink = (hw) => joinBase() + '#/klas/hw/' + hw.code + (hw.title ? '/' + encodeURIComponent(hw.title) : '/-') + (hw.teacher ? '/' + encodeURIComponent(hw.teacher) : '');
+  const hwTitle = hw => hw.title || hw.topics.map(id => TOPIC[id] ? TOPIC[id].name : '').filter(Boolean).slice(0, 2).join(' en ');
+  const hwList = () => LS.get(HW_KEY, []);
+  const hwSave = list => LS.set(HW_KEY, list);
+
+  /* ---------- juf: uitslagen ontvangen zolang Slimzy open is ---------- */
+  let HP = null, hpState = 'uit';
+  function hwListen() {
+    if (!allowed() || HP) return;
+    const recent = hwList().filter(h => dayOf(new Date()) - h.due < 45);
+    if (!recent.length) return;
+    hpState = 'bezig';
+    const peer = new Peer('slimzy-juf-' + jufId(), peerOpts()); HP = peer;
+    peer.on('open', () => { hpState = 'aan'; hwRedraw(); });
+    peer.on('connection', conn => {
+      conn.on('data', d => { const ok = hwReceive(d); try { conn.send({ t: 'ok', ids: ok }); } catch (e) { } });
+      conn.on('error', () => { });
+    });
+    peer.on('disconnected', () => { hpState = 'bezig'; hwRedraw(); if (!peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) { } }, 3000); });
+    peer.on('error', e => {
+      if (['unavailable-id', 'browser-incompatible'].includes(e.type) || !peer.open) { hpState = e.type === 'unavailable-id' ? 'elders' : 'uit'; try { peer.destroy(); } catch (x) { } HP = null; hwRedraw(); if (e.type !== 'browser-incompatible') setTimeout(hwListen, 30000); }
+    });
+  }
+  function hwReceive(d) {
+    if (!d || d.t !== 'hw' || !Array.isArray(d.list)) return [];
+    const list = hwList(), got = [];
+    d.list.forEach(x => {
+      if (!x || typeof x !== 'object') return;
+      const hw = list.find(h => h.code === x.code); if (!hw) return got.push(x.id);
+      hw.results = hw.results || [];
+      if (!hw.results.some(r => r.id === x.id)) {
+        hw.results.push({ id: String(x.id).slice(0, 40), pid: String(x.pid || '').slice(0, 20), name: String(x.name || 'Leerling').slice(0, 20), r: Math.max(0, Math.min(hw.count, +x.r || 0)), n: hw.count, when: +x.when || Date.now(), wrong: (Array.isArray(x.wrong) ? x.wrong : []).slice(0, 20).map(s => String(s).slice(0, 200)), how: 'app' });
+        toast(`Huiswerk binnen: <b>${esc(String(x.name || 'Leerling'))}</b> had ${+x.r || 0} van de ${hw.count} goed`, 4000);
+      }
+      got.push(x.id);
+    });
+    hwSave(list); hwRedraw();
+    return got;
+  }
+  function hwRedraw() { if (/^#\/klas\/huiswerk\//.test(location.hash)) { const y = Scroller.y; App.route(); Scroller.to(y); } }
+
+  /* ---------- leerling: uitslagen versturen (en later opnieuw proberen) ---------- */
+  let SP = null;
+  function hwSend(done) {
+    const out = LS.get(HW_OUT, []);
+    if (!out.length || !allowed()) return done && done(false);
+    if (SP) return done && done(false);
+    const tids = [...new Set(out.map(x => x.tid))];
+    const peer = new Peer(undefined, peerOpts()); SP = peer;
+    let left = tids.length, any = false, over = false;
+    const finish = () => { if (over) return; over = true; clearTimeout(kill); setTimeout(() => { try { peer.destroy(); } catch (e) { } }, 300); SP = null; done && done(any); };
+    const end = () => { if (--left <= 0) finish(); };
+    const kill = setTimeout(finish, 15000);
+    peer.on('error', e => { if (e.type !== 'peer-unavailable') finish(); });
+    peer.on('open', () => tids.forEach(tid => {
+      const conn = peer.connect('slimzy-juf-' + tid, { reliable: true, serialization: 'json' });
+      let fin = false; const stop = () => { if (!fin) { fin = true; end(); } };
+      setTimeout(stop, 10000);
+      conn.on('open', () => conn.send({ t: 'hw', list: LS.get(HW_OUT, []).filter(x => x.tid === tid) }));
+      conn.on('data', d => {
+        if (d && d.t === 'ok' && Array.isArray(d.ids)) {
+          LS.set(HW_OUT, LS.get(HW_OUT, []).filter(x => !d.ids.includes(x.id)));
+          const dn = LS.get(HW_DONE, {}); Object.values(dn).forEach(v => { if (d.ids.includes(v.id)) v.sent = true; }); LS.set(HW_DONE, dn);
+          any = true; try { conn.close(); } catch (e) { } stop();
+        }
+      });
+      conn.on('error', stop);
+    }));
+  }
+
+  /* ---------- juf: één huiswerk bekijken ---------- */
+  function hwTeacherView(m, code) {
+    const list = hwList(), hw = list.find(h => h.code === code);
+    if (!hw) { m.innerHTML = `<div class="kl"><div class="panel kl-msgbox"><span class="kl-owl">${Art.owl('sad', 90)}</span><h2>Dit huiswerk is er niet meer</h2><a class="btn" href="#/klas">Terug</a></div></div>`; return; }
+    hwListen();
+    const link = hwLink(hw), res = (hw.results || []).slice().sort((a, b) => b.r - a.r || a.name.localeCompare(b.name)), today0 = dayOf(new Date());
+    const hard = {}; res.forEach(r => (r.wrong || []).forEach(q => { (hard[q] = hard[q] || { q, n: 0, who: [] }).n++; hard[q].who.push(r.name); }));
+    const hardL = Object.values(hard).sort((a, b) => b.n - a.n).slice(0, 8);
+    const avg = res.length ? Math.round(res.reduce((s, r) => s + r.r / r.n, 0) / res.length * 100) : 0;
+    const late = r => dayOf(new Date(r.when)) > hw.due;
+    const status = { aan: ['on', 'Klaar om uitslagen te ontvangen'], bezig: ['', 'Verbinden...'], elders: ['', 'Slimzy is ook op een ander tabblad open: daar komen de uitslagen binnen'], uit: ['off', 'Geen verbinding. Uitslagen komen binnen zodra er internet is.'] }[hpState] || ['', ''];
+    m.innerHTML = `<div class="kl kl-hw">
+      <div class="kl-hwtop"><a class="btn" href="#/klas">Terug</a><span class="kl-hwlive ${status[0]}"><i></i>${status[1]}</span></div>
+      <div class="panel kl-hwcard"><div class="kl-hwinfo"><span class="kl-hwic">${Ico.huiswerk}</span><div><h1>${esc(hwTitle(hw))}</h1>
+        <p class="muted">Groep ${hw.group} · ${hw.count} vragen · ${LEVEL.find(l => l[0] === hw.level)[1]} · inleveren voor <b>${fmtDay(hw.due)}</b>${hw.due < today0 ? ' <span class="kl-late">voorbij</span>' : ''}</p>
+        <div class="kl-hwtp">${hw.topics.map(id => TOPIC[id] ? `<span><i>${Art.topic[id] || ''}</i>${esc(TOPIC[id].name)}</span>` : '').join('')}</div></div></div>
+        <div class="kl-hwshare"><div class="kl-hwqr">${qrSvg(link)}</div><div class="kl-hwcode"><small>Huiswerkcode</small><b class="kl-hwbig">${niceCode(hw.code)}</b>
+          <p class="muted">Leerlingen scannen de QR-code, openen de link, of typen de code bij <b>Klas &gt; Huiswerk maken</b>.</p>
+          <div class="row"><button class="btn play" id="hwshare">Delen</button><button class="btn" id="hwmsg">Kopieer bericht</button></div></div></div></div>
+      <div class="panel kl-hwres"><div class="kl-hwres-h"><h2>Uitslagen</h2>${res.length ? `<span class="pill">${res.length} ingeleverd · gemiddeld ${avg}%</span>` : ''}</div>
+        ${res.length ? `<div class="kl-table-w"><table class="kl-table"><thead><tr><th>#</th><th>Naam</th><th>Goed</th><th>Score</th><th>Ingeleverd</th></tr></thead><tbody>${res.map((r, k) => `<tr><td>${k + 1}</td><td><b>${esc(r.name)}</b>${r.how === 'code' ? ' <small class="muted">(code)</small>' : ''}</td><td>${r.r} van ${r.n}</td><td><span class="kl-hwbar"><i style="width:${Math.round(r.r / r.n * 100)}%;--c:${r.r / r.n >= .7 ? '#2ecc71' : r.r / r.n >= .55 ? '#ffb020' : '#ff6b6b'}"></i></span>${Math.round(r.r / r.n * 100)}%</td><td>${new Date(r.when).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}${late(r) ? ' <span class="kl-late">te laat</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`
+          : `<div class="kl-hwempty"><span>${Art.owl('think', 80)}</span><p>Nog niemand heeft het huiswerk ingeleverd. De uitslagen komen hier vanzelf binnen als Slimzy op dit apparaat open is.</p></div>`}
+        ${hardL.length ? `<h3>Lastige vragen</h3><ul class="kl-hard">${hardL.map(h => `<li><b>${esc(h.q)}</b><span>${h.n} keer fout · ${esc(h.who.slice(0, 5).join(', '))}</span></li>`).join('')}</ul>` : ''}
+        <div class="row center">${res.length ? '<button class="btn" id="hwcopy">Kopieer uitslagen</button>' : ''}</div></div>
+      <details class="panel kl-hwman"><summary><b>Uitslagcode invoeren</b><small class="muted">Kwam een uitslag niet vanzelf binnen? De leerling ziet een code van 4 tekens.</small></summary>
+        <form id="hwmf" class="kl-row2" autocomplete="off"><label class="lbl">Naam<input class="field" id="hwmn" maxlength="20"></label><label class="lbl">Uitslagcode<input class="field" id="hwmc" maxlength="5" autocapitalize="characters"></label><button class="btn play">Toevoegen</button></form><small class="kl-err" id="hwmerr" aria-live="polite"></small></details>
+      <div class="row center"><button class="btn kl-delbtn" id="hwdel">Huiswerk verwijderen</button></div></div>`;
+    const msg = `Huiswerk${hw.teacher ? ' van ' + hw.teacher : ''}: ${hwTitle(hw)} (${hw.count} vragen). Inleveren voor ${fmtDay(hw.due)}.\nOpen deze link: ${link}\nOf typ de code ${niceCode(hw.code)} in Slimzy bij Klas > Huiswerk maken.`;
+    const copy = (t, ok) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(ok), () => toast('Kopiëren lukte niet op dit apparaat.'));
+    $('#hwmsg', m).onclick = () => copy(msg, 'Bericht gekopieerd. Plak het in de app of mail voor de ouders.');
+    $('#hwshare', m).onclick = () => { if (navigator.share) navigator.share({ title: 'Huiswerk: ' + hwTitle(hw), text: msg }).catch(() => { }); else copy(msg, 'Bericht gekopieerd. Plak het in de app of mail voor de ouders.'); };
+    const cp = $('#hwcopy', m); if (cp) cp.onclick = () => copy(['Naam\tGoed\tVan\tProcent\tIngeleverd', ...res.map(r => [r.name, r.r, r.n, Math.round(r.r / r.n * 100) + '%', new Date(r.when).toLocaleDateString('nl-NL')].join('\t'))].join('\n'), 'Gekopieerd. Plak het in een spreadsheet of mail.');
+    $('#hwmf', m).onsubmit = e => {
+      e.preventDefault();
+      const n = $('#hwmn', m).value.trim(), c = cleanCode($('#hwmc', m).value), err = $('#hwmerr', m);
+      if (!n) { err.textContent = 'Vul de naam in.'; return; }
+      let r = -1; for (let k = 0; k <= hw.count; k++) if (resCode(hw.code, n, k) === c) r = k;
+      if (r < 0) { err.textContent = 'Deze code past niet bij deze naam. Controleer de naam en de code.'; return; }
+      const L = hwList(), x = L.find(h => h.code === hw.code); x.results = (x.results || []).filter(y => !(y.how === 'code' && y.name.toLowerCase() === n.toLowerCase()));
+      x.results.push({ id: 'c' + Date.now(), pid: '', name: n, r, n: hw.count, when: Date.now(), wrong: [], how: 'code' }); hwSave(L);
+      Sound.good(); toast(`${esc(n)}: ${r} van de ${hw.count} goed`); App.route();
+    };
+    $('#hwdel', m).onclick = () => {
+      const box = document.createElement('div'); box.className = 'kl-modal';
+      box.innerHTML = `<div class="kl-modal-in panel kl-del"><h3>Huiswerk verwijderen?</h3><p><b>${esc(hwTitle(hw))}</b></p><p class="muted">De uitslagen van dit huiswerk zijn daarna weg.</p><div class="row center"><button class="btn" id="kdelno">Annuleren</button><button class="btn kl-delbtn" id="kdelyes">Verwijderen</button></div></div>`;
+      document.body.appendChild(box);
+      box.onclick = e => { if (e.target === box) box.remove(); };
+      $('#kdelno', box).onclick = () => box.remove();
+      $('#kdelyes', box).onclick = () => { hwSave(hwList().filter(h => h.code !== hw.code)); box.remove(); toast('Huiswerk verwijderd'); App.go('#/klas'); };
+    };
+  }
+
+  /* ---------- leerling: huiswerk maken ---------- */
+  let HW = null;
+  function hwStudentView(m, code, title, teacher) {
+    const p = Store.profile, saved = LS.get('slimzy-klas-ik', {});
+    if (HW && HW.hw.code === cleanCode(code) && HW.phase !== 'intro') { HW.m = m; return hwDraw(); }
+    HW = null;
+    const hw = code ? hwDecode(code) : null;
+    if (!hw) {
+      m.innerHTML = `<div class="kl kl-joinf"><div class="panel kl-jbox pop-in"><span class="kl-owl">${Ico.huiswerk}</span><h1>Huiswerk maken</h1>
+        <form id="hwf" autocomplete="off"><label class="lbl">Huiswerkcode<input class="field kl-codein kl-hwin" id="hwc" maxlength="30" autocapitalize="characters" placeholder="Bijvoorbeeld K7QM-2XHA-P9RT" value="${esc(code || '')}"></label>
+        <button class="btn play big block">Verder</button><small class="kl-err" id="hwerr" aria-live="polite">${code ? 'Deze code klopt niet. Kijk nog eens goed.' : ''}</small></form>
+        <p class="muted kl-small">De code krijg je van je juf of meester. Zit je in de klas? <a href="#/klas/mee">Doe dan mee met de klascode</a>.</p></div></div>`;
+      $('#hwf', m).onsubmit = e => { e.preventDefault(); const c = cleanCode($('#hwc', m).value); if (!hwDecode(c)) { $('#hwerr', m).textContent = 'Deze code klopt niet. Kijk nog eens goed.'; Sound.bad(); return; } App.go('#/klas/hw/' + c); };
+      return;
+    }
+    const t = title && title !== '-' ? decodeURIComponent(title).slice(0, 60) : '', te = teacher ? decodeURIComponent(teacher).slice(0, 30) : '';
+    HW = { hw: { ...hw, title: t, teacher: te }, m, phase: 'intro', name: p ? p.name : saved.name || '' };
+    hwDraw();
+  }
+  function hwDraw() {
+    if (!HW) return;
+    const m = HW.m && HW.m.isConnected ? HW.m : $('#main'); if (!m || !location.hash.startsWith('#/klas/hw')) return;
+    HW.m = m;
+    const hw = HW.hw, p = Store.profile, done = LS.get(HW_DONE, {})[hw.code], today0 = dayOf(new Date());
+    const owl = (k, t, sub = '') => `<div class="kl-msgbox pop-in"><span class="kl-owl">${Art.owl(k, 110)}</span><h2>${t}</h2>${sub ? `<p>${sub}</p>` : ''}</div>`;
+    let body = '';
+    if (HW.phase === 'intro') {
+      body = `<div class="panel kl-jbox kl-hwintro pop-in"><span class="kl-owl">${Art.owl('happy', 96)}</span><h1>${esc(hwTitle(hw))}</h1>
+        <p class="kl-hwsub">${hw.teacher ? `Van <b>${esc(hw.teacher)}</b> · ` : ''}${hw.count} vragen · inleveren voor <b>${fmtDay(hw.due)}</b>${hw.due < today0 ? ' <span class="kl-late">te laat</span>' : ''}</p>
+        <div class="kl-hwtp">${hw.topics.map(id => `<span><i>${Art.topic[id] || ''}</i>${esc(TOPIC[id].name)}</span>`).join('')}</div>
+        ${done ? `<div class="kl-hwdone"><b>Al ingeleverd: ${done.r} van de ${done.n} goed</b><small>${done.sent ? `${Ico.mini('ster')} Je juf of meester heeft je uitslag.` : `Nog niet verstuurd. Dat gebeurt vanzelf als er internet is. Uitslagcode: <b>${resCode(hw.code, done.name, done.r)}</b>`}</small></div>` : ''}
+        <form id="hwgo" autocomplete="off"><label class="lbl">Jouw naam${done ? '' : ' (ziet je juf of meester)'}<input class="field" id="hwn" maxlength="20" placeholder="Je voor- en achternaam" value="${esc(done ? done.name : HW.name)}" ${done ? 'disabled' : ''}></label>
+        <button class="btn play big block">${done ? 'Nog een keer oefenen' : 'Begin'}</button><small class="kl-err" id="hwerr" aria-live="polite"></small></form>
+        ${done ? '<p class="muted kl-small">Nog een keer oefenen telt niet mee voor de uitslag.</p>' : ''}</div>`;
+    } else if (HW.phase === 'q') {
+      const X = HW, q = X.list[X.i], a = X.ans;
+      body = `<div class="kl-qhead"><span class="kl-qnum">${esc(hwTitle(hw))} · vraag ${X.i + 1} van ${X.list.length}</span><span class="kl-answered">${X.r} goed</span></div><div class="kl-selfbar"><i style="width:${X.i / X.list.length * 100}%"></i></div>
+        <div class="panel kl-board">${qBlock(q)}${a ? `<div class="kl-fb ${a.ok ? 'ok' : 'nok'}"><b>${a.ok ? pick(PRAISE) : 'Net niet.'}</b>${a.ok ? '' : `<span>Het goede antwoord is <b>${renderOpt(plain(q.answer))}</b></span>`}${q.explain && !a.ok ? `<p>${q.explain}</p>` : ''}<button class="btn ${a.ok ? 'good' : 'primary'}" id="knextq">${X.i + 1 < X.list.length ? 'Volgende' : 'Inleveren'}</button></div>` : ''}</div>`;
+    } else if (HW.phase === 'end') {
+      const X = HW, d = LS.get(HW_DONE, {})[hw.code], pct = X.r / X.list.length;
+      body = owl(pct >= .55 ? 'cheer' : 'happy', X.extra ? 'Goed geoefend!' : 'Huiswerk ingeleverd!', `Je had er <b>${X.r} van de ${X.list.length}</b> goed.`)
+        + (X.earned ? `<p class="kl-coins"><i>${Art.icons.munt}</i>+${X.earned} munten voor ${esc(p ? p.name : '')}</p>` : '')
+        + (X.extra ? '' : `<div class="panel kl-hwsend ${d && d.sent ? 'ok' : ''}" id="hwsend">${d && d.sent ? `${Ico.mini('ster')}<b>Verstuurd!</b><span>Je juf of meester heeft je uitslag.</span>`
+          : `<b>${X.sending ? 'Versturen...' : 'Nog niet verstuurd'}</b><span>${X.sending ? 'Even geduld.' : 'Dat gebeurt vanzelf zodra er internet is en je juf of meester Slimzy open heeft.'} Lukt het niet? Geef je juf of meester deze uitslagcode:</span><em class="kl-rescode">${resCode(hw.code, d ? d.name : HW.name, X.r)}</em>${X.sending ? '' : '<button class="btn" id="hwretry">Opnieuw versturen</button>'}`}</div>`)
+        + `<div class="row center"><button class="btn play" id="hwok">Klaar</button></div>`;
+    }
+    m.innerHTML = `<div class="kl kl-stu kl-hwstu">${body}</div>`;
+    if (HW.phase === 'intro') {
+      $('#hwgo', m).onsubmit = e => {
+        e.preventDefault();
+        const n = done ? done.name : $('#hwn', m).value.trim();
+        if (!n) { $('#hwerr', m).textContent = 'Vul je naam in.'; return; }
+        if (!p && !done) LS.set('slimzy-klas-ik', { ...LS.get('slimzy-klas-ik', {}), name: n });
+        HW.name = n; HW.extra = !!done; HW.list = hwQuestions(hw); HW.i = 0; HW.r = 0; HW.wrong = []; HW.ans = null; HW.phase = 'q'; Sound.click(); hwDraw(); Scroller.to(0);
+      };
+    }
+    if (HW.phase === 'q') {
+      const X = HW, q = X.list[X.i];
+      if (!X.ans) bindQ(m, q, (v, el) => {
+        const ok = isCorrect(q, v); X.ans = { ok, v }; if (ok) { X.r++; Sound.good(); } else { X.wrong.push(plain(q.q)); Sound.bad(); }
+        if (p && q._topic) try { App.recordAnswer(q._topic, ok, q); } catch (e) { }
+        if (q.type === 'mc') $$('.opt', m).forEach(b => { if (b.dataset.v === q.answer) b.classList.add('right'); else if (b === el && !ok) b.classList.add('wrong'); });
+        setTimeout(() => hwDraw(), ok ? 500 : 700);
+      });
+      else { $$('.opt', m).forEach(b => { b.disabled = true; if (b.dataset.v === q.answer) b.classList.add('right'); else if (b.dataset.v === X.ans.v && !X.ans.ok) b.classList.add('wrong'); else b.classList.add('dim'); }); const inp = $('#kin', m); if (inp) { inp.value = X.ans.v; inp.disabled = true; inp.classList.add(X.ans.ok ? 'right' : 'wrong'); } }
+      const nb = $('#knextq', m); if (nb) nb.onclick = () => { X.i++; X.ans = null; if (X.i >= X.list.length) hwFinish(); hwDraw(); Scroller.to(0); };
+    }
+    if (HW.phase === 'end') {
+      const go = () => { HW.sending = true; hwDraw(); hwSend(() => { if (!HW) return; HW.sending = false; hwDraw(); }); };
+      const rt = $('#hwretry', m); if (rt) rt.onclick = go;
+      $('#hwok', m).onclick = () => { HW = null; App.go(Store.profile ? '#/home' : '#/welkom'); };
+      if (HW.autoSend) { HW.autoSend = false; go(); }
+    }
+  }
+  function hwFinish() {
+    const X = HW, hw = X.hw, p = Store.profile;
+    X.phase = 'end'; Sound.win && Sound.win();
+    if (X.r / X.list.length >= .7) try { confetti.win(); } catch (e) { }
+    if (X.extra) return;
+    const id = hwPid() + '-' + hw.code;
+    const dn = LS.get(HW_DONE, {}); dn[hw.code] = { id, name: X.name, r: X.r, n: X.list.length, when: Date.now(), sent: false }; LS.set(HW_DONE, dn);
+    LS.set(HW_OUT, [...LS.get(HW_OUT, []).filter(x => x.id !== id), { id, tid: hw.tid, code: hw.code, pid: hwPid(), name: X.name, r: X.r, n: X.list.length, wrong: X.wrong.slice(0, 20), when: Date.now() }]);
+    if (p) { X.earned = X.r * 3 + 10; App.addReward(X.earned, X.r * 10 + 20); Store.save(); }
+    X.autoSend = true;
+  }
+
+  /* ---------- juf: huiswerk klaarzetten (vanuit het keuzescherm) ---------- */
+  function hwCreate(st, due) {
+    const list = hwList(); let code;
+    for (let k = 0; k < 20; k++) { code = hwEncode({ group: st.group, level: st.level, count: HW_COUNTS.includes(st.count) ? st.count : 10, due, seed: rnd(0, 255), tid: jufId(), topics: st.topics.slice(0, HW_MAX) }); if (!list.some(h => h.code === code)) break; }
+    const hw = { code, title: st.name || '', teacher: st.teacher || '', group: st.group, level: st.level, count: HW_COUNTS.includes(st.count) ? st.count : 10, topics: st.topics.slice(0, HW_MAX), due, made: Date.now(), results: [] };
+    hwSave([hw, ...list].slice(0, 40));
+    return hw;
+  }
+  const hwPanel = () => {
+    const list = hwList(), today0 = dayOf(new Date());
+    return list.length ? `<div class="panel kl-prev kl-hwlist"><h3>Klaargezet huiswerk</h3>${list.slice(0, 8).map(h => `<a class="kl-prev-r" href="#/klas/huiswerk/${h.code}"><b>${esc(hwTitle(h))}</b><span>Groep ${h.group} · ${(h.results || []).length} ingeleverd · ${h.due < today0 ? 'was voor' : 'voor'} ${dateOf(h.due).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</span></a>`).join('')}</div>` : '';
+  };
+  /* bij het openen van de app: wachtende uitslagen versturen, en als juf luisteren naar nieuwe uitslagen */
+  setTimeout(() => { try { hwSend(); hwListen(); } catch (e) { } }, 2500);
+  addEventListener('online', () => { try { hwSend(); hwListen(); } catch (e) { } });
+
   /* ---------- aansluiten op de app ---------- */
   const _route = App.route;
   App.route = function () {
-    const [view, a, b] = (location.hash.slice(2) || '').split('/');
-    if (view !== 'klas') { if (S && !S.gone) studentLeave(); return _route.apply(this, arguments); }
+    const [view, a, b, c, d] = (location.hash.slice(2) || '').split('/');
+    if (view !== 'klas') { if (S && !S.gone) studentLeave(); HW = null; return _route.apply(this, arguments); }
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
     Speech.stop(); this.prevView = 'klas'; this.underCover = false; this.started = true; this.say = null;
     document.body.dataset.view = 'klas';
@@ -637,6 +942,9 @@ const Klas = (() => {
     if (!allowed()) { m.innerHTML = `<div class="kl"><div class="panel kl-msgbox"><span class="kl-owl">${Art.owl('sad', 90)}</span><h2>De klasmodus staat uit</h2><p>Deze Slimzy is ingesteld zonder klasmodus.</p><a class="btn" href="#/welkom">Terug</a></div></div>`; return; }
     if (a === 'mee') return studentView.call(this, m, b);
     if (S && !S.gone) studentLeave();
+    if (a === 'hw') return hwStudentView.call(this, m, b, c, d);
+    HW = null;
+    if (a === 'huiswerk') return hwTeacherView.call(this, m, b);
     if (a === 'les') return H ? hostView.call(this, m) : this.go('#/klas');
     return startView.call(this, m);
   };
