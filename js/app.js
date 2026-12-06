@@ -183,7 +183,6 @@ const App = {
   },
   setNav(view) {
     const items = [['home', 'Kaart', 'kaart', '#/home'], ['games', 'Spellen', 'spellen', '#/games'], ['shop', 'Mijn figuur', 'figuur', '#/shop'], ['badges', 'Prijzen', 'prijzen', '#/badges'], ['parents', 'Ouders', 'ouders', '#/parents']];
-    if (typeof Klas !== 'undefined' && Klas.allowed()) items.push(['klas', 'Klas', Ico.bord, '#/klas']);
     const act = view === 'subject' ? 'home' : view === 'kamer' ? 'shop' : view, i = items.findIndex(x => x[0] === act), p = Store.profile;
     const cheap = Math.min(...Object.entries(SHOP).flatMap(([k, c]) => c.items.filter(([id]) => !p.owned.includes(k + ':' + id)).map(x => x[1])));
     if (act === 'badges') p.badgesSeen = p.badges.length;
@@ -231,6 +230,7 @@ const App = {
         <span class="pill" title="Sterren"><i>${Art.icons.ster}</i><b>${totalStars(p)}</b></span>
         <span class="pill hide-s" title="Dagen op rij"><i>${Art.icons.vuur}</i><b>${p.streak.count}</b></span>
         <button class="round-btn" id="snd" aria-label="Voorlezen" title="Voorlezen">${Art.icons.geluid}</button>
+        ${typeof Klas !== 'undefined' && Klas.allowed() ? `<a class="round-btn klas-btn ${location.hash.startsWith('#/klas') ? 'on' : ''}" href="#/klas" aria-label="Klas: lesgeven of meedoen" title="Klas">${Ico.bord}</a>` : ''}
       </div></header>`;
   },
   nav(view) {
