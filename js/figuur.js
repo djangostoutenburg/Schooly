@@ -165,7 +165,7 @@
       }
       if (tab === 'behang') r.behang = id; else r[tab] = r[tab] === id ? null : id;
       Store.save(); this.updateTop && this.updateTop();
-      const y = scrollY; this.route(); scrollTo(0, y);
+      const y = Scroller.y; this.route(); Scroller.to(y);
     });
   };
 

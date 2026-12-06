@@ -123,9 +123,9 @@
     $('[data-faq]', m).onclick = () => scrollToEl($('.ln-faqs', m), 'start', 80);
     $('[data-price]', m).onclick = () => scrollToEl($('.ln-price', m), 'start', 80);
     /* koptekst krijgt een schaduw zodra je scrolt */
-    const top = $('.ln-top', m), onScroll = () => top.classList.toggle('sc', scrollY > 8);
-    addEventListener('scroll', onScroll, { passive: true }); onScroll();
-    this.cleanup = () => removeEventListener('scroll', onScroll);
+    const top = $('.ln-top', m), onScroll = () => top.classList.toggle('sc', Scroller.y > 8);
+    const offScroll = Scroller.on(onScroll); onScroll();
+    this.cleanup = offScroll;
   };
 
   /* ---------- inloggen ---------- */
@@ -217,7 +217,7 @@
         <b class="ld-logo">Slimzy</b><p class="ld-step">${steps[0]}…</p>
         <div class="ld-bar"><span></span></div>
         <div class="ld-dots"><i></i><i></i><i></i></div></div></div>`;
-      scrollTo(0, 0);
+      Scroller.to(0);
     });
     if (fresh) { const p = Store.newProfile('Speler', group, ''); p.look = Art.defaultLook(); p.owned = []; Store.save(); }
     Store.data.current = (fresh ? ps[ps.length - 1] : last).id; Store.save();

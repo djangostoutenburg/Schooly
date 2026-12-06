@@ -562,7 +562,15 @@ const SS = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { retu
    (bijvoorbeeld de app waarin Slimzy draait), waardoor alles even verspringt. */
 function scrollToEl(el, block = 'start', offset = 0) {
   if (!el) return;
-  const r = el.getBoundingClientRect();
-  const top = block === 'center' ? scrollY + r.top - (innerHeight - r.height) / 2 : scrollY + r.top - offset;
-  scrollTo({ top: Math.max(0, Math.round(top)), behavior: 'smooth' });
+  const r = el.getBoundingClientRect(), y = Scroller.y;
+  const top = block === 'center' ? y + r.top - (innerHeight - r.height) / 2 : y + r.top - offset;
+  Scroller.to(Math.max(0, Math.round(top)), true);
 }
+/* Slimzy scrolt in #app en niet in de hele pagina: zo kan de schuifbalk overal weg, ook op de iPhone
+   (daar laat Safari de balk van de pagina zelf altijd zien). */
+const Scroller = {
+  get el() { return document.getElementById('app') || document.scrollingElement; },
+  get y() { return this.el.scrollTop; },
+  to(top, smooth) { const e = this.el; if (smooth) e.scrollTo({ top, behavior: 'smooth' }); else e.scrollTop = top; },
+  on(fn) { document.addEventListener('scroll', fn, { passive: true, capture: true }); return () => document.removeEventListener('scroll', fn, { capture: true }); }
+};

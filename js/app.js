@@ -49,7 +49,7 @@ const App = {
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.installEvt = e; if (document.body.dataset.view === 'home') this.route(); });
     addEventListener('appinstalled', () => { this.installEvt = null; document.body.classList.add('installed'); toast('Slimzy staat nu op je beginscherm'); });
     /* bovenbalk: verdwijnt zodra je naar beneden scrolt en komt pas terug als je weer helemaal boven bent */
-    addEventListener('scroll', () => { const w = $('#hudwrap'); if (!w) return; const y = scrollY; w.classList.toggle('scrolled', y > 8); w.classList.toggle('away', w.classList.contains('away') ? y > 24 : y > 70); const n = $('#navwrap'); if (n) { n.classList.toggle('away', w.classList.contains('away')); if (w.classList.contains('away')) n.classList.add('mini'); } }, { passive: true });
+    Scroller.on(() => { const w = $('#hudwrap'); if (!w) return; const y = Scroller.y; w.classList.toggle('scrolled', y > 8); w.classList.toggle('away', w.classList.contains('away') ? y > 24 : y > 70); const n = $('#navwrap'); if (n) { n.classList.toggle('away', w.classList.contains('away')); if (w.classList.contains('away')) n.classList.add('mini'); } });
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.body.classList.add('standalone');
     this.swipeBack();
     /* heeft dit apparaat geen (werkende) stem? laad de Slimzy-stem alvast op de achtergrond */
@@ -166,7 +166,7 @@ const App = {
       this.scene(sk);
       const tc = $('meta[name=theme-color]'); if (tc && Art.SCENES[sk]) tc.content = Art.SCENES[sk][0];
       const m = $('#main'); m.innerHTML = ''; m.style.transform = ''; m.style.opacity = '';
-      scrollTo(0, 0);
+      Scroller.to(0);
       fn.call(this, m, a, b);
     };
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

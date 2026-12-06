@@ -1660,3 +1660,6 @@ button.q-owl { position: relative; border: 0; background: none; cursor: pointer;
 /* geen schuifbalken: scrollen kan gewoon, maar het voelt als een echte app */
 html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
+/* de pagina zelf scrolt niet meer, alleen #app: zo laat ook de iPhone geen schuifbalk zien */
+html, body { height: 100%; overflow: hidden; }
+#app { position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }

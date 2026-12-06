@@ -258,7 +258,7 @@ App.vDstRun = function (m, id) {
     const save = () => Store.save();
     $$('.dst-opt', m).forEach(b => b.onclick = () => { pt.ans[i] = b.dataset.v; Sound.click(); save(); $$('.dst-opt', m).forEach(x => x.classList.toggle('on', x === b)); refresh(); });
     const inp = $('#dans', m); if (inp) inp.oninput = () => { pt.ans[i] = inp.value.trim(); save(); refresh(); };
-    const go = k => { i = clamp(k, 0, pt.items.length - 1); draw(); scrollTo(0, 0); };
+    const go = k => { i = clamp(k, 0, pt.items.length - 1); draw(); Scroller.to(0); };
     $('#dprev', m).onclick = () => go(i - 1);
     $('#dnext', m).onclick = () => i === pt.items.length - 1 ? $('#dsubmit', m).scrollIntoView({ behavior: 'smooth', block: 'center' }) : go(i + 1);
     $$('.dst-grid button', m).forEach(b => b.onclick = () => go(+b.dataset.k));
