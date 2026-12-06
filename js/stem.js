@@ -10,8 +10,8 @@ const Stem = {
   ORT: 'ort-wasm-simd-threaded-1.31.1',
   /* kind = de lichtste vrouwenstem, iets hoger afgespeeld */
   VOICES: { vrouw: { style: 'vrouw', pitch: 1 }, man: { style: 'man', pitch: 1 }, kind: { style: 'kind', pitch: 1.12 } },
-  STEPS: 5,
-  rtf: 0, /* rekentijd gedeeld door spreektijd van de laatste zin: boven 0,85 rekenen we met minder stappen */
+  STEPS: 5, /* minder stappen klinkt hol en ruisig ('tunnel'): nooit lager */
+  rtf: 0, /* rekentijd gedeeld door spreektijd van de laatste zin (alleen ter info) */
   state: 'none', waiters: [], progress: 0,
 
   voice(key) { return this.VOICES[key] || this.VOICES.vrouw; },
@@ -170,7 +170,10 @@ const Stem = {
     const ids = []; for (const ch of t) { const c = ch.codePointAt(0); const v = c < this.indexer.length ? this.indexer[c] : -1; if (v >= 0) ids.push(v); }
     return ids;
   },
-  randn(n) { const a = new Float32Array(n); for (let i = 0; i < n; i += 2) { const u = 1 - Math.random(), v = Math.random(), r = Math.sqrt(-2 * Math.log(u)); a[i] = r * Math.cos(2 * Math.PI * v); if (i + 1 < n) a[i + 1] = r * Math.sin(2 * Math.PI * v); } return a; },
+  /* vaste startruis: elke zin krijgt dezelfde klank */
+  SEED: 20261206,
+  rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
+  randn(n, seed) { const R = this.rng(seed), a = new Float32Array(n); for (let i = 0; i < n; i += 2) { const u = 1 - R(), v = R(), r = Math.sqrt(-2 * Math.log(u)); a[i] = r * Math.cos(2 * Math.PI * v); if (i + 1 < n) a[i + 1] = r * Math.sin(2 * Math.PI * v); } return a; },
 
   /* maakt één zin en geeft een WAV-adres terug.
      mood (zie Speech.mood): tempo, toonhoogte en een pauze erna, zodat Olli blij, rustig of vragend klinkt */
@@ -191,15 +194,16 @@ const Stem = {
     const job = this.queue.splice(k, 1)[0]; this.running = true;
     job.run().then(job.res, job.rej).finally(() => { this.running = false; setTimeout(() => this.pump(), 0); });
   },
-  async make(key, text, { tempo = 1, english = false, mood = null, steps = this.rtf > 1 ? 3 : this.rtf > .7 ? 4 : this.STEPS } = {}) {
+  async make(key, text, { tempo = 1, english = false, mood = null, steps = this.STEPS } = {}) {
     await this.load(key);
     const t0 = performance.now();
     const cfg = this.cfg, v = this.voice(key), sr = cfg.sampleRate;
-    const md = mood || { pitch: 1, len: 1, pause: .15 }, pitch = Math.min(1.18, Math.max(.88, v.pitch * md.pitch)); /* niet te hoog: anders klinkt het als een tekenfilm */
+    /* toonhoogte blijft altijd gelijk (anders klinkt Olli als een andere stem); gevoel zit in tempo en pauzes */
+    const md = mood || { len: 1, pause: .15 }, pitch = v.pitch;
     const ids = this.prep(text, english ? 'en' : 'nl'); if (!ids.length) return null;
     /* tempo: groter = langzamer. Hoger afspelen (toonhoogte) maakt het ook sneller: dat wordt hier gecompenseerd */
     const speed = Math.max(.7, Math.min(2, 1.05 / (tempo * md.len) / pitch));
-    const raw = this.worker ? (await this.wcall({ type: 'make', ids, style: v.style, speed, steps })).pcm : await this.makeHere(v, ids, speed, steps);
+    const raw = this.worker ? (await this.wcall({ type: 'make', ids, style: v.style, speed, steps, seed: this.SEED })).pcm : await this.makeHere(v, ids, speed, steps);
     const pcm = this.trim(raw, sr);
     this.rtf = (performance.now() - t0) / 1000 / (pcm.length / sr / pitch);
     return this.wavUrl(pcm, Math.round(sr * pitch), md.pause);
@@ -213,7 +217,7 @@ const Stem = {
     const dur = durT.data[0] / speed;
     const [emb] = Object.values(await this.te.run({ text_ids: textIds, style_ttl: st.ttl, text_mask: textMask }));
     const sr = cfg.sampleRate, chunk = cfg.baseChunk * cfg.compress, len = Math.max(1, Math.ceil(dur * sr / chunk)), dim = cfg.latentDim * cfg.compress;
-    let xt = new ort.Tensor('float32', this.randn(dim * len), [1, dim, len]);
+    let xt = new ort.Tensor('float32', this.randn(dim * len, this.SEED), [1, dim, len]);
     const lmask = new ort.Tensor('float32', new Float32Array(len).fill(1), [1, 1, len]), total = new ort.Tensor('float32', Float32Array.from([steps]), [1]);
     for (let s = 0; s < steps; s++) {
       const out = await this.ve.run({ noisy_latent: xt, text_emb: emb, style_ttl: st.ttl, text_mask: textMask, latent_mask: lmask, current_step: new ort.Tensor('float32', Float32Array.from([s]), [1]), total_step: total });
@@ -242,7 +246,7 @@ const Stem = {
     for (let i = 0; i < fade; i++) x[pcm.length - 1 - i] *= i / fade;
     const n = x.length;
     let peak = 0; for (let i = 0; i < n; i++) { const a = Math.abs(x[i]); if (a > peak) peak = a; }
-    const gain = peak > 0 ? Math.min(3, .92 / peak) : 1;
+    const gain = peak > 0 ? Math.min(1.6, .9 / peak) : 1;
     const b = new DataView(new ArrayBuffer(44 + n * 2));
     const w = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
     w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);

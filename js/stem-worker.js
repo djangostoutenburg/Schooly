@@ -2,7 +2,8 @@
    terwijl Olli praat. Krijgt de modellen van js/stem.js en geeft per zin het geluid terug. */
 let O, S = {}, styles = {}, cfg;
 const T = (type, data, dims) => new O.Tensor(type, data, dims);
-const randn = n => { const a = new Float32Array(n); for (let i = 0; i < n; i += 2) { const u = 1 - Math.random(), v = Math.random(), r = Math.sqrt(-2 * Math.log(u)); a[i] = r * Math.cos(2 * Math.PI * v); if (i + 1 < n) a[i + 1] = r * Math.sin(2 * Math.PI * v); } return a; };
+const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const randn = (n, seed) => { const R = rng(seed), a = new Float32Array(n); for (let i = 0; i < n; i += 2) { const u = 1 - R(), v = R(), r = Math.sqrt(-2 * Math.log(u)); a[i] = r * Math.cos(2 * Math.PI * v); if (i + 1 < n) a[i + 1] = r * Math.sin(2 * Math.PI * v); } return a; };
 
 async function init(m) {
   importScripts(m.base + 'ort.wasm.min.js');
@@ -25,7 +26,7 @@ async function make(m) {
   const dur = durT.data[0] / m.speed;
   const [emb] = Object.values(await S.te.run({ text_ids: textIds, style_ttl: st.ttl, text_mask: textMask }));
   const sr = cfg.sampleRate, chunk = cfg.baseChunk * cfg.compress, len = Math.max(1, Math.ceil(dur * sr / chunk)), dim = cfg.latentDim * cfg.compress;
-  let xt = T('float32', randn(dim * len), [1, dim, len]);
+  let xt = T('float32', randn(dim * len, m.seed || 1), [1, dim, len]);
   const lmask = T('float32', new Float32Array(len).fill(1), [1, 1, len]), total = T('float32', Float32Array.from([m.steps]), [1]);
   for (let s = 0; s < m.steps; s++) {
     const out = await S.ve.run({ noisy_latent: xt, text_emb: emb, style_ttl: st.ttl, text_mask: textMask, latent_mask: lmask, current_step: T('float32', Float32Array.from([s]), [1]), total_step: total });
