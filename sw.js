@@ -1,5 +1,5 @@
 /* Slimzy service worker: werkt ook offline */
-const CACHE = 'slimzy-v73';
+const CACHE = 'slimzy-v74';
 const FILES = ['./', './index.html', './css/style.css', './js/config.js', './js/vendor/supabase.js', './js/vendor/peerjs.min.js', './js/vendor/qrcode.js', './js/util.js', './js/icons.js', './js/stem.js', './js/stem-worker.js', './js/content.js', './js/art.js', './js/ill.js', './js/topics.js', './js/hulp.js', './js/quiz.js', './js/world.js', './js/games.js', './js/schrijven.js', './js/app.js', './js/figuur.js', './js/landing.js', './js/account.js', './js/slim.js', './js/doorstroom.js', './js/dst-extra.js', './js/winkel.js', './js/plan.js', './js/intro.js', './js/spraak.js', './js/klas.js', './js/toegang.js', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './manifest.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -10,7 +10,10 @@ self.addEventListener('fetch', e => {
   if (!own && !/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return;
   /* de stembestanden (± 130 MB) bewaart js/stem.js zelf al: niet nog een keer hier */
   const big = own && /\/js\/vendor\/supertonic\//.test(u.pathname);
-  e.respondWith(fetch(e.request).then(r => { if (!big && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })
+  /* altijd even bij de server navragen of er een nieuwere versie is (anders houdt de browser oude bestanden tot 10 minuten vast) */
+  let req = e.request;
+  if (own && !big && req.mode !== 'navigate') try { req = new Request(req, { cache: 'no-cache' }); } catch (x) { }
+  e.respondWith(fetch(req).then(r => { if (!big && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })
     .catch(() => caches.match(e.request)).then(r => own && r ? isolate(r) : r));
 });
 /* 'Cross-origin isolation': dan mag de stem meerdere rekenkernen tegelijk gebruiken (veel sneller).
