@@ -208,11 +208,51 @@ const Klas = (() => {
   }
 
   /* ---------- schermen van de leerkracht ---------- */
+
+  /* ---------- eigen kalender (niet die van de telefoon) ---------- */
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const fromIso = v => { const [y, mo, d] = v.split('-').map(Number); return new Date(y, mo - 1, d); };
+  const dueLabel = v => { const d = fromIso(v), t = new Date(); t.setHours(0, 0, 0, 0); const n = Math.round((d - t) / 864e5);
+    return `${d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })}<small>${n === 0 ? 'vandaag' : n === 1 ? 'morgen' : `over ${n} dagen`}</small>`; };
+  function pickDate(cur, min, onPick) {
+    const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+    let sel = cur, view = fromIso(cur); view.setDate(1);
+    const minD = fromIso(min), maxD = new Date(minD); maxD.setDate(maxD.getDate() + 120);
+    const box = document.createElement('div'); box.className = 'kl-modal kl-calm';
+    const plus = n => { const d = new Date(minD); d.setDate(d.getDate() + n); return iso(d); };
+    const quick = [['Morgen', plus(1)], ['Over 3 dagen', plus(3)], ['Over 1 week', plus(7)], ['Over 2 weken', plus(14)]];
+    const draw = () => {
+      const y = view.getFullYear(), mo = view.getMonth(), first = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate();
+      const prevOk = new Date(y, mo, 0) >= minD, nextOk = new Date(y, mo + 1, 1) <= maxD;
+      const cells = [];
+      for (let k = 0; k < first; k++) cells.push('<span></span>');
+      for (let d = 1; d <= days; d++) {
+        const v = iso(new Date(y, mo, d)), dt = new Date(y, mo, d), off = dt < minD || dt > maxD, wk = (first + d - 1) % 7 >= 5;
+        cells.push(`<button class="kl-cd ${v === sel ? 'on' : ''} ${v === min ? 'kl-cd-nu' : ''} ${wk ? 'wk' : ''}" data-v="${v}" ${off ? 'disabled' : ''}>${d}</button>`);
+      }
+      box.innerHTML = `<div class="kl-modal-in panel kl-cal pop-in"><div class="kl-cal-top"><span class="kl-cal-ic">${Ico.kalender}</span><h3>Inleveren voor</h3><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button></div>
+        <div class="kl-cal-quick">${quick.map(([l, v]) => `<button class="chipbtn ${v === sel ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div>
+        <div class="kl-cal-nav"><button class="round-btn" id="kcprev" aria-label="Vorige maand" ${prevOk ? '' : 'disabled'}><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <b>${MAANDEN[mo]} ${y}</b>
+          <button class="round-btn" id="kcnext" aria-label="Volgende maand" ${nextOk ? '' : 'disabled'}><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        <div class="kl-cal-wd">${['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map(w => `<span>${w}</span>`).join('')}</div>
+        <div class="kl-cal-grid">${cells.join('')}</div>
+        <p class="kl-cal-sel">${dueLabel(sel)}</p>
+        <button class="btn play big block" id="kcok">Kies deze dag</button></div>`;
+      $('.kl-x', box).onclick = () => box.remove();
+      $('#kcprev', box).onclick = () => { view = new Date(y, mo - 1, 1); Sound.click(); draw(); };
+      $('#kcnext', box).onclick = () => { view = new Date(y, mo + 1, 1); Sound.click(); draw(); };
+      $$('.kl-cd, .kl-cal-quick button', box).forEach(b => b.onclick = () => { if (b.disabled) return; sel = b.dataset.v; const d = fromIso(sel); view = new Date(d.getFullYear(), d.getMonth(), 1); Sound.click(); draw(); });
+      $('#kcok', box).onclick = () => { box.remove(); Sound.good(); onPick(sel); };
+    };
+    box.onclick = e => { if (e.target === box) box.remove(); };
+    draw(); document.body.appendChild(box);
+  }
   function startView(m) {
     const st = LS.get('slimzy-klas-keuze', { group: 5, subs: ['rekenen'], topics: [], level: 2, count: 10, time: 30, teacher: '', name: '' });
     if (st.mode !== 'hw') st.mode = 'les';
-    const dueDef = () => { const d = new Date(); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10); };
-    if (!st.due || st.due < today()) st.due = dueDef();
+    const dueDef = () => { const d = new Date(); d.setDate(d.getDate() + 7); return iso(d); };
+    if (!st.due || st.due < iso(new Date())) st.due = dueDef();
     const subjOf = g => SUBJECTS.filter(sb => topicsFor(g, [sb.id]).length);
     const lessons = LS.get('slimzy-klas-lessen', []);
     const draw = () => {
@@ -239,7 +279,7 @@ const Klas = (() => {
           <div class="kl-row3">
             <div><label class="lbl">Niveau</label><div class="seg" id="klevel">${LEVEL.map(([v, l]) => `<button data-v="${v}" class="${st.level === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
             <div><label class="lbl">${HWM ? 'Aantal vragen' : 'Aantal quizvragen'}</label><div class="seg" id="kcount">${[5, 10, 15, 20].map(v => `<button data-v="${v}" class="${st.count === v ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-            ${HWM ? `<div><label class="lbl" for="kdue">Inleveren voor</label><input class="field kl-due" type="date" id="kdue" min="${today()}" value="${st.due}"></div>` : `<div><label class="lbl">Tijd per vraag</label><div class="seg" id="ktime">${[[0, 'Geen'], [20, '20 s'], [30, '30 s'], [60, '60 s']].map(([v, l]) => `<button data-v="${v}" class="${st.time === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`}
+            ${HWM ? `<div><label class="lbl" for="kdue">Inleveren voor</label><button type="button" class="field kl-due" id="kdue"><i>${Ico.kalender}</i><span>${dueLabel(st.due)}</span></button></div>` : `<div><label class="lbl">Tijd per vraag</label><div class="seg" id="ktime">${[[0, 'Geen'], [20, '20 s'], [30, '30 s'], [60, '60 s']].map(([v, l]) => `<button data-v="${v}" class="${st.time === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>`}
           </div>
           ${HWM ? `<button class="btn play big block" id="khw" ${st.topics.length && !tooMany ? '' : 'disabled'}>${Ico.huiswerk}Huiswerk klaarzetten</button>` : `<button class="btn play big block" id="kopen" ${st.topics.length ? '' : 'disabled'}>${Ico.bord}Klas openen</button>`}
           <small class="kl-err muted ${tooMany ? 'bad' : ''}" id="kerr" aria-live="polite">${tooMany ? `Kies voor huiswerk maximaal ${HW_MAX} onderwerpen.` : st.topics.length ? `${st.topics.length} onderwerp${st.topics.length > 1 ? 'en' : ''} gekozen` : 'Kies minstens één onderwerp.'}</small>
@@ -271,7 +311,7 @@ const Klas = (() => {
       /* welke submenu's open staan, onthouden */
       $$('#ktopics details', m).forEach(d => d.addEventListener('toggle', () => { const k = d.dataset.key; st.open = d.open ? [...new Set([...st.open, k])] : st.open.filter(x => x !== k); LS.set('slimzy-klas-keuze', st); }));
       $$('#kmode button', m).forEach(b => b.onclick = () => { save(); st.mode = b.dataset.v; LS.set('slimzy-klas-keuze', st); Sound.click(); draw(); });
-      const due = $('#kdue', m); if (due) due.onchange = () => { if (due.value) { st.due = due.value < today() ? today() : due.value; save(); } };
+      const due = $('#kdue', m); if (due) due.onclick = () => { save(); Sound.click(); pickDate(st.due, iso(new Date()), v => { st.due = v; LS.set('slimzy-klas-keuze', st); keepScroll(draw); }); };
       const khw = $('#khw', m); if (khw) khw.onclick = () => {
         save(); if (!st.topics.length || st.topics.length > HW_MAX) return;
         const [y, mo, d] = st.due.split('-').map(Number), hw = hwCreate(st, dayOf(new Date(y, mo - 1, d)));
