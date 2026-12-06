@@ -18,7 +18,6 @@ const Klas = (() => {
   const cfg = window.SLIMZY_CONFIG || {};
   const PREFIX = 'slimzy-klas-';
   const allowed = () => cfg.klas !== false && typeof Peer !== 'undefined';
-  const deviceOn = () => allowed() && !!(Store.data && Store.data.settings && Store.data.settings.klas);
   const peerOpts = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('slimzy-peer') || '{}'); } catch (e) { } return { debug: 0, ...o }; };
   const joinBase = () => (/claude/.test(location.hostname) && cfg.publicUrl ? cfg.publicUrl : location.href.split('#')[0]);
   const joinUrl = code => joinBase() + '#/klas/mee/' + code;
@@ -648,21 +647,6 @@ const Klas = (() => {
     return _init.apply(this, arguments);
   };
 
-  /* klasmodus aan/uit in het ouderportaal */
-  const _par = App.vParents;
-  App.vParents = function (m) {
-    const r = _par.apply(this, arguments);
-    if (!this.parentOk || !allowed()) return r;
-    const anchor = $$('.set-sec', m).find(x => /Pincode ouderportaal/.test(x.textContent));
-    if (!anchor) return r;
-    const on = deviceOn();
-    anchor.insertAdjacentHTML('beforebegin', `<div class="set-sec kl-set"><h4>${Ico.mini('bord')} Klasmodus</h4>
-      <p class="muted">Voor juffen en meesters: geef les aan de hele klas. De leerlingen doen mee met hun eigen telefoon of tablet door een QR-code te scannen.</p>
-      <label class="toggle"><input type="checkbox" id="sklas" ${on ? 'checked' : ''}> Klasmodus op dit apparaat</label>
-      ${on ? `<div class="btn-grid"><a class="btn play" href="#/klas">Les starten</a><a class="btn" href="#/klas/mee">Meedoen met een klas</a></div>` : ''}</div>`);
-    $('#sklas', m).onchange = e => { Store.data.settings.klas = e.target.checked; Store.save(); toast(e.target.checked ? 'Klasmodus staat aan' : 'Klasmodus staat uit'); this.route(); };
-    return r;
-  };
-  return { get on() { return deviceOn(); }, allowed, joinUrl, get host() { return H; }, get student() { return S; } };
+  return { allowed, joinUrl, get host() { return H; }, get student() { return S; } };
 })();
 
