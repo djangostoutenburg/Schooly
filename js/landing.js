@@ -44,8 +44,89 @@
   /* golvende overgang tussen twee kleuren */
   const wave = (cls, d) => `<svg class="ln-wave ${cls}" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
 
-  App.vWelkom = function (m) {
+  /* ---------- pagina per groep (#/welkom/groep3, groep5, groep7): filmpje bovenaan en uitleg eronder ---------- */
+  const GP = {
+    3: { name: 'Groep 3 en 4', g: [3, 4], color: '#ff9f43', kid: 0,
+      intro: 'In groep 3 en 4 leert je kind lezen, schrijven en rekenen. Slimzy oefent dat spelenderwijs: met plaatjes, grote knoppen en Olli, die alles voorleest als je kind op de luidspreker tikt.',
+      steps: [['#4c9aff', IC.voice, 'Olli leest voor', 'Tik op de luidspreker en Olli leest de vraag voor. Zo kan je kind ook oefenen als het lezen nog niet zo snel gaat.'],
+        ['#ff5a5f', IC.picture, 'Plaatjes bij alles', 'Tellen met appels, letters bij een vis of een boom. Jonge kinderen leren het best met iets om naar te kijken.'],
+        ['#22b573', IC.level, 'Op eigen tempo', 'Gaat het goed, dan wordt het iets moeilijker. Wat nog lastig is, komt een paar dagen later vanzelf terug.'],
+        ['#f0a92a', IC.star, 'Munten en sterren', 'Elk goed antwoord levert sterren en munten op. Daarmee koopt je kind spullen voor een eigen figuurtje en kamer.']] },
+    5: { name: 'Groep 5 en 6', g: [5, 6], color: '#22b573', kid: 1,
+      intro: 'In groep 5 en 6 draait veel om de tafels, spelling en begrijpend lezen. Slimzy oefent precies dat, met korte rondes en spellen waarin je de tafels bijna vanzelf leert.',
+      steps: [['#ff5a5f', IC.game, 'Tafels in spellen', 'Race met de tafels of knal ballonnen met het goede antwoord. Zo oefent je kind de tafels tot ze er vanzelf uitkomen.'],
+        ['#a259ff', IC.check, 'Spelling met uitleg', 'Gaat er iets mis, dan legt Olli kort uit waarom. Daarna probeert je kind het nog een keer.'],
+        ['#4c9aff', IC.picture, 'Leeshoek', 'Korte verhaaltjes met vragen erover, om begrijpend lezen te oefenen.'],
+        ['#22b573', IC.level, 'Dagdoelen', 'Zet in het ouderportaal het oefenplan aan, dan krijgt je kind elke dag doelen met wat nog lastig is.']] },
+    7: { name: 'Groep 7 en 8', g: [7, 8], color: '#6c4ef2', kid: 2,
+      intro: 'In groep 7 en 8 gaat het om breuken, procenten, Engels en de doorstroomtoets. Slimzy helpt je kind zich voor te bereiden op de middelbare school, zonder stress.',
+      steps: [['#ff5a5f', IC.level, 'Breuken en procenten', 'Stap voor stap van makkelijk naar moeilijk, met uitleg bij elke fout.'],
+        ['#00b894', IC.voice, 'Engels', 'Woorden en zinnen in het Engels, met een stem die ze uitspreekt.'],
+        ['#6c4ef2', IC.chart, 'Doorstroomtoets oefenen', 'Oefentoetsen voor lezen, taal en rekenen, met per onderdeel een niveau-indicatie.'],
+        ['#f0a92a', IC.shield, 'Advies voor ouders', 'In het ouderportaal zie je waar je kind het nog moeilijk mee heeft, en zet je met één tik een oefenplan aan.']] }
+  };
+  function groupPage(m, g, NEW, LOGIN) {
+    const G = GP[g], [lo, hi] = G.g;
+    const subj = SUBJECTS.map(sb => ({ sb, ts: TOPICS.filter(t => t.s === sb.id && t.g[0] <= hi && t.g[1] >= lo) })).filter(x => x.ts.length);
+    const others = [3, 5, 7].filter(x => x !== g);
+    m.innerHTML = `<div class="ln ln-gp" style="--gc:${G.color}">
+      <header class="ln-top"><div class="ln-in">
+        <a class="ln-brand" href="#/welkom">${Art.owl('happy', 40)}<b>Slimzy<small>spelend leren</small></b></a>
+        <a class="ln-login" href="${LOGIN}" aria-label="Inloggen"><i>${USER}</i><span>Inloggen</span></a>
+        <a class="ln-yel" href="${NEW}">Account aanmaken</a></div></header>
+
+      <section class="ln-hero gp-hero"><div class="ln-in">
+        <a class="gp-back" href="#/welkom"><i>${ARROW}</i>Alle groepen</a>
+        <div class="gp-head"><span class="gp-kid">${Art.kid(KIDS[G.kid], 86)}</span><div><h1>Slimzy voor ${G.name.toLowerCase()}</h1><p>${G.intro}</p></div></div>
+        <div class="gp-film"><div class="gp-film-h"><b>Kijk mee: zo oefen je met Slimzy</b><button class="gp-snd" id="gpsnd" aria-pressed="false"><i>${IC.voice}</i><span>Geluid aan</span></button></div><div id="gpfilm"></div></div>
+        <div class="gp-cta"><a class="ln-yel big" href="${NEW}" data-start>Gratis proberen met ${G.name.toLowerCase()}</a><small>14 dagen gratis · daarna €4,99 per maand · geen betaalgegevens nodig</small></div>
+      </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
+
+      <section class="ln-blk"><div class="ln-in">
+        <h2>Wat leert je kind in ${G.name.toLowerCase()}?</h2>
+        <p>Dit zijn de onderwerpen die in Slimzy klaarstaan. Ze sluiten aan bij wat er op school in ${G.name.toLowerCase()} aan bod komt.</p>
+        <div class="gp-subj">${subj.map(({ sb, ts }) => `<div class="gp-sc" style="--c:${sb.color}"><div class="gp-sc-h"><i>${Art.icons[sb.id]}</i><b>${sb.name}</b><small>${ts.length} onderwerpen</small></div>
+          <div class="gp-tps">${ts.slice(0, 7).map(t => `<span>${t.name}</span>`).join('')}${ts.length > 7 ? `<span class="more">en nog ${ts.length - 7}</span>` : ''}</div></div>`).join('')}</div>
+      </div></section>
+
+      <section class="ln-blk"><div class="ln-in">
+        <h2>Zo helpt Slimzy je kind</h2>
+        <ul class="ln-badges gp-steps">${G.steps.map(([c, ic, t, d]) => `<li><i style="--c:${c}">${ic}</i><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ul>
+      </div></section>
+
+      <section class="ln-blk"><div class="ln-in">
+        <h2>${GAMES.length} leerspellen</h2>
+        <p>Naast de oefenvragen zijn er spellen waarin je kind rekent, spelt en leest zonder dat het voelt als huiswerk.</p>
+        <div class="gp-games">${GAMES.map(x => `<span style="--c:${x.color}"><i>${Art.game[x.id]}</i><b>${x.name}</b></span>`).join('')}</div>
+      </div></section>
+
+      <section class="ln-blk"><div class="ln-in">
+        <h2>Jij kijkt mee als ouder</h2>
+        <ul class="ln-badges gp-steps">${[['#22b573', IC.chart, 'Weekrapport', 'Wat gaat goed, wat is nog lastig, en hoeveel minuten er is geoefend.'],
+          ['#ff5a5f', IC.star, 'Advies en dagdoelen', 'Slimzy laat zien waar je kind moeite mee heeft. Zet het oefenplan aan en je kind oefent elke dag precies die onderwerpen.'],
+          ['#4c9aff', IC.shield, 'Veilig en zonder reclame', 'Het ouderportaal zit achter een pincode. Je stelt er ook een schermtijdgrens in.']].map(([c, ic, t, d]) => `<li><i style="--c:${c}">${ic}</i><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ul>
+      </div></section>
+
+      <section class="ln-blk gp-band"><div class="ln-in">
+        <span class="gp-band-owl">${Art.owl('cheer', 110)}</span>
+        <h2>Klaar om te beginnen?</h2>
+        <p>Probeer Slimzy 14 dagen gratis met ${G.name.toLowerCase()}.</p>
+        <a class="ln-yel big" href="${NEW}" data-start>Gratis proberen</a>
+        <div class="gp-others">Andere groepen: ${others.map(x => `<a href="#/welkom/groep${x}">${GP[x].name}</a>`).join('')}</div>
+      </div></section>
+      <footer class="ln-foot"><div class="ln-in"><div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
+        <nav><a href="#/welkom">Home</a><a href="${LOGIN}">Inloggen</a></nav>
+        <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
+    if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(g); });
+    const opts = { loop: true, sound: false }, film = Intro.play($('#gpfilm', m), g, opts), sb = $('#gpsnd', m);
+    sb.onclick = () => { opts.sound = !opts.sound; sb.setAttribute('aria-pressed', opts.sound); sb.classList.toggle('on', opts.sound); $('span', sb).textContent = opts.sound ? 'Geluid uit' : 'Geluid aan'; };
+    const top = $('.ln-top', m), onScroll = () => top.classList.toggle('sc', Scroller.y > 8), off = Scroller.on(onScroll); onScroll();
+    this.cleanup = () => { film.stop(); off(); };
+  }
+
+  App.vWelkom = function (m, sub) {
     const NEW = Cloud.on ? '#/aanmelden' : '#/profiles/nieuw', LOGIN = Cloud.on ? '#/inloggen' : '#/profiles';
+    if (/^groep[357]$/.test(sub || '')) return groupPage.call(this, m, +sub.slice(5), NEW, LOGIN);
     const phone = `<div class="ln-phone"><div class="ln-screen">${World.scene('sky')}
         <div class="ghud">${World.hearts('x', 3)}${World.pill(World.IC.star, '', 12)}</div><div class="gsign">6 × 7 = ?</div>
         <span class="ln-bal a">${World.balloon('#ff5a5f', 36)}</span><span class="ln-bal b">${World.balloon('#4cc9ff', 42)}</span><span class="ln-bal c">${World.balloon('#ffd32a', 48)}</span>
@@ -62,7 +143,7 @@
         <h1>Ontdek hoe leuk oefenen kan zijn</h1>
         <p>Slimzy heeft ${GAMES.length} leerspellen en honderden oefenvragen voor rekenen, taal, spelling, Engels en wereldoriëntatie. In het ouderportaal volg je eenvoudig de voortgang.</p>
         <div class="ln-hnote"><span>${IC.star}</span>14 dagen gratis proberen · daarna €4,99 per maand · geen betaalgegevens nodig</div>
-        <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="${NEW}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p><span class="ln-play"><i></i>Bekijk het filmpje</span></div></a>`).join('')}</div>
+        <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="#/welkom/groep${[3, 5, 7][k]}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p><span class="ln-play"><i></i>Filmpje en uitleg</span></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
       <section class="ln-blk ln-filmblk"><div class="ln-in">
@@ -125,8 +206,6 @@
         <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });
-    /* groepkaart: eerst een kort filmpje over die groep, daarna beginnen */
-    $$('.ln-gc', m).forEach(a => a.onclick = e => { e.preventDefault(); const g = +a.dataset.groep || 5; Intro.open(g, () => Cloud.on ? this.go(a.getAttribute('href')) : this.quickStart(g)); });
     /* filmpje op de pagina zelf: speelt alleen als het in beeld is */
     let film = null, filmG = 3, seen = false;
     const host = $('#lnfilm', m), startFilm = () => { if (film) film.stop(); film = Intro.play(host, filmG, { loop: true, sound: false }); };
