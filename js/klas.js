@@ -576,12 +576,6 @@ const Klas = (() => {
   const btnJoin = `<a class="quest kl-joinq" href="#/klas/mee"><span class="q-ic">${Ico.bord}</span><span class="q-txt"><b>Meedoen met de klas</b><small>Met de klascode</small></span><span class="go">Doe mee</span></a>`;
   const _home = App.vHome;
   App.vHome = function (m) { const r = _home.apply(this, arguments); if (deviceOn()) { const at = $('.home-side .goal-card', m) || $('.home-side', m); if (at) at.insertAdjacentHTML(at.classList.contains('goal-card') ? 'beforebegin' : 'afterbegin', btnJoin); } return r; };
-  const _prof = App.vProfiles;
-  App.vProfiles = function (m) {
-    const r = _prof.apply(this, arguments);
-    if (deviceOn()) m.insertAdjacentHTML('beforeend', `<div class="panel kl-pentry"><h3>${Ico.mini('bord')} In de klas</h3><div class="btn-grid"><a class="btn play" href="#/klas">Lesgeven (juf of meester)</a><a class="btn" href="#/klas/mee">Meedoen met de klas</a></div></div>`);
-    return r;
-  };
   const _par = App.vParents;
   App.vParents = function (m) {
     const r = _par.apply(this, arguments);
@@ -599,8 +593,3 @@ const Klas = (() => {
   return { get on() { return deviceOn(); }, allowed, joinUrl, get host() { return H; }, get student() { return S; } };
 })();
 
-/* onthoud waar je was voor je naar Klas ging: de Klas-knop bovenin brengt je daar weer naartoe */
-addEventListener('hashchange', e => {
-  const o = (e.oldURL.split('#')[1] || '') ? '#' + e.oldURL.split('#')[1] : '';
-  if (location.hash.startsWith('#/klas') && o && !o.startsWith('#/klas')) App._preKlas = o;
-});

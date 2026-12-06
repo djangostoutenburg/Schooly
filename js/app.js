@@ -230,7 +230,7 @@ const App = {
         <span class="pill" title="Sterren"><i>${Art.icons.ster}</i><b>${totalStars(p)}</b></span>
         <span class="pill hide-s" title="Dagen op rij"><i>${Art.icons.vuur}</i><b>${p.streak.count}</b></span>
         <button class="round-btn" id="snd" aria-label="Voorlezen" title="Voorlezen">${Art.icons.geluid}</button>
-        ${typeof Klas !== 'undefined' && Klas.allowed() ? `<a class="round-btn klas-btn ${location.hash.startsWith('#/klas') ? 'on' : ''}" href="${location.hash.startsWith('#/klas') ? (App._preKlas || '#/home') : '#/klas'}" aria-label="${location.hash.startsWith('#/klas') ? 'Klasmodus uitzetten' : 'Klas: lesgeven of meedoen'}" title="${location.hash.startsWith('#/klas') ? 'Klasmodus uit' : 'Klas'}">${Ico.bord}</a>` : ''}
+        ${typeof Klas !== 'undefined' && Klas.allowed() ? `<a class="round-btn klas-btn ${location.hash.startsWith('#/klas') ? 'on' : ''}" href="${location.hash.startsWith('#/klas') ? '#/home' : '#/klas'}" aria-label="${location.hash.startsWith('#/klas') ? 'Klasmodus uitzetten' : 'Klas: lesgeven of meedoen'}" title="${location.hash.startsWith('#/klas') ? 'Klasmodus uit' : 'Klas'}">${Ico.bord}</a>` : ''}
       </div></header>`;
   },
   nav(view) {
