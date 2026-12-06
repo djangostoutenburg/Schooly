@@ -2155,3 +2155,24 @@ body.kl-printing .kl-modal { position: static; background: none; backdrop-filter
 .kl-del { width: min(420px, 100%); text-align: center; }
 .kl-del .row { gap: 10px; }
 .btn.kl-delbtn { background: #ff5a5f; color: #fff; }
+
+/* lesvoorbereiding: onderwerpen per vak en leerdoel (uitklapmenu's) */
+.kl-goals { display: flex; flex-direction: column; gap: 14px; }
+.kl-gsub-h { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; color: #2d2550; font-size: 1.05rem; }
+.kl-gsub-h i svg, .kl-gsub-h i .ico { width: 30px; height: 30px; display: block; }
+.kl-goal { border-radius: 16px; background: #f6f4ff; border: 2.5px solid transparent; margin-bottom: 8px; overflow: hidden; }
+.kl-goal.has { border-color: color-mix(in srgb, var(--c) 55%, #fff); }
+.kl-goal > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.kl-goal > summary::-webkit-details-marker { display: none; }
+.kl-goal-t { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.kl-goal-t b { color: #2d2550; }
+.kl-goal-t small { color: #6b6390; font-weight: 600; font-size: .85rem; }
+.kl-goal-n { flex: none; min-width: 28px; padding: 3px 9px; border-radius: 99px; background: #fff; color: #6b6390; font-weight: 800; font-size: .85rem; text-align: center; }
+.kl-goal.has .kl-goal-n { background: var(--c); color: #fff; }
+.kl-goal-c { flex: none; color: #6b6390; transition: transform .25s; }
+.kl-goal[open] .kl-goal-c { transform: rotate(180deg); }
+.kl-goal-in { padding: 0 10px 12px; }
+.kl-goal-in .kl-topics { max-height: none; overflow: visible; padding: 0; }
+.kl-goal-in .kl-tp { background: #fff; }
+.kl-goal-in .kl-tp.on { background: color-mix(in srgb, var(--c) 16%, #fff); }
+.kl-all { display: block; margin: 0 0 8px auto; padding: 5px 12px; border-radius: 99px; background: #fff; color: var(--c); font-weight: 800; font-size: .85rem; border: 2px solid color-mix(in srgb, var(--c) 40%, #fff); }

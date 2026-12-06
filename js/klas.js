@@ -30,6 +30,48 @@ const Klas = (() => {
   const LEVEL = [[1, 'Makkelijk'], [2, 'Gemiddeld'], [3, 'Moeilijk']];
   const fmtPct = (r, n) => n ? Math.round(r / n * 100) + '%' : '-';
   const T = (k, txt) => `<b class="kl-t" data-k="${k}">${txt}</b>`;
+  /* leerdoelen per vak: zo staan de onderwerpen in de lesvoorbereiding gegroepeerd (menu met submenu's) */
+  const GOALS = {
+    rekenen: [
+      ['getal', 'Getallen & getalbegrip', 'Tellen, ordenen en getallen begrijpen', ['tellen', 'splitsen', 'vergelijken', 'getallenrij', 'grotegetallen', 'afronden', 'romeins', 'negatief']],
+      ['plusmin', 'Optellen & aftrekken', 'Hoofdrekenen en cijferen', ['plusmin20', 'tot100', 'tot1000']],
+      ['keerdeel', 'Vermenigvuldigen & delen', 'Tafels, delen en grote keersommen', ['tafels', 'delen', 'keersommen', 'bewerkingen']],
+      ['verhoud', 'Breuken, kommagetallen & procenten', 'Verhoudingen en delen van een geheel', ['breuken', 'komma', 'procenten']],
+      ['meten', 'Meten, tijd & geld', 'Klok, geld, maten en oppervlakte', ['klok', 'geld', 'meten', 'oppervlakte']],
+      ['toepas', 'Rekenen in de praktijk', 'Verhaaltjessommen', ['verhaal']]],
+    taal: [
+      ['letters', 'Letters & klanken', 'Beginnende geletterdheid', ['plaatjes', 'beginletter', 'missendeletter', 'rijmen', 'alfabet']],
+      ['woorden', 'Woordenschat', 'Betekenis van woorden en uitdrukkingen', ['tegenstelling', 'synoniem', 'spreekwoorden']],
+      ['gram', 'Grammatica', 'Woorden en zinnen ontleden', ['meervoud', 'verkleinwoord', 'dehet', 'woordsoort', 'zinsdelen']],
+      ['lezen', 'Begrijpend lezen', 'Teksten lezen en begrijpen', ['lezen']]],
+    spelling: [
+      ['klank', 'Klanken & klankgroepen', 'Hoor je het verschil?', ['klanken', 'eiij', 'auou', 'chg']],
+      ['regels', 'Spellingregels', 'Hoofdletters en werkwoorden', ['hoofdletters', 'dt']],
+      ['schrijf', 'Woorden schrijven', 'Lastige woorden en dictee', ['moeilijk', 'dictee']]],
+    engels: [
+      ['woorden', 'Woordenschat', 'Woorden uit het dagelijks leven', ['en-kleuren', 'en-getallen', 'en-dieren', 'en-eten', 'en-familie', 'en-lichaam', 'en-school', 'en-kleding', 'en-dagen']],
+      ['zinnen', 'Zinnen & grammatica', 'Werkwoorden en handige zinnetjes', ['en-werkwoorden', 'en-zinnetjes', 'en-grammatica']],
+      ['luister', 'Luisteren', 'Engels verstaan', ['en-luisteren']]],
+    wereld: [
+      ['aard', 'Aardrijkskunde', 'Nederland, Europa en de wereld', ['provincies', 'europa', 'werelddelen', 'rivieren']],
+      ['gesch', 'Geschiedenis & tijd', 'Tijdvakken, verleden en kalender', ['tijdvakken', 'w-geschiedenis', 'w-jaar']],
+      ['natuur', 'Natuur & techniek', 'Dieren, planten en hoe dingen werken', ['w-natuur', 'w-dieren']],
+      ['verkeer', 'Verkeer', 'Veilig op weg', ['w-verkeer']]]
+  };
+  /* vak -> leerdoelen -> onderwerpen (alleen wat er voor deze groep is) */
+  const goalTree = ts => {
+    const subs = SUBJECTS.filter(sb => ts.some(t => t.s === sb.id));
+    return subs.map(sb => {
+      const mine = ts.filter(t => t.s === sb.id), used = new Set();
+      const goals = (GOALS[sb.id] || []).map(([k, name, desc, ids]) => {
+        const list = ids.map(id => mine.find(t => t.id === id)).filter(Boolean); list.forEach(t => used.add(t.id));
+        return { key: sb.id + ':' + k, name, desc, list };
+      }).filter(gl => gl.list.length);
+      const rest = mine.filter(t => !used.has(t.id));
+      if (rest.length) goals.push({ key: sb.id + ':overig', name: 'Overig', desc: 'Andere onderwerpen', list: rest });
+      return { sb, goals };
+    });
+  };
   const topicsFor = (g, subs) => TOPICS.filter(t => t.g[0] <= g && t.g[1] >= g && (!subs || !subs.length || subs.includes(t.s)));
   const genQ = (t, g, lvl, seen) => { let q; for (let k = 0; k < 12; k++) { q = t.gen(clamp(g, t.g[0], t.g[1]), lvl); if (!seen.has(q.q + (q.visual || ''))) break; } seen.add(q.q + (q.visual || '')); q._topic = t.id; return q; };
   /* wat een leerling van een vraag mag zien (zonder het antwoord) */
@@ -174,6 +216,8 @@ const Klas = (() => {
     const draw = () => {
       const ts = topicsFor(st.group, st.subs);
       st.topics = st.topics.filter(id => ts.some(t => t.id === id));
+      /* eerste keer: de leerdoelen met gekozen onderwerpen staan open */
+      if (!Array.isArray(st.open)) st.open = goalTree(ts).flatMap(x => x.goals).filter(gl => gl.list.some(t => st.topics.includes(t.id))).map(gl => gl.key);
       m.innerHTML = `<div class="kl kl-start">
         <div class="kl-hero"><span class="kl-owl">${Art.owl('cheer', 96)}</span><div><h1>Lesgeven met Slimzy</h1>
           <p>Kies wat je wilt oefenen en open de klas. De leerlingen scannen de QR-code met hun telefoon of tablet en doen meteen mee. Jij bepaalt het tempo.</p></div></div>
@@ -183,7 +227,10 @@ const Klas = (() => {
           <label class="lbl">Groep</label><div class="chips" id="kgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button class="chipbtn ${st.group === g ? 'on' : ''}" data-g="${g}">Groep ${g}</button>`).join('')}</div>
           <label class="lbl">Vakken</label><div class="chips" id="ksubs">${subjOf(st.group).map(sb => `<button class="chipbtn kl-sub ${st.subs.includes(sb.id) ? 'on' : ''}" data-s="${sb.id}" style="--c:${sb.color}"><i>${Art.icons[sb.id]}</i>${sb.name}</button>`).join('')}</div>
           <label class="lbl">Onderwerpen <small class="muted">(kies er een of meer)</small></label>
-          <div class="kl-topics" id="ktopics">${ts.map(t => `<button class="kl-tp ${st.topics.includes(t.id) ? 'on' : ''}" data-t="${t.id}" style="--c:${(SUBJECTS.find(x => x.id === t.s) || {}).color}"><i>${Art.topic[t.id] || ''}</i><span>${esc(t.name)}</span></button>`).join('') || '<p class="muted">Kies eerst een vak.</p>'}</div>
+          <div class="kl-goals" id="ktopics">${ts.length ? goalTree(ts).map(({ sb, goals }) => `<div class="kl-gsub" style="--c:${sb.color}"><h4 class="kl-gsub-h"><i>${Art.icons[sb.id] || ''}</i>${esc(sb.name)}</h4>
+            ${goals.map(gl => { const n = gl.list.filter(t => st.topics.includes(t.id)).length, open = st.open.includes(gl.key);
+              return `<details class="kl-goal ${n ? 'has' : ''}" data-key="${gl.key}" ${open ? 'open' : ''}><summary><span class="kl-goal-t"><b>${esc(gl.name)}</b><small>${esc(gl.desc)}</small></span><span class="kl-goal-n">${n ? `${n} van ${gl.list.length}` : gl.list.length}</span><svg class="kl-goal-c" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 9 L12 15 L18 9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+                <div class="kl-goal-in">${gl.list.length > 1 ? `<button class="kl-all" data-key="${gl.key}">${n === gl.list.length ? 'Alles uit' : 'Kies alles'}</button>` : ''}<div class="kl-topics">${gl.list.map(t => `<button class="kl-tp ${st.topics.includes(t.id) ? 'on' : ''}" data-t="${t.id}"><i>${Art.topic[t.id] || ''}</i><span>${esc(t.name)}</span></button>`).join('')}</div></div></details>`; }).join('')}</div>`).join('') : '<p class="muted">Kies eerst een vak.</p>'}</div>
           <div class="kl-row3">
             <div><label class="lbl">Niveau</label><div class="seg" id="klevel">${LEVEL.map(([v, l]) => `<button data-v="${v}" class="${st.level === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
             <div><label class="lbl">Aantal quizvragen</label><div class="seg" id="kcount">${[5, 10, 15, 20].map(v => `<button data-v="${v}" class="${st.count === v ? 'on' : ''}">${v}</button>`).join('')}</div></div>
@@ -203,7 +250,15 @@ const Klas = (() => {
       const save = () => { st.teacher = $('#kteach', m).value.trim(); st.name = $('#kname', m).value.trim(); LS.set('slimzy-klas-keuze', st); };
       $$('#kgroup button', m).forEach(b => b.onclick = () => { save(); st.group = +b.dataset.g; Sound.click(); draw(); });
       $$('#ksubs button', m).forEach(b => b.onclick = () => { save(); const s = b.dataset.s; st.subs = st.subs.includes(s) ? st.subs.filter(x => x !== s) : [...st.subs, s]; Sound.click(); draw(); });
-      $$('#ktopics button', m).forEach(b => b.onclick = () => { save(); const t = b.dataset.t; st.topics = st.topics.includes(t) ? st.topics.filter(x => x !== t) : [...st.topics, t]; Sound.click(); draw(); });
+      const keepScroll = fn => { const y = Scroller.y; fn(); Scroller.to(y); };
+      $$('#ktopics .kl-tp', m).forEach(b => b.onclick = () => { save(); const t = b.dataset.t; st.topics = st.topics.includes(t) ? st.topics.filter(x => x !== t) : [...st.topics, t]; Sound.click(); keepScroll(draw); });
+      $$('#ktopics .kl-all', m).forEach(b => b.onclick = () => {
+        save(); const gl = goalTree(ts).flatMap(x => x.goals).find(x => x.key === b.dataset.key); if (!gl) return;
+        const ids = gl.list.map(t => t.id), all = ids.every(id => st.topics.includes(id));
+        st.topics = all ? st.topics.filter(id => !ids.includes(id)) : [...new Set([...st.topics, ...ids])]; Sound.click(); keepScroll(draw);
+      });
+      /* welke submenu's open staan, onthouden */
+      $$('#ktopics details', m).forEach(d => d.addEventListener('toggle', () => { const k = d.dataset.key; st.open = d.open ? [...new Set([...st.open, k])] : st.open.filter(x => x !== k); LS.set('slimzy-klas-keuze', st); }));
       [['#klevel', 'level'], ['#kcount', 'count'], ['#ktime', 'time']].forEach(([sel, k]) => $$(sel + ' button', m).forEach(b => b.onclick = () => { save(); st[k] = +b.dataset.v; Sound.click(); draw(); }));
       $$('.kl-prev-r', m).forEach(b => {
         /* tikken = overzicht bekijken; ingedrukt houden (of rechtsklik) = verwijderen */
