@@ -2400,3 +2400,7 @@ body.kl-printing .kl-modal { position: static; background: none; backdrop-filter
 .st-item.poor { opacity: .6; } .st-item:not(.own):active { transform: scale(.96); }
 .quest.stq .q-ic { background: #ffe0f0; }
 @media (max-width: 600px) { .st-head h1 { font-size: 1.3rem; } .st-svg { min-width: 1000px; } }
+/* strook achter de statusbalk (tijd, batterij) in de kleur van de pagina */
+#topbar { position: fixed; top: 0; left: 0; right: 0; height: max(env(safe-area-inset-top), 4px); z-index: 45; pointer-events: none; view-transition-name: topbar; }
+body[data-view="welkom"] #topbar, body[data-view="aanmelden"] #topbar, body[data-view="inloggen"] #topbar, body[data-view="wachtwoord"] #topbar, body[data-view="nieuw-wachtwoord"] #topbar, body[data-view="laden"] #topbar { display: none; }
+@media print { #topbar { display: none; } }

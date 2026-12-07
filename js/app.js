@@ -150,6 +150,10 @@ const App = {
     const col = '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
     document.documentElement.style.setProperty('--top', col);
     const bg = getComputedStyle(document.body).backgroundColor || col; document.documentElement.style.background = bg;
+    /* een vaste strook helemaal bovenaan: iOS neemt de kleur van de statusbalk over van wat bovenaan vast in beeld staat */
+    let tb = document.getElementById('topbar');
+    if (!tb) { tb = document.createElement('div'); tb.id = 'topbar'; tb.setAttribute('aria-hidden', 'true'); document.body.prepend(tb); }
+    tb.style.background = bg;
     const tc = $('meta[name=theme-color]'); if (tc) tc.content = bg;
   },
   route() {
