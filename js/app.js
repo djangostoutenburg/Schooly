@@ -54,12 +54,18 @@ const App = {
     /* iPhone-app op het beginscherm: de pagina loopt door onder de tijd en batterij, maar iOS houdt dan onderaan een strook vrij.
        Meet hoe groot die strook is, zodat de onderbalk en de achtergrond echt tot de onderkant van het scherm lopen. */
     if (navigator.standalone) {
+      document.documentElement.classList.add('ios-app');
+      /* meten met een onzichtbaar vast blokje: iOS geeft hier soms een te grote schermhoogte op (innerHeight) */
+      const probe = document.createElement('div'); probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:fixed;top:0;left:0;bottom:0;width:1px;pointer-events:none;visibility:hidden';
+      document.body.appendChild(probe);
       const gap = () => {
         const portrait = matchMedia('(orientation: portrait)').matches, full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-        const g = Math.round(full - innerHeight);
+        const seen = probe.getBoundingClientRect().height || innerHeight;
+        const g = Math.round(full - seen);
         document.documentElement.style.setProperty('--gap', (g > 0 && g < 90 ? g : 0) + 'px');
       };
-      gap(); addEventListener('resize', gap); addEventListener('orientationchange', () => setTimeout(gap, 300));
+      gap(); addEventListener('resize', gap); addEventListener('orientationchange', () => setTimeout(gap, 300)); addEventListener('pageshow', gap); setTimeout(gap, 800);
     }
     this.swipeBack();
     /* heeft dit apparaat geen (werkende) stem? laad de Slimzy-stem alvast op de achtergrond */
@@ -159,7 +165,7 @@ const App = {
     if (tod === 'nacht') c = mix(c, [20, 22, 80], .4); else if (tod === 'avond') c = mix(c, [255, 120, 60], .16);
     const col = '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
     document.documentElement.style.setProperty('--top', col);
-    const bg = getComputedStyle(document.body).backgroundColor || col; document.documentElement.style.background = bg;
+    const bg = getComputedStyle(document.body).backgroundColor || col; document.documentElement.style.background = $('#navwrap .bottomnav') ? `linear-gradient(${bg} 50%, #fff 50%)` : bg;
     /* een vaste strook helemaal bovenaan: iOS neemt de kleur van de statusbalk over van wat bovenaan vast in beeld staat */
     let tb = document.getElementById('topbar');
     if (!tb) { tb = document.createElement('div'); tb.id = 'topbar'; tb.setAttribute('aria-hidden', 'true'); document.body.prepend(tb); }

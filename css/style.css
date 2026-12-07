@@ -2410,3 +2410,5 @@ body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inlo
 #app, #scene, #splash, .dialog-bg, #confetti, .code-ov, .ld-ov, .ins-ov, .coach, .film-modal, #gate, .kl-modal, .kl-pause { bottom: calc(0px - var(--gap, 0px)); }
 .bottomnav { bottom: calc(12px - var(--gap, 0px)); }
 @media (max-width: 640px) { .bottomnav { bottom: calc(0px - var(--gap, 0px)); } }
+/* bekende iOS-fout: met de doorzichtige statusbalk wordt de pagina te kort, zo vult hij weer het hele scherm */
+html.ios-app { height: calc(100% + env(safe-area-inset-top)); }
