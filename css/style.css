@@ -2406,3 +2406,7 @@ body[data-view="welkom"] #topbar, body[data-view="aanmelden"] #topbar, body[data
 @media print { #topbar { display: none; } }
 /* pagina's zonder bovenbalk: niet onder de tijd en batterij beginnen */
 body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inloggen"]):not([data-view="wachtwoord"]):not([data-view="nieuw-wachtwoord"]):not([data-view="laden"]) #hudwrap:empty + .container { padding-top: calc(14px + env(safe-area-inset-top)); }
+/* iPhone-app op het beginscherm: niets mag boven de onderkant van het scherm ophouden */
+#app, #scene, #splash, .dialog-bg, #confetti, .code-ov, .ld-ov, .ins-ov, .coach, .film-modal, #gate, .kl-modal, .kl-pause { bottom: calc(0px - var(--gap, 0px)); }
+.bottomnav { bottom: calc(12px - var(--gap, 0px)); }
+@media (max-width: 640px) { .bottomnav { bottom: calc(0px - var(--gap, 0px)); } }

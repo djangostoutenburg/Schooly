@@ -51,6 +51,16 @@ const App = {
     /* bovenbalk: verdwijnt zodra je naar beneden scrolt en komt pas terug als je weer helemaal boven bent */
     Scroller.on(() => { const w = $('#hudwrap'); if (!w) return; const y = Scroller.y; w.classList.toggle('scrolled', y > 8); w.classList.toggle('away', w.classList.contains('away') ? y > 24 : y > 70); const n = $('#navwrap'); if (n) { n.classList.toggle('away', w.classList.contains('away')); if (w.classList.contains('away')) n.classList.add('mini'); } });
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.body.classList.add('standalone');
+    /* iPhone-app op het beginscherm: de pagina loopt door onder de tijd en batterij, maar iOS houdt dan onderaan een strook vrij.
+       Meet hoe groot die strook is, zodat de onderbalk en de achtergrond echt tot de onderkant van het scherm lopen. */
+    if (navigator.standalone) {
+      const gap = () => {
+        const portrait = matchMedia('(orientation: portrait)').matches, full = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+        const g = Math.round(full - innerHeight);
+        document.documentElement.style.setProperty('--gap', (g > 0 && g < 90 ? g : 0) + 'px');
+      };
+      gap(); addEventListener('resize', gap); addEventListener('orientationchange', () => setTimeout(gap, 300));
+    }
     this.swipeBack();
     /* heeft dit apparaat geen (werkende) stem? laad de Slimzy-stem alvast op de achtergrond */
     /* staat de gekozen stem al op het apparaat? dan alvast klaarzetten, zodat hij meteen kan praten (zonder download) */
