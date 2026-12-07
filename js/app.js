@@ -140,6 +140,18 @@ const App = {
     if (d1 < d0) return d0 === 3 ? 'down' : 'back';
     return 'fade';
   },
+  /* kleur van de balk bovenin (tijd, batterij) gelijk aan de lucht van de pagina */
+  topColor(sk) {
+    const sc = Art.SCENES[sk] || Art.SCENES.kaart, tod = document.body.dataset.tod;
+    const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
+    let c = hex(sc[0]);
+    if (tod === 'nacht') c = mix(c, [20, 22, 80], .4); else if (tod === 'avond') c = mix(c, [255, 120, 60], .16);
+    const col = '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+    document.documentElement.style.setProperty('--top', col);
+    const bg = getComputedStyle(document.body).backgroundColor || col; document.documentElement.style.background = bg;
+    const tc = $('meta[name=theme-color]'); if (tc) tc.content = bg;
+  },
   route() {
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
     const p = Store.profile, [view, a, b] = (location.hash.slice(2) || 'home').split('/');
@@ -164,7 +176,7 @@ const App = {
       if (showNav) this.setNav(view); else $('#navwrap').innerHTML = '';
       const sk = view === 'subject' ? a : view === 'play' && TOPIC[a] ? TOPIC[a].s : view === 'games' || view === 'game' ? 'spellen' : view === 'parents' ? 'ouders' : 'kaart';
       this.scene(sk);
-      const tc = $('meta[name=theme-color]'); if (tc && Art.SCENES[sk]) tc.content = Art.SCENES[sk][0];
+      this.topColor(sk);
       const m = $('#main'); m.innerHTML = ''; m.style.transform = ''; m.style.opacity = '';
       Scroller.to(0);
       fn.call(this, m, a, b);
