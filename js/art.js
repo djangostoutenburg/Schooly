@@ -57,6 +57,10 @@ Art.defaultLook = () => ({ skin: Art.SKIN[1], hair: 'kort', hairColor: Art.HAIRC
 /* extra spullen uit de dagwinkel (js/winkel.js) tekenen zich hier in: Art.extra[soort][id](L, clipId) */
 Art.extra = { hat: {}, glasses: {}, pattern: {} };
 Art.extraPart = (cat, L, id) => { const f = Art.extra[cat] && Art.extra[cat][L[cat]]; return f ? f(L, id) : ''; };
+/* hoeden die het hoofd bedekken: hoogte van de rand. Haar boven die rand verdwijnt onder de hoed,
+   en onder de rand komt een zachte schaduw op het voorhoofd, zodat de hoed echt op het hoofd zit. */
+Art.HAT_BRIM = { pet: 52, muts: 50, helm: 54, tovenaar: 44, ridder: 52, viking: 50, piraat: 42, chef: 50, cowboy: 42, zomer: 42, kerstmuts: 48, pietenbaret: 48, pompoen: 46 };
+Art.hatBrim = id => id ? Art.HAT_BRIM[String(id).split('-')[0]] || null : null;
 Art.kid = (L = {}, size = 120, mood = 'happy') => {
   L = { ...Art.defaultLook(), ...L };
   const s = L.skin, hc = L.hairColor, sh = L.pattern === 'goud' ? '#ffcc33' : L.shirt, id = uid('k');
@@ -93,10 +97,11 @@ Art.kid = (L = {}, size = 120, mood = 'happy') => {
     kroon: `<path d="M32 42 L34 14 L47 28 L60 8 L73 28 L86 14 L88 42Z" fill="#ffd32a" stroke="#e1a100" stroke-width="3" stroke-linejoin="round"/><circle cx="60" cy="32" r="5" fill="#ff6b6b"/><circle cx="44" cy="35" r="3.5" fill="#4c9aff"/><circle cx="76" cy="35" r="3.5" fill="#2ecc71"/>`,
     tovenaar: `<path d="M22 46 L64 -12 L98 46Z" fill="#6c5ce7"/><ellipse cx="60" cy="46" rx="44" ry="9" fill="#5241d4"/><path d="M58 14 l2 5 5 1 -4 3 1 5 -4 -3 -4 3 1 -5 -4 -3 5 -1z M74 30 l1.5 3.5 3.5 .5 -2.5 2 1 3.5 -3 -2 -3 2 1 -3.5 -2.5 -2 3.5 -.5z" fill="#ffe066"/>`
   }[L.hat] || Art.extraPart('hat', L, id);
+  const brim = Art.hatBrim(L.hat);
   const mouth = mood === 'sad' ? `<path d="M51 84 Q60 77 69 84" fill="none" stroke="#2d3436" stroke-width="3" stroke-linecap="round"/>` : `<path d="M49 78 Q60 92 71 78Z" fill="#c0392b"/><path d="M53 83 Q60 88 67 83" fill="#ff8a8a"/>`;
   return `<svg class="kid" viewBox="0 -16 120 158" width="${size}" height="${size * 158 / 120}" aria-hidden="true">
-    <defs><clipPath id="${id}"><path d="M24 142 C 24 112 38 100 60 100 C 82 100 96 112 96 142Z"/></clipPath></defs>
-    ${cape}${back}
+    <defs><clipPath id="${id}"><path d="M24 142 C 24 112 38 100 60 100 C 82 100 96 112 96 142Z"/></clipPath>${brim ? `<clipPath id="${id}c"><rect x="-20" y="${brim - 3}" width="160" height="200"/></clipPath><clipPath id="${id}h"><circle cx="60" cy="64" r="32"/></clipPath>` : ''}</defs>
+    ${cape}${brim ? `<g clip-path="url(#${id}c)">${back}</g>` : back}
     <rect x="52" y="88" width="16" height="16" rx="4" fill="${shade(s, -14)}"/>
     <path d="M24 142 C 24 112 38 100 60 100 C 82 100 96 112 96 142Z" fill="${sh}"/>${pattern}${emblem}
     <path d="M50 101 Q60 112 70 101" fill="none" stroke="${shade(sh, -22)}" stroke-width="3"/>
@@ -106,7 +111,7 @@ Art.kid = (L = {}, size = 120, mood = 'happy') => {
     <circle cx="48.5" cy="64" r="1.6" fill="#fff"/><circle cx="74.5" cy="64" r="1.6" fill="#fff"/>
     <path d="M41 57 Q47 54 53 57 M67 57 Q73 54 79 57" stroke="${shade(hc, -10)}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
     <circle cx="39" cy="77" r="5" fill="#ff7a7a" opacity=".4"/><circle cx="81" cy="77" r="5" fill="#ff7a7a" opacity=".4"/>
-    ${mouth}${front}${glasses}${hats}
+    ${mouth}${brim ? `<g clip-path="url(#${id}c)">${front}</g><g clip-path="url(#${id}h)"><ellipse cx="60" cy="${brim + 5}" rx="36" ry="7" fill="#2d2550" opacity=".16"/></g>` : front}${glasses}${hats ? `<g class="kid-hat" stroke="rgba(45,37,80,.45)" stroke-width="1.8" stroke-linejoin="round">${hats}</g>` : ''}
   </svg>`;
 };
 Art.kidHead = (L, size = 44) => {
