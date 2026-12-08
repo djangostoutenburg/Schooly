@@ -317,19 +317,97 @@ const Klas = (() => {
     box.innerHTML = `<div class="kl-modal-in panel pop-in"><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button>
       <span class="kl-stum-owl">${Art.owl('happy', 90)}</span><h2>Ben je leerling?</h2><p class="muted">Doe mee met de les van je juf of meester, of maak je huiswerk.</p>
       <div class="kl-stum-b"><a class="kl-stum-c play" href="#/klas/mee"><i>${Ico.bord}</i><b>Doe mee in de klas</b><small>Typ de code of scan de QR-code</small></a>
-      <a class="kl-stum-c" href="#/klas/hw"><i>${Ico.huiswerk}</i><b>Huiswerk maken</b><small>Met de code van je juf of meester</small></a></div></div>`;
+      <a class="kl-stum-c" href="#/klas/hw"><i>${Ico.huiswerk}</i><b>Huiswerk maken</b><small>Met de code van je juf of meester</small></a></div>${scanBtn('mee')}</div>`;
     document.body.appendChild(box);
     const close = () => box.remove();
     $('.kl-x', box).onclick = close; box.onclick = e => { if (e.target === box || e.target.closest('a')) close(); };
+    $('[data-scan]', box).onclick = () => { Sound.click(); close(); scanModal('mee'); };
   }
+  /* ---------- leerling: code scannen met de camera (of een foto) ---------- */
+  /* leest een QR-code van het bord of het huiswerkbriefje; gebruikt BarcodeDetector waar dat kan, anders jsQR */
+  function codeTarget(txt) {
+    const t = String(txt || '').trim();
+    const u = t.match(/#\/klas\/(mee|hw)\/([^\s?]+)/);
+    if (u) return '#/klas/' + u[1] + '/' + u[2];
+    const c = cleanCode(t);
+    if (/^\d{5}$/.test(c)) return '#/klas/mee/' + c;
+    if (c && (isCustomCode(c) || hwDecode(c))) return '#/klas/hw/' + c;
+    return null;
+  }
+  let qrDet = null;
+  async function readQr(src, w, h) {
+    try {
+      if (qrDet === null) qrDet = ('BarcodeDetector' in window) && (await BarcodeDetector.getSupportedFormats()).includes('qr_code') ? new BarcodeDetector({ formats: ['qr_code'] }) : false;
+      if (qrDet) { const r = await qrDet.detect(src); if (r[0]) return r[0].rawValue; }
+    } catch (e) { qrDet = false; }
+    if (typeof jsQR !== 'function') return null;
+    const cv = document.createElement('canvas'), sc = Math.min(1, 900 / Math.max(w, h));
+    cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(src, 0, 0, cv.width, cv.height);
+    const r = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' });
+    return r ? r.data : null;
+  }
+  function scanModal(kind) {
+    const box = document.createElement('div'); box.className = 'kl-modal kl-scan';
+    box.innerHTML = `<div class="kl-modal-in panel pop-in"><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button>
+      <h2>${Ico.mini('camera')}Scan de code</h2><p class="muted">Richt de camera op de QR-code van ${kind === 'hw' ? 'je huiswerk' : 'het bord'}.</p>
+      <div class="kl-scan-v"><video playsinline muted autoplay></video><span class="kl-scan-f"><i></i><i></i><i></i><i></i></span><b class="kl-scan-msg" hidden></b></div>
+      <label class="btn play block kl-scan-foto">${Ico.mini('camera')}Maak een foto van de code<input type="file" accept="image/*" capture="environment" hidden></label>
+      <small class="kl-err" aria-live="polite"></small></div>`;
+    document.body.appendChild(box);
+    const vid = $('video', box), err = $('.kl-err', box), msg = $('.kl-scan-msg', box);
+    let stream = null, alive = true, busy = false, tm = 0;
+    const close = () => { alive = false; clearTimeout(tm); if (stream) stream.getTracks().forEach(t => t.stop()); box.remove(); };
+    const found = txt => {
+      const to = codeTarget(txt);
+      if (!to) { err.textContent = 'Dit is geen code van Slimzy. Scan de QR-code van je juf of meester.'; Sound.bad(); return false; }
+      Sound.good(); Haptic.go(30); close(); App.go(to); return true;
+    };
+    const noCam = t => { box.classList.add('nocam'); msg.hidden = false; msg.textContent = t; };
+    const tick = async () => {
+      if (!alive) return;
+      if (!busy && vid.readyState >= 2 && vid.videoWidth) {
+        busy = true;
+        try { const t = await readQr(vid, vid.videoWidth, vid.videoHeight); if (t && alive && found(t)) return; } catch (e) { }
+        busy = false;
+      }
+      tm = setTimeout(tick, 180);
+    };
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false }).then(s => {
+        if (!alive) return s.getTracks().forEach(t => t.stop());
+        stream = s; vid.srcObject = s; vid.play().catch(() => { }); tick();
+      }, () => noCam('De camera mag hier niet aan. Maak hieronder een foto van de code.'));
+    } else noCam('Live scannen lukt hier niet. Maak hieronder een foto van de code.');
+    $('input', box).onchange = e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      err.textContent = 'Even kijken...';
+      const url = URL.createObjectURL(f), img = new Image();
+      img.onload = async () => {
+        const t = await readQr(img, img.naturalWidth, img.naturalHeight).catch(() => null); URL.revokeObjectURL(url);
+        if (!t) { err.textContent = 'Geen QR-code gevonden. Kom wat dichterbij en houd de telefoon recht.'; Sound.bad(); return; }
+        found(t);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); err.textContent = 'Deze foto kan ik niet openen.'; };
+      img.src = url;
+    };
+    $('.kl-x', box).onclick = close; box.onclick = e => { if (e.target === box) close(); };
+    const off = () => { if (!document.body.contains(box)) return; if (!location.hash.startsWith('#/klas')) close(); };
+    window.addEventListener('hashchange', off, { once: true });
+  }
+  const scanBtn = kind => `<button type="button" class="btn block kl-scanbtn" data-scan="${kind}">${Ico.mini('camera')}Scan de code met de camera</button>`;
+  const bindScan = m => $$('[data-scan]', m).forEach(b => b.onclick = () => { Sound.click(); scanModal(b.dataset.scan); });
+
   /* zonder lesmodus: alleen meedoen als leerling */
   function joinOnlyView(m) {
     m.innerHTML = `<div class="kl kl-joinonly"><div class="panel kl-jo pop-in">
       <span class="kl-stum-owl">${Art.owl('happy', 110)}</span><h1>Doe mee in de klas</h1><p class="muted">Doe mee met de les van je juf of meester, of maak je huiswerk.</p>
       <div class="kl-stum-b"><a class="kl-stum-c play" href="#/klas/mee"><i>${Ico.bord}</i><b>Doe mee met de les</b><small>Typ de code of scan de QR-code</small></a>
       <a class="kl-stum-c" href="#/klas/hw"><i>${Ico.huiswerk}</i><b>Huiswerk maken</b><small>Met de code van je juf of meester</small></a></div>
+      ${scanBtn('mee')}
       <p class="kl-jo-tip"><b>Ben je juf of meester?</b> Zet in het ouderportaal bij Instellingen <b>Ik geef les</b> aan. Dan kun je hier zelf lessen en huiswerk maken.</p>
       <a class="btn" href="#/parents">Naar het ouderportaal</a></div></div>`;
+    bindScan(m);
   }
   function startView(m) {
     const st = LS.get('slimzy-klas-keuze', { group: 5, subs: ['rekenen'], topics: [], level: 2, count: 10, time: 30, teacher: '', name: '' });
@@ -603,12 +681,13 @@ const Klas = (() => {
     const look = p ? p.look : saved.look || { ...Art.defaultLook(), shirt: pick(SHIRTS) };
     m.innerHTML = `<div class="kl kl-joinf"><div class="panel kl-jbox pop-in"><span class="kl-owl">${Art.owl('happy', 96)}</span><h1>Meedoen met de klas</h1>
       <form id="kjf" autocomplete="off">
-        <label class="lbl">Code van de klas<input class="field kl-codein" id="kjc" inputmode="numeric" maxlength="5" placeholder="5 cijfers" value="${esc(/^\d{5}$/.test(code || '') ? code : '')}"></label>
+        <label class="lbl">Code van de klas<input class="field kl-codein" id="kjc" inputmode="numeric" maxlength="5" placeholder="5 cijfers" value="${esc(/^\d{5}$/.test(code || '') ? code : '')}"></label>${/^\d{5}$/.test(code || '') ? '' : scanBtn('mee')}
         <label class="lbl">Jouw naam<input class="field" id="kjn" maxlength="20" placeholder="Je voornaam" value="${esc(p ? p.name : saved.name || '')}"></label>
         <div class="kl-jlook"><span>${Art.kid(look, 110)}</span><small class="muted">${p ? 'Zo zien de anderen jou.' : 'Tik om een andere kleur te kiezen.'}</small></div>
         <button class="btn play big block" id="kjgo">Meedoen</button><small class="kl-err" id="kjerr" aria-live="polite"></small></form>
       <p class="kl-small kl-hwlink"><a href="#/klas/hw">${Ico.mini('huiswerk')}Heb je een huiswerkcode? Tik hier.</a></p>
       <p class="muted kl-small">Je doet mee als gast. Je naam en antwoorden gaan alleen naar het apparaat van je juf of meester.</p></div></div>`;
+    bindScan(m);
     if (!p) $('.kl-jlook span', m).onclick = () => { look.shirt = SHIRTS[(SHIRTS.indexOf(look.shirt) + 1) % SHIRTS.length]; $('.kl-jlook span', m).innerHTML = Art.kid(look, 110); Sound.click(); };
     if ($('#kjc', m).value && !$('#kjn', m).value) setTimeout(() => $('#kjn', m).focus(), 300);
     $('#kjf', m).onsubmit = e => {
@@ -1046,9 +1125,10 @@ const Klas = (() => {
     const hw = code ? hwDecode(code) : null;
     if (!hw) {
       m.innerHTML = `<div class="kl kl-joinf"><div class="panel kl-jbox pop-in"><span class="kl-owl">${Ico.huiswerk}</span><h1>Huiswerk maken</h1>
-        <form id="hwf" autocomplete="off"><label class="lbl">Huiswerkcode<input class="field kl-codein kl-hwin" id="hwc" maxlength="30" autocapitalize="characters" placeholder="Bijvoorbeeld K7QM-2XHA-P9RT" value="${esc(code || '')}"></label>
+        <form id="hwf" autocomplete="off"><label class="lbl">Huiswerkcode<input class="field kl-codein kl-hwin" id="hwc" maxlength="30" autocapitalize="characters" placeholder="Bijvoorbeeld K7QM-2XHA-P9RT" value="${esc(code || '')}"></label>${scanBtn('hw')}
         <button class="btn play big block">Verder</button><small class="kl-err" id="hwerr" aria-live="polite">${code ? 'Deze code klopt niet. Kijk nog eens goed.' : ''}</small></form>
         <p class="muted kl-small">De code krijg je van je juf of meester. Zit je in de klas? <a href="#/klas/mee">Doe dan mee met de klascode</a>.</p></div></div>`;
+      bindScan(m);
       $('#hwf', m).onsubmit = e => { e.preventDefault(); const c = cleanCode($('#hwc', m).value); if (!hwDecode(c) && !isCustomCode(c)) { $('#hwerr', m).textContent = 'Deze code klopt niet. Kijk nog eens goed.'; Sound.bad(); return; } App.go('#/klas/hw/' + c); };
       return;
     }
