@@ -105,7 +105,11 @@ const Speech = {
     t.split(/(?<=[.!?])\s+/).forEach(sn => { if ((cur + ' ' + sn).length > 220 && cur) { out.push(cur); cur = sn; } else cur = cur ? cur + ' ' + sn : sn; });
     if (cur) out.push(cur); return out;
   },
-  on(x, btn) { document.body.classList.toggle('talking', x); if (!x && typeof Stem !== 'undefined') setTimeout(() => Stem.pump(), 50); $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); if (x && btn) btn.classList.add('talking-btn'); },
+  on(x, btn) {
+    document.body.classList.toggle('talking', x); if (!x && typeof Stem !== 'undefined') setTimeout(() => Stem.pump(), 50);
+    $$('.talking-btn').forEach(b => b.classList.remove('talking-btn')); if (x && btn) btn.classList.add('talking-btn');
+    TalkOwl.set(x);
+  },
   /* Zin voor zin maken en afspelen; de volgende zin wordt al gemaakt terwijl de vorige klinkt.
      Het afspelen gaat via één vast audio-element dat bij de eerste tik is 'ontgrendeld' (iPhone/iPad). */
   speak(text, lang = 'nl-NL', rate = .9, btn = null, quiet = false, voice = null) {
@@ -242,6 +246,25 @@ const AudioFix = {
 };
 
 /* Voortgangsbalkje terwijl een stem (eenmalig ±130 MB) wordt geladen */
+/* Olli praat: staat er geen uil in beeld, dan komt er een kleine uil in de hoek die praat zolang er wordt voorgelezen */
+const TalkOwl = {
+  el: null, t: 0,
+  seen() {
+    return $$('.owl-talk .owl, .q-owl .owl, .coach-owl, .kl-owl .owl, .look-top .owl').some(o => {
+      const r = o.getBoundingClientRect(); return r.width > 30 && r.bottom > 40 && r.top < innerHeight - 40 && getComputedStyle(o).visibility !== 'hidden';
+    });
+  },
+  set(on) {
+    clearTimeout(this.t);
+    if (on) {
+      if (this.seen()) return this.hide();
+      if (!this.el) { this.el = h(`<div class="talkowl" aria-hidden="true"><span class="to-waves"><i></i><i></i><i></i></span>${Art.owl('happy', 76)}</div>`); document.body.appendChild(this.el); }
+      this.el.classList.remove('bye'); this.el.classList.add('show');
+    } else this.t = setTimeout(() => this.hide(), 250);
+  },
+  hide() { if (this.el && this.el.classList.contains('show')) { this.el.classList.add('bye'); this.el.classList.remove('show'); } }
+};
+
 const VoiceLoad = {
   el: null,
   show(key) {
