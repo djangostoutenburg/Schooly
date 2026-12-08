@@ -73,11 +73,8 @@ const App = {
     setTimeout(() => { if (Speech.voice !== 'apparaat') Stem.isKept(Speech.voice).then(k => { if (k) Stem.load(Speech.voice).catch(() => { }); }); }, 2500);
     /* elk nieuw bezoek begint op de landingspagina en je logt opnieuw in (binnen hetzelfde bezoek blijf je waar je was) */
     try { if (!sessionStorage.getItem('slimzy_bezoek')) { sessionStorage.setItem('slimzy_bezoek', '1'); Store.data.current = null; Store.save();
-      /* als geïnstalleerde app (beginscherm): meteen inloggen of kiezen wie er speelt.
-         Wie gewoon de link bezoekt (ook in een app zoals Claude) komt altijd eerst op de landingspagina.
-         Herkennen gaat via ?app=1 uit manifest.json, of iOS die zegt dat het een beginscherm-app is. */
-      const app = new URLSearchParams(location.search).has('app') || navigator.standalone === true;
-      history.replaceState(null, '', app && (Store.data.profiles.length || Cloud.on) ? (Cloud.on ? '#/inloggen' : '#/profiles') : '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
+      /* elk nieuw bezoek begint op de landingspagina, ook in de web-app op het beginscherm; inloggen gaat via de knop bovenaan */
+      history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
     if (Cloud.on) {
       /* met accounts: de spelers komen uit het account; zonder inloggen is er niets */
       const cur = Store.data.current; Store.key = 'slimzy_gast'; Store.data = Store.empty();
