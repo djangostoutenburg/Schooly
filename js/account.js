@@ -99,7 +99,8 @@ const Cloud = (() => {
       /* nieuw account en er staan al spelers op dit apparaat (van zonder account)? aanbieden om ze mee te nemen */
       let old = null; try { old = JSON.parse(localStorage.getItem('slimzy_v1')); } catch (e) { }
       if (!Store.data.profiles.length && old && old.profiles && old.profiles.length) this.offerImport = old;
-      if (useLocal && local._dirty) this.queue(0);
+      if ((useLocal && local._dirty) || (!remote && Store.data.profiles.length && !this.offline)) this.queue(0);
+      else if (this.offline && Store.data.profiles.length) this.pending = true; /* database nog niet bereikbaar: later alsnog opslaan */
     },
     queue(ms = 1200) {
       if (!this.user) return;
@@ -111,7 +112,9 @@ const Cloud = (() => {
       clearTimeout(this.timer); this.pending = false;
       const data = { ...Store.data, current: null, _dirty: undefined, _saved: Date.now() };
       try {
-        await F.setDoc(F.doc(this.db, 'app_data', this.user.uid), { data: JSON.stringify(data), updatedAt: F.serverTimestamp() });
+        /* data: alles (voor de app); email en kinderen: een leesbaar overzicht in de Firebase-console */
+        const kinderen = (data.profiles || []).map(k => ({ naam: k.name || '', groep: k.group || 0, level: typeof levelInfo === 'function' ? levelInfo(k.xp || 0).level : 0, xp: k.xp || 0, munten: k.coins || 0, dagenReeks: (k.streak && k.streak.count) || 0, laatstGeoefend: (k.streak && k.streak.last) || null }));
+        await F.setDoc(F.doc(this.db, 'app_data', this.user.uid), { data: JSON.stringify(data), email: this.user.email || '', kinderen, updatedAt: F.serverTimestamp() });
         Store.data._dirty = false; Store.data._saved = data._saved; Store.save(true); this.offline = false;
       } catch (e) {
         this.pending = true;
