@@ -2416,6 +2416,8 @@ html.ios-app { height: calc(100% + env(safe-area-inset-top)); }
 /* ---------- docentenportaal (alleen tablet en computer) ---------- */
 body[data-view="juf"] { background: #f2f0fb; }
 body[data-view="juf"] #scene { display: none; }
+body[data-view="juf"] #topbar { display: none; }
+html:has(body[data-view="juf"]) { background: #f2f0fb !important; }
 body[data-view="juf"] #main { max-width: none; padding: 0 !important; }
 .kl-jufrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 14px; color: #2d2550; text-decoration: none; background: linear-gradient(135deg, #fff, #efeaff); }
 @media (max-width: 767px) { .kl-jufrow { display: none; } }
@@ -2431,7 +2433,7 @@ body[data-view="juf"] #main { max-width: none; padding: 0 !important; }
 .jp-nav a.on { background: #fff; color: #2d2550; }
 .jp-side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
 .jp-acc { opacity: .6; padding: 6px 12px 0; word-break: break-all; }
-.jp-main { padding: calc(26px + env(safe-area-inset-top)) clamp(18px, 3vw, 40px) 60px; max-width: 1240px; width: 100%; }
+.jp-main { padding: calc(26px + env(safe-area-inset-top)) clamp(18px, 3vw, 40px) 60px; width: 100%; min-width: 0; }
 .jp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
 .jp-head h1 { margin: 0; font-size: 2rem; } .jp-head p { margin: 4px 0 0; color: var(--muted); }
 .jp-head-r { display: flex; gap: 10px; flex-wrap: wrap; }
