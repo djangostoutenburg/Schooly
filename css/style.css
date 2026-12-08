@@ -2676,3 +2676,10 @@ body.look-open { overflow: hidden; }
 @media (min-width: 1100px) and (hover: hover) and (pointer: fine) { .talkowl { left: 268px; bottom: 24px; } }
 @media (orientation: landscape) and (min-width: 900px) and (hover: none) and (pointer: coarse) { .talkowl { bottom: 20px; } }
 @media (prefers-reduced-motion: reduce) { .owl .owl-eyes { animation: none; } .owl.speaking { transform: none; } }
+
+/* Klas zonder lesmodus: alleen meedoen */
+.kl-joinonly { display: grid; place-items: center; min-height: 60vh; }
+.kl-jo { width: min(560px, 100%); text-align: center; padding: 26px 22px 22px; }
+.kl-jo h1 { margin: 6px 0 4px; } .kl-jo > p.muted { margin: 0 0 18px; }
+.kl-jo-tip { margin: 20px 0 12px; padding: 12px 14px; border-radius: 16px; background: #fff7dc; color: #2d2550; font-size: .92rem; text-align: left; }
+@media (max-width: 420px) { .kl-jo .kl-stum-b { grid-template-columns: 1fr; } }

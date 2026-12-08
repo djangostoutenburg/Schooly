@@ -18,6 +18,13 @@ const Klas = (() => {
   const cfg = window.SLIMZY_CONFIG || {};
   const PREFIX = 'slimzy-klas-';
   const allowed = () => cfg.klas !== false && typeof Peer !== 'undefined';
+  /* lesmodus: alleen wie in het ouderportaal 'Ik geef les' aanzet, kan lessen en huiswerk maken.
+     Nog niets gekozen? Dan aan als er op dit apparaat al lessen of huiswerk zijn gemaakt. */
+  const teaches = () => {
+    const s = (typeof Store !== 'undefined' && Store.data && Store.data.settings) || {};
+    if (typeof s.teacher === 'boolean') return s.teacher;
+    return LS.get('slimzy-klas-huiswerk', []).length > 0 || LS.get('slimzy-klas-lessen', []).length > 0;
+  };
   const peerOpts = () => { let o = {}; try { o = JSON.parse(localStorage.getItem('slimzy-peer') || '{}'); } catch (e) { } return { debug: 0, ...o }; };
   const joinBase = () => (/claude/.test(location.hostname) && cfg.publicUrl ? cfg.publicUrl : location.href.split('#')[0]);
   const joinUrl = code => joinBase() + '#/klas/mee/' + code;
@@ -314,6 +321,15 @@ const Klas = (() => {
     document.body.appendChild(box);
     const close = () => box.remove();
     $('.kl-x', box).onclick = close; box.onclick = e => { if (e.target === box || e.target.closest('a')) close(); };
+  }
+  /* zonder lesmodus: alleen meedoen als leerling */
+  function joinOnlyView(m) {
+    m.innerHTML = `<div class="kl kl-joinonly"><div class="panel kl-jo pop-in">
+      <span class="kl-stum-owl">${Art.owl('happy', 110)}</span><h1>Doe mee in de klas</h1><p class="muted">Doe mee met de les van je juf of meester, of maak je huiswerk.</p>
+      <div class="kl-stum-b"><a class="kl-stum-c play" href="#/klas/mee"><i>${Ico.bord}</i><b>Doe mee met de les</b><small>Typ de code of scan de QR-code</small></a>
+      <a class="kl-stum-c" href="#/klas/hw"><i>${Ico.huiswerk}</i><b>Huiswerk maken</b><small>Met de code van je juf of meester</small></a></div>
+      <p class="kl-jo-tip"><b>Ben je juf of meester?</b> Zet in het ouderportaal bij Instellingen <b>Ik geef les</b> aan. Dan kun je hier zelf lessen en huiswerk maken.</p>
+      <a class="btn" href="#/parents">Naar het ouderportaal</a></div></div>`;
   }
   function startView(m) {
     const st = LS.get('slimzy-klas-keuze', { group: 5, subs: ['rekenen'], topics: [], level: 2, count: 10, time: 30, teacher: '', name: '' });
@@ -1143,6 +1159,7 @@ const Klas = (() => {
     if (S && !S.gone) studentLeave();
     if (a === 'hw') return hwStudentView.call(this, m, b, c, d);
     HW = null;
+    if (!teaches()) { if (H) closeRoom(); return joinOnlyView.call(this, m); }
     if (a === 'huiswerk') return hwTeacherView.call(this, m, b);
     if (a === 'les') return H ? hostView.call(this, m) : this.go('#/klas');
     return startView.call(this, m);
@@ -1155,7 +1172,7 @@ const Klas = (() => {
   };
 
   return {
-    allowed, joinUrl, get host() { return H; }, get student() { return S; },
+    allowed, teaches, joinUrl, get host() { return H; }, get student() { return S; },
     /* voor het docentenportaal (js/juf.js) */
     api: { LS, qrSvg, pickDate, iso, fromIso, dueLabel, dayOf, fmtDay, hwList, hwSave, hwLink, hwTitle, hwPull, hwForget, niceCode, customQs, customQ, qBlock, bindQ, hwCreateCustom, openRoom, OPS, numFmt, LEVEL, fsReady }
   };

@@ -262,7 +262,7 @@ const App = {
         <span class="pill" title="Sterren"><i>${Art.icons.ster}</i><b>${totalStars(p)}</b></span>
         <span class="pill hide-s" title="Dagen op rij"><i>${Art.icons.vuur}</i><b>${p.streak.count}</b></span>
         <button class="round-btn" id="snd" aria-label="Voorlezen" title="Voorlezen">${Art.icons.geluid}</button>
-        ${typeof Klas !== 'undefined' && Klas.allowed() ? `<a class="round-btn klas-btn ${location.hash.startsWith('#/klas') ? 'on' : ''}" href="${location.hash.startsWith('#/klas') ? '#/home' : '#/klas'}" aria-label="${location.hash.startsWith('#/klas') ? 'Klasmodus uitzetten' : 'Klas: lesgeven of meedoen'}" title="${location.hash.startsWith('#/klas') ? 'Klasmodus uit' : 'Klas'}">${Ico.bord}</a>` : ''}
+        ${typeof Klas !== 'undefined' && Klas.allowed() ? `<a class="round-btn klas-btn ${location.hash.startsWith('#/klas') ? 'on' : ''}" href="${location.hash.startsWith('#/klas') ? '#/home' : '#/klas'}" aria-label="${location.hash.startsWith('#/klas') ? 'Klasmodus uitzetten' : Klas.teaches() ? 'Klas: lesgeven of meedoen' : 'Klas: meedoen met de les'}" title="${location.hash.startsWith('#/klas') ? 'Klasmodus uit' : 'Klas'}">${Ico.bord}</a>` : ''}
       </div></header>`;
   },
   nav(view) {
@@ -813,6 +813,9 @@ const App = {
           <br>Tip voor iPhone en iPad: download gratis een natuurlijke Nederlandse stem via Instellingen &gt; Toegankelijkheid &gt; Gesproken materiaal &gt; Stemmen &gt; Nederlands (kies een stem met 'Verbeterd' of 'Premium'). Daarna verschijnt hier de keuze <b>Apparaat (natuurlijk)</b>. Er wordt niets verstuurd.</p>
         <label class="lbl">Tempo</label>
         <div class="chips" id="stempo">${Speech.TEMPO.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.voiceTempo || 'normaal') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        ${typeof Klas !== 'undefined' && Klas.allowed() ? `<div class="set-sec"><h4>${Ico.mini('bord')} Klas</h4>
+          <label class="toggle"><input type="checkbox" id="steach" ${Klas.teaches() ? 'checked' : ''}> Ik geef les (juf of meester)</label>
+          <p class="muted">Aan: je kunt in Klas een les geven, huiswerk klaarzetten en het docentenportaal gebruiken. Uit: in Klas kun je alleen meedoen als leerling, met de code van je juf of meester.</p></div>` : ''}
         <div class="set-sec"><h4>${Art.icons.slot} Pincode ouderportaal</h4>
           <div class="pin-row"><input class="field" id="spin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="4 nieuwe cijfers"><button class="btn" id="spinsave">Wijzigen</button></div></div>
         <div class="set-sec"><h4>${Art.icons.slot} Inlogcode van ${esc(p.name)}</h4><p class="muted">${p.code ? 'Er is een inlogcode ingesteld.' : 'Nog geen inlogcode: inloggen gaat met één tik.'}</p>
@@ -826,6 +829,7 @@ const App = {
         <button class="btn primary block" id="slock">${Art.icons.slot} Klaar, vergrendelen</button>
         <p class="muted center">Alle gegevens blijven alleen op dit apparaat. Er wordt niets verstuurd.</p></div>`;
     let g = p.group;
+    if ($('#steach', m)) $('#steach', m).onchange = e => { Store.data.settings.teacher = e.target.checked; Store.save(); Sound.click(); toast(e.target.checked ? 'Lesmodus staat aan. Je vindt hem bij Klas.' : 'Lesmodus staat uit. In Klas kun je nu alleen meedoen.'); };
     $('#ssound', m).onchange = e => { Store.data.settings.sound = e.target.checked; Store.data.settings.haptic = e.target.checked; Store.save(); if (e.target.checked) Sound.good(); };
     $('#svoice', m).onclick = e => this.soundTest(e.currentTarget, $('#sndtest', m));
     const sample = ['Hoi! Ik ben Olli de uil. Zullen we samen gaan rekenen?', 'Goed zo! Dat is helemaal goed. Op naar de volgende!', 'Wat is zeven keer acht? Denk goed na!'];

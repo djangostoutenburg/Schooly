@@ -431,6 +431,7 @@ const Juf = (() => {
     $$('.kl-modal.jp-modal').forEach(x => x.remove());
     const m = $('#main'); m.innerHTML = ''; m.style.transform = ''; m.style.opacity = ''; Scroller.to(0);
     try { this.topColor('kaart'); } catch (e) { }
+    if (!Klas.teaches()) { m.innerHTML = `<div class="jp-gate"><div class="panel">${Art.owl('think', 110)}<h1>Het docentenportaal is voor juffen en meesters</h1><p>Zet in het ouderportaal bij Instellingen <b>Ik geef les</b> aan. Daarna kun je hier eigen sommen en vragen maken en alle uitslagen bekijken.</p><a class="btn play" href="#/parents">Naar het ouderportaal</a> <a class="btn" href="#/klas">Terug</a></div></div>`; return; }
     if (!gate(m)) return;
     if (a === 'sets') return vSets(m);
     if (a === 'set') return vSet(m, b, c);
