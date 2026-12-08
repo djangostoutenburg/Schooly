@@ -72,14 +72,24 @@ const App = {
     /* staat de gekozen stem al op het apparaat? dan alvast klaarzetten, zodat hij meteen kan praten (zonder download) */
     setTimeout(() => { if (Speech.voice !== 'apparaat') Stem.isKept(Speech.voice).then(k => { if (k) Stem.load(Speech.voice).catch(() => { }); }); }, 2500);
     /* elk nieuw bezoek begint op de landingspagina en je logt opnieuw in (binnen hetzelfde bezoek blijf je waar je was) */
-    try { if (!sessionStorage.getItem('slimzy_bezoek')) { sessionStorage.setItem('slimzy_bezoek', '1'); Store.data.current = null; Store.save();
-      /* elk nieuw bezoek begint op de landingspagina, ook in de web-app op het beginscherm; inloggen gaat via de knop bovenaan */
+    let fresh = false;
+    try { if (!sessionStorage.getItem('slimzy_bezoek')) { sessionStorage.setItem('slimzy_bezoek', '1'); Store.data.current = null; Store.save(); fresh = true;
+      /* elk nieuw bezoek begint op de landingspagina (ook in de web-app op het beginscherm).
+         Ben je nog ingelogd met je account? Dan gaat Slimzy hieronder meteen de app in. */
       history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
     if (Cloud.on) {
       /* met accounts: de spelers komen uit het account; zonder inloggen is er niets */
       const cur = Store.data.current; Store.key = 'slimzy_gast'; Store.data = Store.empty();
       this.splash();
-      Cloud.init().then(() => { if (Cloud.user && cur && Store.data.profiles.some(x => x.id === cur) && !/welkom/.test(location.hash)) Store.data.current = cur; this.route(); });
+      Cloud.init().then(() => {
+        if (fresh && Cloud.user && location.hash === '#/welkom') {
+          /* ingelogd: meteen de app in. Eén kind zonder inlogcode? Dan direct naar de kaart, anders kiezen wie er speelt. */
+          const ps = Store.data.profiles, only = ps.length === 1 && !ps[0].code ? ps[0] : null;
+          if (only) Store.data.current = only.id;
+          history.replaceState(null, '', only ? '#/home' : '#/profiles');
+        } else if (Cloud.user && cur && Store.data.profiles.some(x => x.id === cur) && !/welkom/.test(location.hash)) Store.data.current = cur;
+        this.route();
+      });
     } else { this.route(); this.splash(); }
     try {
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
