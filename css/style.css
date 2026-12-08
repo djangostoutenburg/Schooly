@@ -1495,7 +1495,9 @@ select.field { appearance: auto; }
   #navwrap.mini .bottomnav { opacity: 0; transform: scale(.4); pointer-events: none; visibility: hidden; transition: opacity .15s, transform .15s, visibility 0s .15s; }
   .container { padding-bottom: 40px; }
   .hud-top .hide-s { display: none; }
-  /* kaart */
+}
+/* kaart: liggende tablet en computer */
+@media (orientation: landscape) and (min-width: 900px) and (hover: none) and (pointer: coarse), (min-width: 1100px) and (hover: hover) and (pointer: fine) {
   /* kaart iets kleiner (70% van de breedte), uil rechts, daaronder de opdrachten 4 naast elkaar */
   .home { grid-template-columns: repeat(20, 1fr); gap: 16px; align-items: stretch; }
   .home-side { display: contents; }
@@ -2552,3 +2554,58 @@ body[data-view="juf"] #main { max-width: none; padding: 0 !important; }
 @media (max-width: 1100px) { .jp { grid-template-columns: 210px 1fr; } .jp-ed { grid-template-columns: 1fr 240px; } .jp-stats { grid-template-columns: repeat(2, 1fr); } .jp-quick { grid-template-columns: 1fr; } }
 @media (max-width: 900px) { .jp { grid-template-columns: 76px 1fr; } .jp-brand span { display: none; } .jp-nav a, .jp-side-foot a { font-size: 0; } .jp-tools { order: -1; } .jp-nav a, .jp-side-foot a { justify-content: center; padding: 10px 0; } .jp-acc { display: none; } .jp-brand { justify-content: center; padding: 0; }
   .jp-ed { grid-template-columns: 1fr; } .jp-tools { position: static; display: grid; grid-template-columns: 1fr 1fr; } .jp-cols { grid-template-columns: 1fr; } }
+
+/* ---------- landingspagina op de computer: twee kolommen, plaatje en tekst om en om ---------- */
+@media (min-width: 1000px) {
+  .ln-blk { padding: 56px 0 84px; }
+  .ln-duo .ln-in { max-width: 1160px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 80px; align-items: center; text-align: left; }
+  .ln-duo .ln-in > .ln-ill { grid-column: 1; grid-row: 1 / span 4; justify-self: center; }
+  .ln-duo .ln-in > :not(.ln-ill) { grid-column: 2; }
+  .ln-duo.flip .ln-in > .ln-ill { grid-column: 2; }
+  .ln-duo.flip .ln-in > :not(.ln-ill) { grid-column: 1; grid-row: auto; }
+  .ln-duo h2 { margin: 0 0 16px; align-self: end; }
+  .ln-duo .ln-in > p { margin: 0; align-self: start; }
+  .ln-duo .ln-subj, .ln-duo .kl-lbtns { justify-content: flex-start; }
+  .ln-duo .ln-ill.ln-stairs, .ln-duo .ln-joy { transform: scale(1.15); }
+  .ln-duo .ln-ill.ln-q, .ln-duo .ln-ill.ln-dash { width: 440px; }
+  /* het eerste blok: de vier voordelen als rij onder de twee kolommen */
+  .ln-duo .ln-in > .ln-badges { grid-column: 1 / -1; grid-row: auto; max-width: none; margin-top: 64px; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .ln-duo .ln-badges li { flex-direction: column; gap: 14px; background: #fff; border-radius: 24px; padding: 24px 22px; box-shadow: 0 5px 0 var(--line); }
+  /* prijs: tekst links, kaart rechts */
+  .ln-price .ln-in { max-width: 1060px; display: grid; grid-template-columns: 1fr 440px; gap: 80px; align-items: center; text-align: left; }
+  .ln-price .ln-pcard { margin: 0; }
+  .ln-price .ln-ptxt p { margin: 0; }
+  .ln-price h2 { margin-top: 0; }
+  /* veelgestelde vragen in twee kolommen */
+  .ln-faqs .ln-in { max-width: 1160px; }
+  .ln-faq { grid-template-columns: 1fr 1fr; align-items: start; gap: 14px 18px; }
+  /* bovenstuk iets ruimer */
+  .ln-hero { padding: 64px 0 140px; }
+  .ln-groups { max-width: 1120px; margin: 0 auto; gap: 24px; }
+}
+@media (min-width: 1400px) {
+  .ln-top .ln-in, .ln-hero .ln-in, .ln-foot .ln-in { max-width: 1240px; }
+  .ln-groups { max-width: 1240px; }
+}
+
+/* ---------- de app op de computer: menu als vaste balk links, inhoud ernaast ---------- */
+.bottomnav a.nav-brand { display: none; }
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+  body:has(#navwrap .bottomnav) #app { padding-left: 252px; }
+  #navwrap .bottomnav { position: fixed; left: 16px; top: 16px; bottom: 16px; width: 220px; transform: none; flex-direction: column; gap: 6px; padding: 16px 12px; border-radius: 30px; box-shadow: 0 6px 0 rgba(43, 42, 74, .12), 0 18px 44px rgba(43, 42, 74, .16); }
+  #navwrap .bottomnav .nav-scroll { flex-direction: column; gap: 4px; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  #navwrap .bottomnav .nav-more, #navwrap .nav-ind { display: none; }
+  #navwrap .bottomnav a { flex: none; flex-direction: row; justify-content: flex-start; gap: 14px; padding: 10px 14px; font-size: 1.08rem; border-radius: 18px; color: var(--ink); }
+  #navwrap .bottomnav a:hover { background: #f5f2ff; }
+  #navwrap .bottomnav a.on { background: #efeaff; color: var(--primary); }
+  #navwrap .bottomnav a i { width: 36px; height: 36px; }
+  #navwrap .bottomnav a.on i { animation: none; transform: none; }
+  #navwrap .bottomnav a.nav-brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 16px; margin-bottom: 6px; border-bottom: 2px solid #f0edf9; border-radius: 0; background: none !important; color: var(--ink); }
+  #navwrap .bottomnav .nav-brand i { display: none; }
+  .nav-brand b { font-family: var(--font); font-size: 1.5rem; line-height: 1; display: flex; flex-direction: column; color: var(--primary); }
+  .nav-brand small { font-size: .78rem; color: var(--muted); font-weight: 600; }
+  body:has(#navwrap .bottomnav) .container { padding-bottom: 48px; }
+  .hud-top, .container { max-width: 1320px; }
+}
+@media (min-width: 1700px) and (hover: hover) and (pointer: fine) { .hud-top, .container { max-width: 1500px; } }
+@media (min-width: 1000px) { .ln-duo .kl-lill { transform: scale(1.25); } }

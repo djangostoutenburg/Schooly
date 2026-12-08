@@ -173,20 +173,20 @@
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
 
-      <section class="ln-blk"><div class="ln-in">
+      <section class="ln-blk ln-duo"><div class="ln-in">
         <div class="ln-ill ln-stairs" aria-hidden="true"><div class="ln-st">${steps}</div><span class="ln-st-owl">${Art.owl('cheer', 96)}</span></div>
         <h2>Slimzy groeit met je kind mee</h2>
         <p>Van groep 3 tot en met groep 8. De opdrachten passen bij de groep van je kind, en wat nog lastig is komt vanzelf terug. Extra oefenen of juist iets moeilijkers? Het kan allebei.</p>
         <ul class="ln-badges">${BADGES.map(([c, ic, t, d]) => `<li><i style="--c:${c}">${ic}</i><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ul>
       </div></section>
 
-      <section class="ln-blk"><div class="ln-in">
+      <section class="ln-blk ln-duo flip"><div class="ln-in">
         <div class="ln-ill ln-gamesill" aria-hidden="true">${phone}<div class="ln-tiles">${GAMES.slice(0, 4).map(g => `<span style="--c:${g.color}">${Art.game[g.id]}</span>`).join('')}</div></div>
         <h2>Leren met echte spellen</h2>
         <p>Race met de tafels, knal ballonnen met het goede antwoord of laad woorden in de zinnentrein. Elk goed antwoord levert sterren en munten op voor een eigen figuur en kamer.</p>
       </div></section>
 
-      <section class="ln-blk"><div class="ln-in">
+      <section class="ln-blk ln-duo"><div class="ln-in">
         <div class="ln-ill ln-q" aria-hidden="true"><div class="ln-q-top"><small>Rekenen · groep 3</small><span class="ln-spk">${IC.voice}</span></div><b>Hoeveel appels zijn het?</b>
           <div class="ln-q-objs">${objRow(7, 'appel')}</div><div class="ln-q-opts"><span>6</span><span class="ok">7</span><span>8</span></div></div>
         <h2>Oefenen met de stof van school</h2>
@@ -194,20 +194,20 @@
         <div class="ln-subj">${SUBJECTS.map(s => `<span><i>${Art.icons[s.id]}</i>${s.name}</span>`).join('')}</div>
       </div></section>
 
-      <section class="ln-blk"><div class="ln-in">
+      <section class="ln-blk ln-duo flip"><div class="ln-in">
         <div class="ln-ill ln-joy" aria-hidden="true"><span class="ln-joy-c">${Art.chest()}</span><span class="ln-joy-o">${Art.owl('wow', 120)}</span><span class="ln-joy-s s1">${Art.obj.ster}</span><span class="ln-joy-s s2">${Art.obj.ster}</span><span class="ln-joy-s s3">${Art.obj.ster}</span></div>
         <h2>Geen druk, wel plezier</h2>
         <p>Bij Slimzy mag je fouten maken. Je krijgt een hint, probeert het opnieuw en leert ervan. Sterren, munten en prijzen houden het leuk, zodat je kind zelf nog een rondje wil.</p>
       </div></section>
 
-      <section class="ln-blk"><div class="ln-in">
+      <section class="ln-blk ln-duo"><div class="ln-in">
         <div class="ln-ill ln-dash" aria-hidden="true"><div class="ln-dash-h"><span>${Art.kidHead(KIDS[0], 40)}</span><div><b>Voortgang</b><small>Voorbeeld</small></div></div>
           ${[['Rekenen', 82, '#ff7a59'], ['Taal', 68, '#4c9aff'], ['Spelling', 74, '#a259ff'], ['Engels', 55, '#00b894'], ['Wereld', 61, '#f0a92a']].map(([n, v, c]) => `<div class="ln-dr"><span>${n}</span><div class="ln-bar"><i style="width:${v}%;background:${c}"></i></div><b>${v}%</b></div>`).join('')}</div>
         <h2>Jij kijkt mee als ouder</h2>
         <p>In het ouderportaal, beveiligd met een pincode, zie je de voortgang per vak. Je stelt er ook de groep, de voorleesstem en een inlogcode per kind in. Meerdere kinderen kunnen op één apparaat oefenen.</p>
       </div></section>
 
-      ${typeof Klas !== 'undefined' && Klas.allowed() ? `<section class="ln-blk ln-klas"><div class="ln-in">
+      ${typeof Klas !== 'undefined' && Klas.allowed() ? `<section class="ln-blk ln-duo flip ln-klas"><div class="ln-in">
         <div class="ln-ill kl-lill" aria-hidden="true"><div class="kl-lboard"><span class="kl-lqr">${(() => { try { const q = qrcode(0, 'L'); q.addData(Klas.joinUrl('00000')); q.make(); return q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); } catch (e) { return ''; } })()}</span><b>Doe mee!</b><small>Code 48213</small></div>
           <div class="kl-lkids">${KIDS.map((k, i) => `<span class="kl-lkid" style="--d:${i * .4}s">${Art.kidHead(k, 46)}<i>${Ico.check}</i></span>`).join('')}</div></div>
         <h2>Ook voor in de klas</h2>
@@ -215,9 +215,9 @@
         <div class="kl-lbtns"><a class="ln-yel" href="#/klas">Les starten</a><a class="kl-lalt" href="#/klas/mee">Meedoen met een code</a></div>
       </div></section>` : ''}
 
-      <section class="ln-blk ln-price"><div class="ln-in">
+      <section class="ln-blk ln-price"><div class="ln-in"><div class="ln-ptxt">
         <h2>Eén abonnement voor het hele gezin</h2>
-        <p>Probeer alles 14 dagen gratis. Bevalt het, dan kost Slimzy daarna €4,99 per maand.</p>
+        <p>Probeer alles 14 dagen gratis. Bevalt het, dan kost Slimzy daarna €4,99 per maand.</p></div>
         <div class="ln-pcard"><div class="ln-ptag">14 dagen gratis</div>
           <div class="ln-pamt"><b>€4,99</b><span>per maand</span></div>
           <ul>${['Alle vakken en alle ' + GAMES.length + ' leerspellen', 'Meerdere kinderen op één account', 'Voortgang veilig opgeslagen in je account', 'Ouderportaal met voortgang per vak', 'Geen reclame en geen aankopen in de app', 'Geen betaalgegevens nodig om te proberen'].map(x => `<li>${IC.check}${x}</li>`).join('')}</ul>

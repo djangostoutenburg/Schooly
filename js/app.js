@@ -223,7 +223,7 @@ const App = {
     const dots = { home: p.daily !== today(), shop: (p.coins >= cheap && p.coins > (p.shopSeen || 0)) || Winkel.unseen(p), badges: p.badges.length > (p.badgesSeen || 0) };
     let nav = $('#navwrap .bottomnav');
     if (!nav) {
-      $('#navwrap').innerHTML = `<button class="nav-tog" id="navtog" aria-label="Menu in- of uitklappen"><i class="nt-open">${Ico.menu}</i><i class="nt-close">${Ico.inklap}</i><span>Menu</span></button><nav class="bottomnav" aria-label="Menu"><div class="nav-scroll"><span class="nav-ind"></span>${items.map(([v, l, ic, h]) => `<a href="${h}" data-v="${v}"><i>${ic.startsWith('<') ? ic : Art.icons[ic]}<b class="dot"></b></i><span>${l}</span></a>`).join('')}</div>
+      $('#navwrap').innerHTML = `<button class="nav-tog" id="navtog" aria-label="Menu in- of uitklappen"><i class="nt-open">${Ico.menu}</i><i class="nt-close">${Ico.inklap}</i><span>Menu</span></button><nav class="bottomnav" aria-label="Menu"><a class="nav-brand" href="#/home" aria-label="Slimzy">${Art.owl('happy', 44)}<b>Slimzy<small>spelend leren</small></b></a><div class="nav-scroll"><span class="nav-ind"></span>${items.map(([v, l, ic, h]) => `<a href="${h}" data-v="${v}"><i>${ic.startsWith('<') ? ic : Art.icons[ic]}<b class="dot"></b></i><span>${l}</span></a>`).join('')}</div>
         <button class="nav-more" aria-label="Meer knoppen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></nav>`;
       nav = $('#navwrap .bottomnav');
       /* schuifbaar menu: rand en pijltje laten zien dat er meer knoppen zijn */
