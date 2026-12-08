@@ -209,8 +209,8 @@
       </div></section>
 
       ${typeof Klas !== 'undefined' && Klas.allowed() ? `<section class="ln-blk ln-duo flip ln-klas"><div class="ln-in">
-        <div class="ln-ill kl-lill" aria-hidden="true"><div class="kl-lboard"><span class="kl-lqr">${(() => { try { const q = qrcode(0, 'L'); q.addData(Klas.joinUrl('00000')); q.make(); return q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); } catch (e) { return ''; } })()}</span><b>Doe mee!</b><small>Code 48213</small></div>
-          <div class="kl-lkids">${KIDS.map((k, i) => `<span class="kl-lkid" style="--d:${i * .4}s">${Art.kidHead(k, 46)}<i>${Ico.check}</i></span>`).join('')}</div></div>
+        <figure class="ln-ill kl-lphoto"><img src="img/klas-tablet.jpg" srcset="img/klas-tablet-640.jpg 640w, img/klas-tablet.jpg 1100w" sizes="(min-width: 1000px) 540px, 92vw" width="1100" height="825" alt="Een jongen in de klas tikt op het goede antwoord in Slimzy op een tablet" loading="lazy" decoding="async">
+          <div class="kl-lbadge" aria-hidden="true"><span class="kl-lqr">${(() => { try { const q = qrcode(0, 'L'); q.addData(Klas.joinUrl('00000')); q.make(); return q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); } catch (e) { return ''; } })()}</span><div><b>Doe mee!</b><small>Scan de code</small></div></div></figure>
         <h2>Ook voor in de klas</h2>
         <p>Juf of meester? Geef les met Slimzy via je telefoon, tablet of het digibord. De leerlingen scannen een QR-code en doen meteen mee op hun eigen apparaat, zonder account. Laat Olli een onderwerp uitleggen, speel samen een quiz met punten, of laat iedereen in eigen tempo oefenen terwijl jij live ziet wie hulp nodig heeft.</p>
         <div class="kl-lbtns"><a class="ln-yel" href="#/klas">Les starten</a><a class="kl-lalt" href="#/klas/mee">Meedoen met een code</a></div>
