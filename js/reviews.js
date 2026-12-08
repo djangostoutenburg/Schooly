@@ -45,7 +45,8 @@ const Reviews = (() => {
     if (!list.isConnected) return;
     if (!all.length) {
       sum.innerHTML = '';
-      list.innerHTML = `<div class="rv-none"><span>${Art.owl('happy', 80)}</span><div><b>Nog geen reviews</b><p class="muted">Slimzy is nieuw. Gebruik je Slimzy al? Vertel andere ouders wat je ervan vindt.</p></div></div>`;
+      list.innerHTML = `<div class="rv-none"><span class="rv-none-owl">${Art.owl('cheer', 96)}</span><div class="rv-none-t">
+        <div class="rv-stars">${stars(0, 30)}</div><b>Wees de eerste!</b><p>Slimzy is nieuw. Gebruik je Slimzy al met je kind of in de klas? Vertel andere ouders wat je ervan vindt.</p></div></div>`;
       return;
     }
     const avg = all.reduce((s, r) => s + r.stars, 0) / all.length;

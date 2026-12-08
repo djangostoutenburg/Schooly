@@ -2741,3 +2741,17 @@ body.look-open { overflow: hidden; }
 .rv-note { font-size: .85rem; text-align: center; margin: 10px 0 0; }
 .rv-status { background: #f3f0ff; border-radius: 14px; padding: 10px 12px; }
 @media (min-width: 1000px) { .ln-reviews .ln-in { max-width: 1180px; } .rv-list { grid-template-columns: repeat(3, 1fr); } }
+
+/* reviews: lege staat mooier */
+.rv-none { position: relative; overflow: hidden; display: flex; align-items: center; gap: 20px; max-width: 640px; margin: 0 auto; padding: 24px 26px; border-radius: 28px; text-align: left;
+  background: linear-gradient(135deg, #fff 0%, #f6f2ff 100%); box-shadow: 0 6px 0 #e6e1f7, 0 18px 40px rgba(108, 78, 242, .12); }
+.rv-none::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 211, 42, .28), transparent 70%); pointer-events: none; }
+.rv-none-owl { flex: 0 0 auto; width: 96px; display: grid; place-items: center; }
+.rv-none-owl svg { width: 96px; height: auto; display: block; }
+.rv-none-t { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.rv-none-t b { font-size: 1.3rem; color: #2d2550; }
+.rv-none-t p { margin: 0; color: #6b6390; line-height: 1.5; }
+@media (max-width: 560px) {
+  .rv-none { flex-direction: column; text-align: center; padding: 22px 20px; gap: 10px; }
+  .rv-none-t { align-items: center; }
+}
