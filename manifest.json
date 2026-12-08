@@ -2,7 +2,7 @@
   "name": "Slimzy – spelend leren",
   "short_name": "Slimzy",
   "description": "Oefenen en spelend leren voor groep 3 t/m 8",
-  "start_url": "./index.html#/home",
+  "start_url": "./index.html?app=1#/home",
   "display": "standalone",
   "orientation": "any",
   "scope": "./",
