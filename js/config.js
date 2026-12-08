@@ -1,11 +1,16 @@
-/* Slimzy – koppeling met Supabase (accounts en opslag).
-   Vul hier de gegevens van je Supabase-project in (Project Settings > API):
-   - supabaseUrl: de "Project URL", bijvoorbeeld https://abcdefgh.supabase.co
-   - supabaseKey: de "anon public" sleutel (deze mag openbaar in de app staan; de database-regels beschermen de gegevens)
-   Laat je ze leeg, dan werkt Slimzy zoals eerst: alles alleen op dit apparaat, zonder e-mailaccount. */
+/* Slimzy – koppeling met Firebase (accounts met e-mail en opslag van de voortgang).
+   Dit zijn de gegevens van de web-app uit de Firebase-console (Projectinstellingen > Algemeen > Jouw apps).
+   De apiKey mag openbaar in de app staan: de beveiligingsregels van Firestore (firestore.rules) beschermen de gegevens.
+   Laat je firebase leeg, dan werkt Slimzy zoals eerst: alles alleen op dit apparaat, zonder e-mailaccount. */
 window.SLIMZY_CONFIG = {
-  supabaseUrl: '',
-  supabaseKey: '',
+  firebase: {
+    apiKey: 'AIzaSyCbviD-P2nvTmSPhPBF6qpVvSnGTwdjfXk',
+    authDomain: 'slimzy-6313e.firebaseapp.com',
+    projectId: 'slimzy-6313e',
+    storageBucket: 'slimzy-6313e.firebasestorage.app',
+    messagingSenderId: '1086527219500',
+    appId: '1:1086527219500:web:548043ff9f3e1da45dae89'
+  },
   trialDays: 14,
   /* klasmodus: juf of meester geeft les, leerlingen doen mee met een QR-code. Zet op false om hem overal uit te zetten. */
   klas: true,

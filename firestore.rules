@@ -1,0 +1,30 @@
+rules_version = '2';
+// Slimzy – beveiligingsregels voor Firestore.
+// Plak dit in de Firebase-console bij Firestore Database > Regels en klik op Publiceren.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // accounts/<uid>: einde van de proefperiode (en later: betaald tot).
+    // De app maakt dit één keer aan; daarna kan alleen de beheerder (via de console) het wijzigen.
+    match /accounts/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['trialEndsAt', 'createdAt'])
+        && request.resource.data.trialEndsAt is timestamp
+        && request.resource.data.trialEndsAt <= request.time + duration.value(15, 'd');
+      allow update, delete: if false;
+    }
+
+    // app_data/<uid>: de voortgang van alle kinderen van dit account.
+    // Alleen de eigenaar, en alleen tijdens de proefperiode of als er betaald is.
+    match /app_data/{uid} {
+      function acc() { return get(/databases/$(database)/documents/accounts/$(uid)).data; }
+      function hasAccess() {
+        return acc().trialEndsAt > request.time
+          || ('paidUntil' in acc() && acc().paidUntil > request.time);
+      }
+      allow read, write: if request.auth != null && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/accounts/$(uid)) && hasAccess();
+    }
+  }
+}

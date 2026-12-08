@@ -1,27 +1,25 @@
-/* Slimzy – e-mailaccounts, opslag op de server en de proefperiode van 14 dagen (via Supabase).
+/* Slimzy – e-mailaccounts, opslag op de server en de proefperiode van 14 dagen (via Firebase).
    Zonder ingevulde js/config.js werkt alles zoals eerst: alleen op dit apparaat. */
 const Cloud = (() => {
-  const cfg = window.SLIMZY_CONFIG || {};
-  const on = !!(cfg.supabaseUrl && cfg.supabaseKey && window.supabase && window.supabase.createClient);
+  const cfg = window.SLIMZY_CONFIG || {}, fbc = cfg.firebase || {};
+  const F = window.SlimzyFirebase;
+  const on = !!(F && fbc.apiKey && fbc.projectId);
+  const day = 864e5;
   const C = {
-    on, sb: null, user: null, status: null, ready: !on, pending: false, timer: null, notice: '',
+    on, auth: null, db: null, user: null, status: null, ready: !on, pending: false, timer: null, notice: '', offline: false,
     trialDays: cfg.trialDays || 14, price: cfg.price || '4,99',
 
     async init() {
       if (!on) return;
-      this.sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
-        auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-      });
-      this.sb.auth.onAuthStateChange((ev, s) => {
-        if (ev === 'PASSWORD_RECOVERY') { this.user = s && s.user; this.recovery = true; setTimeout(() => App.go('#/nieuw-wachtwoord'), 0); }
-        if (ev === 'SIGNED_OUT') this.user = null;
-      });
       try {
-        const { data } = await this.sb.auth.getSession();
-        const s = data && data.session;
-        /* een link uit de mail (bevestigen of wachtwoord herstellen) laat ?code= in de adresbalk achter */
-        if (location.search.includes('code=')) history.replaceState(null, '', location.pathname + location.hash);
-        if (s) { this.user = s.user; if (!this.recovery) await this.afterLogin(true); }
+        const app = F.initializeApp(fbc);
+        this.auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence] });
+        try { F.useDeviceLanguage(this.auth); } catch (e) { }
+        this.db = F.getFirestore(app);
+        /* wachten tot Firebase weet of er nog iemand ingelogd is op dit apparaat */
+        const u = await new Promise(res => { const stop = F.onAuthStateChanged(this.auth, x => { stop(); res(x); }, () => res(null)); });
+        F.onAuthStateChanged(this.auth, x => { if (!x) this.user = null; });
+        if (u) { this.user = u; await this.afterLogin(true).catch(() => { }); }
       } catch (e) { /* geen verbinding: begin uitgelogd */ }
       this.ready = true;
       addEventListener('online', () => this.pending && this.flush());
@@ -31,68 +29,77 @@ const Cloud = (() => {
     /* na inloggen: proefperiode controleren en de gegevens van het account ophalen */
     async afterLogin(quiet) {
       const st = await this.fetchStatus();
-      if (!st || !st.access) { await this.signOut(true); this.notice = 'verlopen'; if (!quiet) throw new Error('verlopen'); return false; }
+      if (!st.access) { await this.signOut(true); this.notice = 'verlopen'; if (!quiet) throw new Error('verlopen'); return false; }
       await this.load();
       return true;
     },
+    /* proefperiode: 14 dagen vanaf het aanmaken van het account. Staat er in Firestore een einddatum of betaald-tot, dan telt die. */
     async fetchStatus() {
-      const { data, error } = await this.sb.rpc('account_status');
-      if (error) throw error;
-      this.status = data || null; return this.status;
+      const made = new Date(this.user.metadata && this.user.metadata.creationTime || Date.now()).getTime();
+      const st = { trial_ends_at: new Date(made + this.trialDays * day).toISOString(), paid_until: null, now: new Date().toISOString() };
+      try {
+        const ref = F.doc(this.db, 'accounts', this.user.uid), snap = await F.getDoc(ref);
+        if (snap.exists()) {
+          const d = snap.data();
+          if (d.trialEndsAt && d.trialEndsAt.toDate) st.trial_ends_at = d.trialEndsAt.toDate().toISOString();
+          if (d.paidUntil && d.paidUntil.toDate) st.paid_until = d.paidUntil.toDate().toISOString();
+        } else {
+          await F.setDoc(ref, { trialEndsAt: F.Timestamp.fromMillis(made + this.trialDays * day), createdAt: F.serverTimestamp() });
+        }
+        this.offline = false;
+      } catch (e) { this.offline = true; }
+      st.access = new Date(st.trial_ends_at) > new Date() || !!(st.paid_until && new Date(st.paid_until) > new Date());
+      this.status = st; return st;
     },
     daysLeft() {
       if (!this.status) return null;
-      const end = new Date(this.status.trial_ends_at).getTime(), now = this.status.now ? new Date(this.status.now).getTime() : Date.now();
-      return Math.max(0, Math.ceil((end - now) / 864e5));
+      return Math.max(0, Math.ceil((new Date(this.status.trial_ends_at).getTime() - Date.now()) / day));
     },
     paid() { return !!(this.status && this.status.paid_until && new Date(this.status.paid_until) > new Date()); },
 
     async signUp(email, password) {
-      const { data, error } = await this.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
-      if (error) throw error;
-      /* bestaat het e-mailadres al, dan geeft Supabase een gebruiker zonder identiteiten terug */
-      if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('User already registered');
-      if (!data.session) return { confirm: true };
-      this.user = data.user; await this.afterLogin(); return { confirm: false };
+      const r = await F.createUserWithEmailAndPassword(this.auth, email, password);
+      this.user = r.user;
+      /* bevestigingsmail: handig voor als je later je wachtwoord vergeet (inloggen kan meteen) */
+      F.sendEmailVerification(r.user).catch(() => { });
+      await this.afterLogin(); return { confirm: false };
     },
     async signIn(email, password) {
-      const { data, error } = await this.sb.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      this.user = data.user; await this.afterLogin();
+      const r = await F.signInWithEmailAndPassword(this.auth, email, password);
+      this.user = r.user; await this.afterLogin();
     },
     async resetPassword(email) {
-      const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-      if (error) throw error;
+      try { await F.sendPasswordResetEmail(this.auth, email); }
+      catch (e) { if (!/user-not-found/.test(e && e.code || '')) throw e; }
     },
-    async newPassword(password) {
-      const { error } = await this.sb.auth.updateUser({ password });
-      if (error) throw error;
-      this.recovery = false; await this.afterLogin();
-    },
+    async newPassword() { throw new Error('Gebruik de link in de mail om een nieuw wachtwoord te kiezen.'); },
     async signOut(silent) {
       await this.flush();
-      try { await this.sb.auth.signOut({ scope: 'local' }); } catch (e) { }
+      try { await F.signOut(this.auth); } catch (e) { }
       this.user = null; this.status = null; clearTimeout(this.timer); this.pending = false;
       Store.data = Store.empty(); Store.key = 'slimzy_v1';
       if (!silent) App.go('#/welkom');
     },
 
-    /* ---------- opslag ---------- */
+    /* ---------- opslag: één document per account in Firestore (app_data/<uid>) ---------- */
     async load() {
-      Store.key = 'slimzy_u_' + this.user.id;
+      Store.key = 'slimzy_u_' + this.user.uid;
       let local = null; try { local = JSON.parse(localStorage.getItem(Store.key)); } catch (e) { }
-      const { data, error } = await this.sb.from('app_data').select('data, updated_at').eq('user_id', this.user.id).maybeSingle();
-      if (error) throw error;
-      const remote = data && data.data && Array.isArray(data.data.profiles) ? data.data : null;
+      let remote = null;
+      try {
+        const snap = await F.getDoc(F.doc(this.db, 'app_data', this.user.uid));
+        if (snap.exists()) { const d = JSON.parse(snap.data().data || 'null'); if (d && Array.isArray(d.profiles)) remote = d; }
+        this.offline = false;
+      } catch (e) { this.offline = true; }
       /* niet opgeslagen wijzigingen van dit apparaat gaan voor */
-      const useLocal = local && local._dirty && (!remote || (local._saved || 0) >= (remote._saved || 0));
+      const useLocal = local && (this.offline || local._dirty) && (!remote || (local._saved || 0) >= (remote._saved || 0));
       Store.data = Store.normalize(useLocal ? local : remote || local || Store.empty());
       Store.data.current = null;
       Store.save(true);
       /* nieuw account en er staan al spelers op dit apparaat (van zonder account)? aanbieden om ze mee te nemen */
       let old = null; try { old = JSON.parse(localStorage.getItem('slimzy_v1')); } catch (e) { }
       if (!Store.data.profiles.length && old && old.profiles && old.profiles.length) this.offerImport = old;
-      if (useLocal) this.queue(0);
+      if (useLocal && local._dirty) this.queue(0);
     },
     queue(ms = 1200) {
       if (!this.user) return;
@@ -104,13 +111,12 @@ const Cloud = (() => {
       clearTimeout(this.timer); this.pending = false;
       const data = { ...Store.data, current: null, _dirty: undefined, _saved: Date.now() };
       try {
-        const { error } = await this.sb.from('app_data').upsert({ user_id: this.user.id, data });
-        if (error) throw error;
-        Store.data._dirty = false; Store.data._saved = data._saved; Store.save(true);
+        await F.setDoc(F.doc(this.db, 'app_data', this.user.uid), { data: JSON.stringify(data), updatedAt: F.serverTimestamp() });
+        Store.data._dirty = false; Store.data._saved = data._saved; Store.save(true); this.offline = false;
       } catch (e) {
         this.pending = true;
         /* geen toegang meer (proefperiode voorbij)? dan uitloggen */
-        if (e && (e.code === '42501' || /row-level security/i.test(e.message || ''))) {
+        if (e && e.code === 'permission-denied') {
           const st = await this.fetchStatus().catch(() => null);
           if (st && !st.access) { this.pending = false; this.notice = 'verlopen'; await this.signOut(true); App.go('#/inloggen'); }
         }
@@ -122,16 +128,19 @@ const Cloud = (() => {
 
 (() => {
   const MSG = [
-    [/invalid login credentials/i, 'Het e-mailadres of het wachtwoord klopt niet.'],
-    [/email not confirmed/i, 'Bevestig eerst je e-mailadres met de link in de mail die we je stuurden.'],
-    [/already registered|already been registered|user already exists/i, 'Er is al een account met dit e-mailadres. Log in of kies "Wachtwoord vergeten".'],
-    [/password.*(at least|characters|short)|weak password/i, 'Kies een wachtwoord van minstens 8 tekens.'],
-    [/invalid.*email|email.*invalid|unable to validate email/i, 'Dit e-mailadres klopt niet.'],
-    [/rate limit|too many/i, 'Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.'],
+    [/invalid-credential|wrong-password|user-not-found|invalid login credentials/i, 'Het e-mailadres of het wachtwoord klopt niet.'],
+    [/email-already-in-use|already registered/i, 'Er is al een account met dit e-mailadres. Log in of kies "Wachtwoord vergeten".'],
+    [/weak-password|password.*(at least|characters|short)/i, 'Kies een wachtwoord van minstens 8 tekens.'],
+    [/invalid-email|invalid email/i, 'Dit e-mailadres klopt niet.'],
+    [/too-many-requests|rate limit/i, 'Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.'],
+    [/user-disabled/i, 'Dit account is uitgezet. Neem contact met ons op.'],
+    [/operation-not-allowed|configuration-not-found|admin-restricted/i, 'Inloggen met e-mail staat nog niet aan. Zet in Firebase bij Authentication de methode E-mail/wachtwoord aan.'],
+    [/unauthorized-domain|requests-from-referer/i, 'Deze website mag nog niet inloggen. Voeg het adres toe in Firebase bij Authentication, Instellingen, Geautoriseerde domeinen.'],
     [/verlopen/, 'Je proefperiode van 14 dagen is voorbij. Met dit account kun je niet meer inloggen.'],
-    [/fetch|network|load failed/i, 'Geen verbinding. Controleer je internet en probeer het opnieuw.']
+    [/network-request-failed|fetch|network|load failed/i, 'Geen verbinding. Controleer je internet en probeer het opnieuw.'],
+    [/link in de mail/, 'Gebruik de link in de mail om een nieuw wachtwoord te kiezen.']
   ];
-  const nice = e => { const m = (e && (e.message || e.error_description)) || String(e); return (MSG.find(([r]) => r.test(m)) || [0, 'Er ging iets mis. Probeer het opnieuw.'])[1]; };
+  const nice = e => { const m = (e && ((e.code || '') + ' ' + (e.message || e.error_description || ''))) || String(e); return (MSG.find(([r]) => r.test(m)) || [0, 'Er ging iets mis. Probeer het opnieuw.'])[1]; };
   const EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const emailOk = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 
