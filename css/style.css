@@ -2664,10 +2664,6 @@ body.look-open { overflow: hidden; }
 .owl .owl-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: owlblink 4.6s infinite; }
 .owl.speaking .owl-eyes { animation-duration: 3.1s; }
 @keyframes owlblink { 0%, 93%, 100% { transform: none; } 95.5% { transform: scaleY(.1); } }
-/* knop tijdens voorlezen: rustig, met een klein golfje, geen gekleurd vlak */
-.talking-btn { position: relative; }
-.talking-btn::after { content: ''; position: absolute; inset: -5px; border-radius: inherit; border: 3px solid rgba(108, 78, 242, .35); animation: btnwave 1.4s ease-out infinite; pointer-events: none; }
-@keyframes btnwave { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
 /* geen uil in beeld: Olli komt onderin met een tekstballon van wat hij zegt */
 .talkowl { position: fixed; left: 12px; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 230; pointer-events: none; display: flex; align-items: flex-end; gap: 6px; opacity: 0; transform: translateY(40px); }
 .talkowl.show { opacity: 1; transform: none; transition: opacity .25s, transform .4s cubic-bezier(.3, 1.4, .5, 1); }
