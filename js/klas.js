@@ -304,6 +304,17 @@ const Klas = (() => {
     box.onclick = e => { if (e.target === box) box.remove(); };
     draw(); document.body.appendChild(box);
   }
+  /* leerling op het juf-scherm: venster met meedoen of huiswerk */
+  function stuModal() {
+    const box = document.createElement('div'); box.className = 'kl-modal kl-stum';
+    box.innerHTML = `<div class="kl-modal-in panel pop-in"><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button>
+      <span class="kl-stum-owl">${Art.owl('happy', 90)}</span><h2>Ben je leerling?</h2><p class="muted">Doe mee met de les van je juf of meester, of maak je huiswerk.</p>
+      <div class="kl-stum-b"><a class="kl-stum-c play" href="#/klas/mee"><i>${Ico.bord}</i><b>Doe mee in de klas</b><small>Typ de code of scan de QR-code</small></a>
+      <a class="kl-stum-c" href="#/klas/hw"><i>${Ico.huiswerk}</i><b>Huiswerk maken</b><small>Met de code van je juf of meester</small></a></div></div>`;
+    document.body.appendChild(box);
+    const close = () => box.remove();
+    $('.kl-x', box).onclick = close; box.onclick = e => { if (e.target === box || e.target.closest('a')) close(); };
+  }
   function startView(m) {
     const st = LS.get('slimzy-klas-keuze', { group: 5, subs: ['rekenen'], topics: [], level: 2, count: 10, time: 30, teacher: '', name: '' });
     if (st.mode !== 'hw') st.mode = 'les';
@@ -318,10 +329,10 @@ const Klas = (() => {
       if (!Array.isArray(st.open)) st.open = goalTree(ts).flatMap(x => x.goals).filter(gl => gl.list.some(t => st.topics.includes(t.id))).map(gl => gl.key);
       const HWM = st.mode === 'hw', tooMany = HWM && st.topics.length > HW_MAX;
       m.innerHTML = `<div class="kl kl-start ${HWM ? 'hwmode' : ''}">
+        <button class="kl-stubtn" id="kstu" aria-label="Ben je leerling?"><i>${Ico.bord}</i><span>Leerling</span></button>
         <div class="kl-hero"><span class="kl-owl">${Art.owl('cheer', 96)}</span><div><h1>${HWM ? 'Huiswerk klaarzetten' : 'Lesgeven met Slimzy'}</h1>
           <p>${HWM ? 'Kies wat de leerlingen thuis oefenen. Je krijgt een code en een link. Iedereen krijgt dezelfde vragen, en de uitslagen komen vanzelf bij jou binnen.' : 'Kies wat je wilt oefenen en open de klas. De leerlingen scannen de QR-code met hun telefoon of tablet en doen meteen mee. Jij bepaalt het tempo.'}</p></div></div>
         <a class="panel kl-jufrow" href="#/docent"><span class="kl-joinrow-ic">${Ico.cijfers}</span><span class="kl-joinrow-t"><b>Docentenportaal</b><small>Maak je eigen sommen en vragen, en bekijk alle uitslagen</small></span><span class="btn">Openen</span></a>
-        <div class="panel kl-joinrow"><span class="kl-joinrow-ic">${Ico.bord}</span><span class="kl-joinrow-t"><b>Ben je leerling?</b><small>Doe mee in de klas, of maak je huiswerk</small></span><span class="kl-joinrow-b"><a class="btn play" href="#/klas/mee">Doe mee</a><a class="btn" href="#/klas/hw">${Ico.mini('huiswerk')}Huiswerk</a></span></div>
         <div class="seg kl-mode" id="kmode"><button data-v="les" class="${HWM ? '' : 'on'}">${Ico.mini('bord')}Les in de klas</button><button data-v="hw" class="${HWM ? 'on' : ''}">${Ico.mini('huiswerk')}Huiswerk</button></div>
         <div class="panel kl-form">
           <div class="kl-row2"><label class="lbl">Jouw naam (zien de leerlingen)<input class="field" id="kteach" maxlength="30" placeholder="Bijvoorbeeld juf Anna" value="${esc(st.teacher)}"></label>
@@ -367,6 +378,7 @@ const Klas = (() => {
       });
       /* welke submenu's open staan, onthouden */
       $$('#ktopics details', m).forEach(d => d.addEventListener('toggle', () => { const k = d.dataset.key; st.open = d.open ? [...new Set([...st.open, k])] : st.open.filter(x => x !== k); LS.set('slimzy-klas-keuze', st); }));
+      $('#kstu', m).onclick = () => { Sound.click(); stuModal(); };
       $$('#kmode button', m).forEach(b => b.onclick = () => { save(); st.mode = b.dataset.v; LS.set('slimzy-klas-keuze', st); Sound.click(); draw(); });
       const due = $('#kdue', m); if (due) due.onclick = () => { save(); Sound.click(); pickDate(st.due, iso(new Date()), v => { st.due = v; LS.set('slimzy-klas-keuze', st); keepScroll(draw); }); };
       const khw = $('#khw', m); if (khw) khw.onclick = () => {

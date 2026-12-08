@@ -2609,3 +2609,22 @@ body[data-view="juf"] #main { max-width: none; padding: 0 !important; }
 }
 @media (min-width: 1700px) and (hover: hover) and (pointer: fine) { .hud-top, .container { max-width: 1500px; } }
 @media (min-width: 1000px) { .ln-duo .kl-lill { transform: scale(1.25); } }
+
+/* ---------- klas: knop "Leerling" linksboven, onder het profiel ---------- */
+.kl-start { position: relative; }
+.kl-stubtn { position: absolute; left: 12px; top: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 74px; padding: 8px 4px 6px; border: 0; border-radius: 22px; background: #fff; color: #2d2550; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; box-shadow: 0 5px 0 rgba(43, 42, 74, .14), 0 8px 22px rgba(43, 42, 74, .14); transition: transform .15s; }
+.kl-stubtn i { width: 40px; height: 40px; display: grid; place-items: center; } .kl-stubtn i svg, .kl-stubtn i .ico { width: 40px; height: 40px; }
+.kl-stubtn:active { transform: scale(.94); }
+@media (hover: hover) { .kl-stubtn:hover { transform: translateY(-2px); } }
+@media (min-width: 761px) { .kl-start .kl-hero { margin-top: 96px; } }
+.kl-stum .kl-modal-in { width: min(520px, 100%); text-align: center; padding: 26px 22px 22px; }
+.kl-stum h2 { margin: 6px 0 4px; } .kl-stum p { margin: 0 0 18px; }
+.kl-stum-owl { display: inline-block; }
+.kl-stum-b { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kl-stum-c { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 12px 16px; border-radius: 22px; background: #f3f0ff; color: #2d2550; text-decoration: none; box-shadow: 0 5px 0 #ddd6fb; transition: transform .15s; }
+.kl-stum-c.play { background: #5fd07a; color: #fff; box-shadow: 0 5px 0 #2d2550; }
+.kl-stum-c.play small { color: rgba(255, 255, 255, .9); }
+.kl-stum-c i { width: 58px; height: 58px; display: grid; place-items: center; } .kl-stum-c i svg, .kl-stum-c i .ico { width: 56px; height: 56px; }
+.kl-stum-c b { font-size: 1.1rem; } .kl-stum-c small { color: #6b6390; font-weight: 600; font-size: .85rem; }
+.kl-stum-c:active { transform: scale(.96); }
+@media (max-width: 420px) { .kl-stum-b { grid-template-columns: 1fr; } }
