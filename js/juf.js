@@ -1,11 +1,11 @@
-/* Slimzy – juf-portaal: eigen sommen en vragen maken, als huiswerk geven of in de klas gebruiken,
+/* Slimzy – docentenportaal: eigen sommen en vragen maken, als huiswerk geven of in de klas gebruiken,
    en alle uitslagen op één plek bekijken. Alleen voor tablet en computer (vanaf 768 px breed).
 
-   Routes:  #/juf              overzicht
-            #/juf/sets         mijn opgaven (alle sets)
-            #/juf/set/<id>     een set bewerken
-            #/juf/huiswerk     al het huiswerk
-            #/juf/uitslagen    uitslagen per leerling (en downloaden)
+   Routes:  #/docent              overzicht
+            #/docent/sets         mijn opgaven (alle sets)
+            #/docent/set/<id>     een set bewerken
+            #/docent/huiswerk     al het huiswerk
+            #/docent/uitslagen    uitslagen per leerling (en downloaden)
 
    De sets staan in het account (via Klas: slimzy-klas-sets). Huiswerk met eigen opgaven komt in de
    database onder opgaven/<code>, zodat leerlingen zonder account het kunnen ophalen. */
@@ -80,8 +80,8 @@ const Juf = (() => {
     const nav = [['', 'Overzicht', Ico.bord], ['sets', 'Mijn opgaven', Ico.huiswerk], ['huiswerk', 'Huiswerk', Ico.kalender], ['uitslagen', 'Uitslagen', Ico.trofee]];
     m.innerHTML = `<div class="jp">
       <aside class="jp-side">
-        <a class="jp-brand" href="#/juf">${Art.owl('happy', 46)}<span><b>Slimzy</b><small>Juf-portaal</small></span></a>
-        <nav class="jp-nav">${nav.map(([r, t, ic]) => `<a href="#/juf${r ? '/' + r : ''}" class="${active === r ? 'on' : ''}"><i>${ic}</i>${t}</a>`).join('')}</nav>
+        <a class="jp-brand" href="#/docent">${Art.owl('happy', 46)}<span><b>Slimzy</b><small>Docentenportaal</small></span></a>
+        <nav class="jp-nav">${nav.map(([r, t, ic]) => `<a href="#/docent${r ? '/' + r : ''}" class="${active === r ? 'on' : ''}"><i>${ic}</i>${t}</a>`).join('')}</nav>
         <div class="jp-side-foot">
           <a class="jp-klas" href="#/klas"><i>${Ico.bord}</i>Naar de klas</a>
           <a class="jp-back" href="${Store.data.profiles.length ? '#/profiles' : '#/welkom'}">${GI.back}Terug naar Slimzy</a>
@@ -120,18 +120,18 @@ const Juf = (() => {
           <a class="jp-qa" href="#/klas"><i>${Ico.bord}</i><b>Les of huiswerk met Slimzy-onderwerpen</b><small>Kies uit alle onderwerpen van groep 3 tot 8</small></a>
         </div>
         <div class="jp-cols">
-          <section class="panel jp-card"><h2>Mijn opgaven</h2>${S.length ? `<div class="jp-mini">${S.slice(0, 5).map(x => `<a href="#/juf/set/${x.id}"><b>${esc(x.name)}</b><span>Groep ${x.group} · ${vakNaam(x.vak)} · ${x.items.length} opgaven</span></a>`).join('')}</div><a class="jp-more" href="#/juf/sets">Alle sets</a>` : `<p class="muted">Nog geen sets. Maak je eerste set met eigen sommen of vragen.</p>`}</section>
-          <section class="panel jp-card"><h2>Laatst binnengekomen</h2>${res.length ? `<div class="jp-mini">${res.sort((a, b) => b.when - a.when).slice(0, 6).map(r => `<a href="#/klas/huiswerk/${r.hw.code}"><b>${esc(r.name)}</b><span>${esc(K().hwTitle(r.hw))} · ${r.r} van ${r.n} goed · ${fmtDate(r.when)}</span></a>`).join('')}</div><a class="jp-more" href="#/juf/uitslagen">Alle uitslagen</a>` : `<p class="muted">Nog geen uitslagen. Die verschijnen hier zodra leerlingen huiswerk inleveren.</p>`}</section>
+          <section class="panel jp-card"><h2>Mijn opgaven</h2>${S.length ? `<div class="jp-mini">${S.slice(0, 5).map(x => `<a href="#/docent/set/${x.id}"><b>${esc(x.name)}</b><span>Groep ${x.group} · ${vakNaam(x.vak)} · ${x.items.length} opgaven</span></a>`).join('')}</div><a class="jp-more" href="#/docent/sets">Alle sets</a>` : `<p class="muted">Nog geen sets. Maak je eerste set met eigen sommen of vragen.</p>`}</section>
+          <section class="panel jp-card"><h2>Laatst binnengekomen</h2>${res.length ? `<div class="jp-mini">${res.sort((a, b) => b.when - a.when).slice(0, 6).map(r => `<a href="#/klas/huiswerk/${r.hw.code}"><b>${esc(r.name)}</b><span>${esc(K().hwTitle(r.hw))} · ${r.r} van ${r.n} goed · ${fmtDate(r.when)}</span></a>`).join('')}</div><a class="jp-more" href="#/docent/uitslagen">Alle uitslagen</a>` : `<p class="muted">Nog geen uitslagen. Die verschijnen hier zodra leerlingen huiswerk inleveren.</p>`}</section>
         </div>`);
     $('#jnew', m).onclick = () => newSet();
     $('#jgen', m).onclick = () => newSet(true);
     const n0 = res.length;
-    K().hwPull().then(() => { if (location.hash === '#/juf' && K().hwList().reduce((s, h) => s + (h.results || []).length, 0) !== n0) App.route(); });
+    K().hwPull().then(() => { if (location.hash === '#/docent' && K().hwList().reduce((s, h) => s + (h.results || []).length, 0) !== n0) App.route(); });
   }
   function newSet(gen) {
     const k = keuze(), s = { id: newId(), name: 'Nieuwe set', group: k.group || 5, vak: 'rekenen', items: [], made: Date.now(), edited: Date.now() };
     saveSets([s, ...sets()]); Sound.click();
-    App.go('#/juf/set/' + s.id + (gen ? '/maak' : ''));
+    App.go('#/docent/set/' + s.id + (gen ? '/maak' : ''));
   }
 
   /* ---------- mijn opgaven ---------- */
@@ -139,7 +139,7 @@ const Juf = (() => {
     const S = sets();
     shell(m, 'sets', head('Mijn opgaven', 'Een set is een rijtje eigen sommen of vragen. Gebruik hem zo vaak als je wilt.', `<button class="btn play" id="jnew">${GI.plus}Nieuwe set</button>`)
       + (S.length ? `<div class="jp-grid">${S.map(x => `<div class="panel jp-set" data-id="${x.id}">
-          <a class="jp-set-main" href="#/juf/set/${x.id}"><span class="jp-set-ic" data-vak="${x.vak}">${Art.icons[x.vak] || Ico.huiswerk}</span><b>${esc(x.name)}</b>
+          <a class="jp-set-main" href="#/docent/set/${x.id}"><span class="jp-set-ic" data-vak="${x.vak}">${Art.icons[x.vak] || Ico.huiswerk}</span><b>${esc(x.name)}</b>
           <span class="muted">Groep ${x.group} · ${vakNaam(x.vak)} · ${x.items.length} ${x.items.length === 1 ? 'opgave' : 'opgaven'}</span>
           <small class="muted">Bewerkt ${fmtDate(x.edited || x.made)}</small></a>
           <div class="jp-set-act"><button class="jp-ib" data-a="dup" title="Kopie maken" aria-label="Kopie maken">${GI.copy}</button><button class="jp-ib bad" data-a="del" title="Verwijderen" aria-label="Verwijderen">${GI.del}</button></div></div>`).join('')}</div>`
@@ -157,13 +157,13 @@ const Juf = (() => {
   /* ---------- een set bewerken ---------- */
   function vSet(m, id, extra) {
     let S = sets().find(x => x.id === id);
-    if (!S) { shell(m, 'sets', `<div class="panel jp-empty">${Art.owl('sad', 90)}<h2>Deze set bestaat niet (meer)</h2><a class="btn" href="#/juf/sets">Naar mijn opgaven</a></div>`); return; }
+    if (!S) { shell(m, 'sets', `<div class="panel jp-empty">${Art.owl('sad', 90)}<h2>Deze set bestaat niet (meer)</h2><a class="btn" href="#/docent/sets">Naar mijn opgaven</a></div>`); return; }
     let timer = 0;
     const persist = (now) => { clearTimeout(timer); const go = () => { const all = sets(), i = all.findIndex(x => x.id === id); if (i < 0) return; S.edited = Date.now(); all[i] = S; saveSets(all); const st = $('#jsaved'); if (st) { st.textContent = 'Opgeslagen'; st.classList.add('on'); setTimeout(() => st.classList.remove('on'), 1200); } }; if (now) go(); else timer = setTimeout(go, 500); };
     const draw = () => {
       const y = Scroller.y;
       const ok = S.items.filter(itemOk).length;
-      shell(m, 'sets', `<header class="jp-head jp-edhead"><a class="jp-ib" href="#/juf/sets" aria-label="Terug">${GI.back}</a>
+      shell(m, 'sets', `<header class="jp-head jp-edhead"><a class="jp-ib" href="#/docent/sets" aria-label="Terug">${GI.back}</a>
           <input class="jp-title" id="jname" maxlength="60" value="${esc(S.name)}" aria-label="Naam van de set"><span class="jp-saved" id="jsaved"></span></header>
         <div class="jp-setbar panel">
           <label>Groep<div class="chips" id="jgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button class="chipbtn ${S.group === g ? 'on' : ''}" data-g="${g}">${g}</button>`).join('')}</div></label>
@@ -252,7 +252,7 @@ const Juf = (() => {
       $('#jles', m).onclick = () => lesModal(S);
     };
     draw();
-    if (extra === 'maak') { history.replaceState(null, '', '#/juf/set/' + id); $('#jgen', m).click(); }
+    if (extra === 'maak') { history.replaceState(null, '', '#/docent/set/' + id); $('#jgen', m).click(); }
   }
 
   /* ---------- sommen laten maken ---------- */
@@ -320,7 +320,7 @@ const Juf = (() => {
     const draw = () => {
       $('#jhf', md.box).innerHTML = `<p class="muted">${items.length} opgaven uit <b>${esc(S.name)}</b> · groep ${S.group}</p>
         <label class="lbl">Naam van het huiswerk<input class="field" id="jht" maxlength="40" value="${esc(st.title)}"></label>
-        <label class="lbl">Jouw naam (zien de leerlingen)<input class="field" id="jhn" maxlength="30" placeholder="Bijvoorbeeld juf Anna" value="${esc(st.teacher)}"></label>
+        <label class="lbl">Jouw naam (zien de leerlingen)<input class="field" id="jhn" maxlength="30" placeholder="Bijvoorbeeld juf Anna of meester Tim" value="${esc(st.teacher)}"></label>
         <label class="lbl">Inleveren voor</label><button class="btn block jp-date" id="jhd">${Ico.mini('kalender')}${K().dueLabel(st.due)}</button>
         <label class="jp-check"><input type="checkbox" id="jhm" ${st.mix ? 'checked' : ''}> Vragen in een andere volgorde zetten (voor iedereen dezelfde)</label>
         <p class="kl-err" id="jherr"></p><button class="btn play big block" id="jhok">Huiswerk klaarzetten</button>`;
@@ -347,7 +347,7 @@ const Juf = (() => {
     const md = modal(`<h2>Start een les</h2><div id="jlf"></div>`, 'jp-small');
     const draw = () => {
       $('#jlf', md.box).innerHTML = `<p class="muted">De leerlingen doen mee met een QR-code. Je kunt de ${items.length} opgaven samen als quiz doen, of iedereen in eigen tempo laten oefenen.</p>
-        <label class="lbl">Jouw naam (zien de leerlingen)<input class="field" id="jln" maxlength="30" placeholder="Bijvoorbeeld juf Anna" value="${esc(st.teacher)}"></label>
+        <label class="lbl">Jouw naam (zien de leerlingen)<input class="field" id="jln" maxlength="30" placeholder="Bijvoorbeeld juf Anna of meester Tim" value="${esc(st.teacher)}"></label>
         <label class="lbl">Tijd per vraag bij de quiz</label><div class="seg" id="jlt">${[[0, 'Geen'], [20, '20 sec'], [30, '30 sec'], [60, '1 min']].map(([v, t]) => `<button data-v="${v}" class="${st.time === v ? 'on' : ''}">${t}</button>`).join('')}</div>
         <label class="jp-check"><input type="checkbox" id="jlm" ${st.mix ? 'checked' : ''}> Vragen husselen</label>
         <p class="kl-err" id="jlerr"></p><button class="btn play big block" id="jlok">Klas openen</button>`;
@@ -373,11 +373,11 @@ const Juf = (() => {
       return `<tr><td><a href="#/klas/huiswerk/${h.code}"><b>${esc(K().hwTitle(h))}</b></a><small>${h.custom ? 'Eigen opgaven' : 'Slimzy-onderwerpen'} · groep ${h.group}</small></td>
         <td class="mono">${K().niceCode(h.code)}</td><td>${K().fmtDay(h.due)}${h.due < today0 ? ' <span class="kl-late">voorbij</span>' : ''}</td><td>${rs.length}</td><td>${av === null ? '-' : av + '%'}</td>
         <td><a class="btn small" href="#/klas/huiswerk/${h.code}">Bekijk</a></td></tr>`; };
-    shell(m, 'huiswerk', head('Huiswerk', 'Al het huiswerk dat je hebt klaargezet. Uitslagen komen vanzelf binnen.', `<a class="btn" href="#/klas">${GI.plus}Met Slimzy-onderwerpen</a><a class="btn play" href="#/juf/sets">${GI.plus}Met eigen opgaven</a>`)
+    shell(m, 'huiswerk', head('Huiswerk', 'Al het huiswerk dat je hebt klaargezet. Uitslagen komen vanzelf binnen.', `<a class="btn" href="#/klas">${GI.plus}Met Slimzy-onderwerpen</a><a class="btn play" href="#/docent/sets">${GI.plus}Met eigen opgaven</a>`)
       + (list.length ? `<div class="panel jp-table"><table><thead><tr><th>Huiswerk</th><th>Code</th><th>Inleveren voor</th><th>Ingeleverd</th><th>Gemiddeld</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
         : `<div class="panel jp-empty">${Art.owl('happy', 90)}<h2>Nog geen huiswerk</h2><p>Geef een set met eigen opgaven als huiswerk, of kies onderwerpen van Slimzy.</p></div>`));
     const n0 = list.reduce((s, h) => s + (h.results || []).length, 0);
-    K().hwPull().then(() => { if (location.hash === '#/juf/huiswerk' && K().hwList().reduce((s, h) => s + (h.results || []).length, 0) !== n0) App.route(); });
+    K().hwPull().then(() => { if (location.hash === '#/docent/huiswerk' && K().hwList().reduce((s, h) => s + (h.results || []).length, 0) !== n0) App.route(); });
   }
 
   /* ---------- uitslagen ---------- */
@@ -401,18 +401,18 @@ const Juf = (() => {
       const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = 'slimzy-uitslagen.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     };
-    K().hwPull().then(() => { if (location.hash === '#/juf/uitslagen' && K().hwList().flatMap(h => h.results || []).length !== all.length) App.route(); });
+    K().hwPull().then(() => { if (location.hash === '#/docent/uitslagen' && K().hwList().flatMap(h => h.results || []).length !== all.length) App.route(); });
   }
 
   /* ---------- toegang: alleen breed scherm, en ingelogd ---------- */
   function gate(m) {
     if (!wide()) {
-      m.innerHTML = `<div class="jp-gate"><div class="panel">${Art.owl('think', 110)}<h1>Het juf-portaal werkt op een tablet of computer</h1><p>Hier maak je eigen sommen en vragen, en bekijk je alle uitslagen. Daar is een groter scherm voor nodig. Open Slimzy op je tablet of computer en ga naar Klas.</p><a class="btn play" href="#/klas">Naar de klas</a></div></div>`;
+      m.innerHTML = `<div class="jp-gate"><div class="panel">${Art.owl('think', 110)}<h1>Het docentenportaal werkt op een tablet of computer</h1><p>Hier maak je eigen sommen en vragen, en bekijk je alle uitslagen. Daar is een groter scherm voor nodig. Open Slimzy op je tablet of computer en ga naar Klas.</p><a class="btn play" href="#/klas">Naar de klas</a></div></div>`;
       return false;
     }
     if (Cloud.on && !Cloud.ready) { m.innerHTML = ''; return false; }
     if (Cloud.on && !Cloud.user) {
-      m.innerHTML = `<div class="jp-gate"><div class="panel">${Art.owl('happy', 110)}<h1>Log in voor het juf-portaal</h1><p>Je opgaven en uitslagen worden in je account bewaard, zodat je ze op elk apparaat hebt.</p><div class="row center"><a class="btn play" href="#/inloggen">Inloggen</a><a class="btn" href="#/aanmelden">Account maken</a></div></div></div>`;
+      m.innerHTML = `<div class="jp-gate"><div class="panel">${Art.owl('happy', 110)}<h1>Log in voor het docentenportaal</h1><p>Je opgaven en uitslagen worden in je account bewaard, zodat je ze op elk apparaat hebt.</p><div class="row center"><a class="btn play" href="#/inloggen">Inloggen</a><a class="btn" href="#/aanmelden">Account maken</a></div></div></div>`;
       return false;
     }
     return true;
@@ -422,7 +422,8 @@ const Juf = (() => {
   const _route = App.route;
   App.route = function () {
     const [view, a, b, c] = (location.hash.slice(2) || '').split('/');
-    if (view !== 'juf') return _route.apply(this, arguments);
+    if (view === 'juf') { history.replaceState(null, '', location.hash.replace('#/juf', '#/docent')); return App.route(); } /* oude links */
+    if (view !== 'docent') return _route.apply(this, arguments);
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
     Speech.stop(); this.prevView = 'juf'; this.underCover = false; this.started = true; this.say = null;
     document.body.dataset.view = 'juf';
@@ -437,15 +438,15 @@ const Juf = (() => {
     if (a === 'uitslagen') return vUitslagen(m);
     return vHome(m);
   };
-  /* een link naar het portaal (#/juf) moet ook bij een nieuw bezoek blijven staan */
+  /* een link naar het portaal (#/docent) moet ook bij een nieuw bezoek blijven staan */
   const _init = App.init;
   App.init = function () {
-    if (location.hash.startsWith('#/juf')) try { sessionStorage.setItem('slimzy_bezoek', '1'); } catch (e) { }
+    if (/^#\/(docent|juf)/.test(location.hash)) try { sessionStorage.setItem('slimzy_bezoek', '1'); } catch (e) { }
     return _init.apply(this, arguments);
   };
   /* van telefoon naar tablet (of andersom) draaien: opnieuw opbouwen */
   let wasWide = wide();
-  addEventListener('resize', () => { const w = wide(); if (w !== wasWide && location.hash.startsWith('#/juf')) { wasWide = w; App.route(); } wasWide = w; });
+  addEventListener('resize', () => { const w = wide(); if (w !== wasWide && location.hash.startsWith('#/docent')) { wasWide = w; App.route(); } wasWide = w; });
 
   return { generate, parseList };
 })();

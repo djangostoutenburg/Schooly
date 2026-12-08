@@ -32,7 +32,7 @@ De koppeling staat in `js/config.js` (project `slimzy-6313e`). Laat je `firebase
 - Zonder account gaat het zoals eerst: rechtstreeks naar het apparaat van de juf, of met de uitslagcode van 4 tekens.
 - Na een wijziging in `firestore.rules`: plak de hele inhoud opnieuw in Firestore > Regels en klik op Publiceren.
 
-## Juf-portaal (#/juf)
+## Docentenportaal (#/docent)
 
 - Alleen op een tablet of computer (vanaf 768 pixels breed), en alleen met een account.
 - Sets met eigen opgaven staan in het account (`app_data`, onder `klas` → `slimzy-klas-sets`).

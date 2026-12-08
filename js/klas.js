@@ -48,7 +48,7 @@ const Klas = (() => {
   const SHIRTS = ['#ff6b6b', '#4c9aff', '#2ecc71', '#ffb020', '#a259ff', '#ff8fc7', '#00b894', '#e17055'];
   const head = (look, size = 44) => Art.kidHead(look || Art.defaultLook(), size);
   const LEVEL = [[1, 'Makkelijk'], [2, 'Gemiddeld'], [3, 'Moeilijk']];
-  /* ---------- eigen sommen van de juf (gemaakt in het juf-portaal) ---------- */
+  /* ---------- eigen sommen van de juf (gemaakt in het docentenportaal) ---------- */
   const OPS = { '+': ['+', (a, b) => a + b], '-': ['−', (a, b) => a - b], 'x': ['×', (a, b) => a * b], ':': [':', (a, b) => a / b] };
   const numFmt = n => (Math.round(n * 1000) / 1000).toString().replace('.', ',');
   const isNum = v => /^-?\d+([.,]\d+)?$/.test(String(v).trim());
@@ -320,7 +320,7 @@ const Klas = (() => {
       m.innerHTML = `<div class="kl kl-start ${HWM ? 'hwmode' : ''}">
         <div class="kl-hero"><span class="kl-owl">${Art.owl('cheer', 96)}</span><div><h1>${HWM ? 'Huiswerk klaarzetten' : 'Lesgeven met Slimzy'}</h1>
           <p>${HWM ? 'Kies wat de leerlingen thuis oefenen. Je krijgt een code en een link. Iedereen krijgt dezelfde vragen, en de uitslagen komen vanzelf bij jou binnen.' : 'Kies wat je wilt oefenen en open de klas. De leerlingen scannen de QR-code met hun telefoon of tablet en doen meteen mee. Jij bepaalt het tempo.'}</p></div></div>
-        <a class="panel kl-jufrow" href="#/juf"><span class="kl-joinrow-ic">${Ico.cijfers}</span><span class="kl-joinrow-t"><b>Juf-portaal</b><small>Maak je eigen sommen en vragen, en bekijk alle uitslagen</small></span><span class="btn">Openen</span></a>
+        <a class="panel kl-jufrow" href="#/docent"><span class="kl-joinrow-ic">${Ico.cijfers}</span><span class="kl-joinrow-t"><b>Docentenportaal</b><small>Maak je eigen sommen en vragen, en bekijk alle uitslagen</small></span><span class="btn">Openen</span></a>
         <div class="panel kl-joinrow"><span class="kl-joinrow-ic">${Ico.bord}</span><span class="kl-joinrow-t"><b>Ben je leerling?</b><small>Doe mee in de klas, of maak je huiswerk</small></span><span class="kl-joinrow-b"><a class="btn play" href="#/klas/mee">Doe mee</a><a class="btn" href="#/klas/hw">${Ico.mini('huiswerk')}Huiswerk</a></span></div>
         <div class="seg kl-mode" id="kmode"><button data-v="les" class="${HWM ? '' : 'on'}">${Ico.mini('bord')}Les in de klas</button><button data-v="hw" class="${HWM ? 'on' : ''}">${Ico.mini('huiswerk')}Huiswerk</button></div>
         <div class="panel kl-form">
@@ -810,7 +810,7 @@ const Klas = (() => {
     const d = sn.data();
     return { code, custom: Array.isArray(d.items) ? d.items : [], mix: !!d.mix, group: +d.group || 5, level: 2, count: (d.items || []).length, due: +d.due, tid: +d.tid || 0, topics: [], title: String(d.title || '').slice(0, 60), teacher: String(d.teacher || '').slice(0, 30), setName: String(d.setName || '').slice(0, 60) };
   }
-  /* eigen huiswerk klaarzetten vanuit het juf-portaal */
+  /* eigen huiswerk klaarzetten vanuit het docentenportaal */
   async function hwCreateCustom({ items, title, teacher, group, due, mix, setName }) {
     const F = await fsReady(); if (!F || !Cloud.user) throw new Error('Log in om eigen huiswerk te geven.');
     const code = newCustomCode();
@@ -1144,7 +1144,7 @@ const Klas = (() => {
 
   return {
     allowed, joinUrl, get host() { return H; }, get student() { return S; },
-    /* voor het juf-portaal (js/juf.js) */
+    /* voor het docentenportaal (js/juf.js) */
     api: { LS, qrSvg, pickDate, iso, fromIso, dueLabel, dayOf, fmtDay, hwList, hwSave, hwLink, hwTitle, hwPull, hwForget, niceCode, customQs, customQ, qBlock, bindQ, hwCreateCustom, openRoom, OPS, numFmt, LEVEL, fsReady }
   };
 })();

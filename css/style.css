@@ -2413,7 +2413,7 @@ body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inlo
 /* bekende iOS-fout: met de doorzichtige statusbalk wordt de pagina te kort, zo vult hij weer het hele scherm */
 html.ios-app { height: calc(100% + env(safe-area-inset-top)); }
 
-/* ---------- juf-portaal (alleen tablet en computer) ---------- */
+/* ---------- docentenportaal (alleen tablet en computer) ---------- */
 body[data-view="juf"] { background: #f2f0fb; }
 body[data-view="juf"] #scene { display: none; }
 body[data-view="juf"] #main { max-width: none; padding: 0 !important; }
