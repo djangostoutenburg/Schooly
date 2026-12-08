@@ -653,7 +653,7 @@ const App = {
     const p = Store.profile, L = p.look;
     const fresh = Winkel.remember(p);
     if ((tab === 'vandaag' && p.shopDay !== Winkel.localDay()) || fresh) { if (tab === 'vandaag') p.shopDay = Winkel.localDay(); Store.save(); }
-    const tabs = [['vandaag', 'Vandaag'], ['basis', 'Uiterlijk'], ...Object.entries(SHOP).map(([k, c]) => [k, c.name]), ['dans', 'Dansjes']];
+    const tabs = [['vandaag', 'Vandaag'], ...Object.entries(SHOP).map(([k, c]) => [k, c.name]), ['dans', 'Dansjes']];
     let grid = '';
     const card = (it, big) => { const owned = p.owned.includes(Winkel.key(it)), on = it.cat === 'pet' ? p.equip.pet === it.id : L[it.cat] === it.id;
       return `<button class="shop-item ${big ? 'today-big' : ''} ${on ? 'on' : ''} ${owned ? 'owned' : ''} ${!owned && p.coins < it.price ? 'poor' : ''}" data-cat="${it.cat}" data-id="${it.id}" data-price="${it.price}">
@@ -668,10 +668,10 @@ const App = {
         <p class="muted">Alles wat hier ligt blijft daarna bewaard in de andere tabbladen. Morgen en de dagen erna kun je het daar nog steeds vinden en kopen.</p></div>`;
     } else if (tab === 'basis') {
       const sw = (key, list) => `<div class="swatches" data-k="${key}">${list.map(c => `<button class="sw ${L[key] === c ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="kleur"></button>`).join('')}</div>`;
-      grid = `<div class="panel basis"><label class="lbl">Huidskleur</label>${sw('skin', Art.SKIN)}
+      grid = `<div class="panel basis"><div class="basis-h"><h3>Uiterlijk aanpassen</h3><a class="btn small" href="#/shop/vandaag">Naar de winkel</a></div><label class="lbl">Huidskleur</label>${sw('skin', Art.SKIN)}
         <label class="lbl">Haar</label><div class="chips" id="phair">${Art.HAIR.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${L.hair === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <label class="lbl">Haarkleur</label>${sw('hairColor', Art.HAIRC)}<label class="lbl">Shirtkleur</label>${sw('shirt', Art.SHIRT)}
-        <p class="muted">Uiterlijk aanpassen is gratis. Spullen koop je met munten in de andere tabbladen.</p></div>`;
+        <p class="muted">Uiterlijk aanpassen is gratis. Spullen koop je met munten in de winkel.</p></div>`;
     } else if (tab === 'dans') {
       grid = `<div class="shop-grid">${Figuur.DANCES.map(([id, price, label]) => {
         const key = 'dans:' + id, owned = price === 0 || p.owned.includes(key), on = (p.equip.dance || 'zwaai') === id;
@@ -689,10 +689,12 @@ const App = {
     m.innerHTML = `${head('Mijn figuur', `Je hebt ${p.coins} munten. Verdien meer door te oefenen en te spelen!`, Art.icons.figuur, '#a259ff')}
       <div class="shop">
         <div class="panel dressing"><button class="stage-podium" id="me" aria-label="Laat je figuur dansen">${Art.kid(L, 200)}${p.equip.pet ? `<span class="pet">${Art.pet(p.equip.pet)}</span>` : ''}</button><b class="me-name">${esc(p.name)}</b><small class="muted">Tik op je figuur om te dansen!</small>
+          <a class="fig-look ${tab === 'basis' ? 'on' : ''}" href="#/shop/basis"><i>${Art.kidHead(L, 44)}</i><span><b>Uiterlijk aanpassen</b><small>Huid, haar en shirt, gratis</small></span></a>
           <div class="fig-acts"><a class="fig-act" href="#/kamer"><i>${Art.icons.kamer}</i><b>Mijn kamer</b><small>Richt je kamer in</small></a><a class="fig-act" href="#/game/renner"><i>${Art.game.renner}</i><b>Rennen &amp; rekenen</b><small>Speel met je figuur</small></a></div></div>
         <div class="shop-main"><div class="tabs">${tabs.map(([k, l]) => `<a href="#/shop/${k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</div>${grid}</div>
       </div>`;
     $('#me', m).onclick = () => Figuur.dance($('#me .kid', m), p.equip.dance || 'zwaai');
+    if (tab === 'basis' && innerWidth < 800) setTimeout(() => { const bx = $('.basis', m); if (bx) bx.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350);
     if (tab === 'dans') {
       $$('.shop-item', m).forEach(b => b.onclick = async () => {
         const id = b.dataset.id, price = +b.dataset.price, key = 'dans:' + id;

@@ -2628,3 +2628,13 @@ body[data-view="juf"] #main { max-width: none; padding: 0 !important; }
 .kl-stum-c b { font-size: 1.1rem; } .kl-stum-c small { color: #6b6390; font-weight: 600; font-size: .85rem; }
 .kl-stum-c:active { transform: scale(.96); }
 @media (max-width: 420px) { .kl-stum-b { grid-template-columns: 1fr; } }
+
+/* ---------- Mijn figuur: uiterlijk aanpassen als eigen knop bij het figuur, los van de winkel ---------- */
+.fig-look { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 10px 14px; border-radius: 20px; background: linear-gradient(135deg, #a259ff, #6c4ef2); color: #fff; text-align: left; box-shadow: 0 5px 0 #4b33c4; text-decoration: none; transition: transform .12s; }
+.fig-look i { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; }
+.fig-look i svg { width: 44px; height: 44px; }
+.fig-look span { display: flex; flex-direction: column; line-height: 1.2; } .fig-look b { font-size: 1.05rem; } .fig-look small { opacity: .85; font-size: .8rem; font-weight: 600; }
+.fig-look::after { content: ''; margin-left: auto; flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, .22) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l7 7-7 7' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.fig-look.on { box-shadow: 0 5px 0 #4b33c4, 0 0 0 4px #ffd32a; }
+.fig-look:active { transform: translateY(4px); box-shadow: 0 1px 0 #4b33c4; }
+.basis-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; } .basis-h h3 { margin: 0; }
