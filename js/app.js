@@ -647,9 +647,31 @@ const App = {
     this.cleanup = () => { if (typeof stop === 'function') stop(); };
   },
 
+  /* ---------- Mijn figuur: uiterlijk aanpassen in een venster, met het figuur in beeld ---------- */
+  lookSheet() {
+    const p = Store.profile, L = p.look;
+    const sw = (key, list) => `<div class="swatches" data-k="${key}">${list.map(c => `<button class="sw ${L[key] === c ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="kleur"></button>`).join('')}</div>`;
+    const box = document.createElement('div'); box.className = 'kl-modal look-modal';
+    box.innerHTML = `<div class="kl-modal-in panel look-in pop-in">
+      <div class="look-top"><span class="look-prev" id="lkprev">${Art.kid(L, 150)}</span><div><h2>Uiterlijk aanpassen</h2><p class="muted">Gratis. Kies wat je mooi vindt.</p></div><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button></div>
+      <div class="look-body"><label class="lbl">Huidskleur</label>${sw('skin', Art.SKIN)}
+        <label class="lbl">Haar</label><div class="chips" id="lkhair">${Art.HAIR.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${L.hair === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <label class="lbl">Haarkleur</label>${sw('hairColor', Art.HAIRC)}<label class="lbl">Shirtkleur</label>${sw('shirt', Art.SHIRT)}</div>
+      <button class="btn play block" id="lkok">Klaar</button></div>`;
+    document.body.appendChild(box); document.body.classList.add('look-open');
+    const redraw = () => { $('#lkprev', box).innerHTML = Art.kid(L, 150); Store.save(); };
+    $$('.swatches', box).forEach(w => $$('.sw', w).forEach(b => b.onclick = () => { L[w.dataset.k] = b.dataset.v; $$('.sw', w).forEach(x => x.classList.toggle('on', x === b)); Sound.click(); redraw(); }));
+    $$('#lkhair button', box).forEach(b => b.onclick = () => { L.hair = b.dataset.v; $$('#lkhair button', box).forEach(x => x.classList.toggle('on', x === b)); Sound.click(); redraw(); });
+    const close = () => { box.remove(); document.body.classList.remove('look-open'); if (location.hash.startsWith('#/shop')) this.route(); };
+    $('.kl-x', box).onclick = close; $('#lkok', box).onclick = () => { Sound.click(); close(); };
+    box.onclick = e => { if (e.target === box) close(); };
+  },
+
   /* ---------- Mijn figuur / winkel ---------- */
   vShop(m, tab = 'vandaag') {
-    if (tab !== 'basis' && tab !== 'dans' && tab !== 'vandaag' && !SHOP[tab]) tab = 'vandaag';
+    let openLook = false;
+    if (tab === 'basis') { tab = 'vandaag'; openLook = true; try { history.replaceState(null, '', '#/shop'); } catch (e) { } }
+    if (tab !== 'dans' && tab !== 'vandaag' && !SHOP[tab]) tab = 'vandaag';
     const p = Store.profile, L = p.look;
     const fresh = Winkel.remember(p);
     if ((tab === 'vandaag' && p.shopDay !== Winkel.localDay()) || fresh) { if (tab === 'vandaag') p.shopDay = Winkel.localDay(); Store.save(); }
@@ -666,12 +688,6 @@ const App = {
         ${(sn => sn ? `<div class="seiz" style="--sc:${sn.color}"><div class="seiz-h"><i>${Ico[sn.icon]}</i><div><b>${sn.name}-spullen</b><small>Alleen te koop tot en met ${sn.to[1]} ${['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][sn.to[0] - 1]}. Nog ${sn.days === 1 ? 'vandaag' : sn.days + ' dagen'}!</small></div></div>
           <div class="shop-grid">${sn.items.map(it => card(it)).join('')}</div></div>` : '')(Winkel.seasonNow())}
         <p class="muted">Alles wat hier ligt blijft daarna bewaard in de andere tabbladen. Morgen en de dagen erna kun je het daar nog steeds vinden en kopen.</p></div>`;
-    } else if (tab === 'basis') {
-      const sw = (key, list) => `<div class="swatches" data-k="${key}">${list.map(c => `<button class="sw ${L[key] === c ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="kleur"></button>`).join('')}</div>`;
-      grid = `<div class="panel basis"><div class="basis-h"><h3>Uiterlijk aanpassen</h3><a class="btn small" href="#/shop/vandaag">Naar de winkel</a></div><label class="lbl">Huidskleur</label>${sw('skin', Art.SKIN)}
-        <label class="lbl">Haar</label><div class="chips" id="phair">${Art.HAIR.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${L.hair === v ? 'on' : ''}">${l}</button>`).join('')}</div>
-        <label class="lbl">Haarkleur</label>${sw('hairColor', Art.HAIRC)}<label class="lbl">Shirtkleur</label>${sw('shirt', Art.SHIRT)}
-        <p class="muted">Uiterlijk aanpassen is gratis. Spullen koop je met munten in de winkel.</p></div>`;
     } else if (tab === 'dans') {
       grid = `<div class="shop-grid">${Figuur.DANCES.map(([id, price, label]) => {
         const key = 'dans:' + id, owned = price === 0 || p.owned.includes(key), on = (p.equip.dance || 'zwaai') === id;
@@ -689,12 +705,13 @@ const App = {
     m.innerHTML = `${head('Mijn figuur', `Je hebt ${p.coins} munten. Verdien meer door te oefenen en te spelen!`, Art.icons.figuur, '#a259ff')}
       <div class="shop">
         <div class="panel dressing"><button class="stage-podium" id="me" aria-label="Laat je figuur dansen">${Art.kid(L, 200)}${p.equip.pet ? `<span class="pet">${Art.pet(p.equip.pet)}</span>` : ''}</button><b class="me-name">${esc(p.name)}</b><small class="muted">Tik op je figuur om te dansen!</small>
-          <a class="fig-look ${tab === 'basis' ? 'on' : ''}" href="#/shop/basis"><i>${Art.kidHead(L, 44)}</i><span><b>Uiterlijk aanpassen</b><small>Huid, haar en shirt, gratis</small></span></a>
+          <button class="fig-look" id="figlook"><i>${Art.kidHead(L, 44)}</i><span><b>Uiterlijk aanpassen</b><small>Huid, haar en shirt, gratis</small></span></button>
           <div class="fig-acts"><a class="fig-act" href="#/kamer"><i>${Art.icons.kamer}</i><b>Mijn kamer</b><small>Richt je kamer in</small></a><a class="fig-act" href="#/game/renner"><i>${Art.game.renner}</i><b>Rennen &amp; rekenen</b><small>Speel met je figuur</small></a></div></div>
         <div class="shop-main"><div class="tabs">${tabs.map(([k, l]) => `<a href="#/shop/${k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</div>${grid}</div>
       </div>`;
     $('#me', m).onclick = () => Figuur.dance($('#me .kid', m), p.equip.dance || 'zwaai');
-    if (tab === 'basis' && innerWidth < 800) setTimeout(() => { const bx = $('.basis', m); if (bx) bx.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350);
+    $('#figlook', m).onclick = () => { Sound.click(); this.lookSheet(); };
+    if (openLook) setTimeout(() => this.lookSheet(), 50);
     if (tab === 'dans') {
       $$('.shop-item', m).forEach(b => b.onclick = async () => {
         const id = b.dataset.id, price = +b.dataset.price, key = 'dans:' + id;
@@ -706,11 +723,6 @@ const App = {
         p.equip.dance = id; Store.save(); this.route();
         setTimeout(() => Figuur.dance($('#me .kid'), id), 350);
       });
-      return;
-    }
-    if (tab === 'basis') {
-      $$('.swatches', m).forEach(w => $$('.sw', w).forEach(b => b.onclick = () => { L[w.dataset.k] = b.dataset.v; Store.save(); Sound.click(); this.route(); }));
-      $$('#phair button', m).forEach(b => b.onclick = () => { L.hair = b.dataset.v; Store.save(); Sound.click(); this.route(); });
       return;
     }
     if (tab === 'vandaag') {
