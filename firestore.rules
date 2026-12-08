@@ -26,5 +26,31 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid
         && exists(/databases/$(database)/documents/accounts/$(uid)) && hasAccess();
     }
+
+    // huiswerk/<code>: huiswerk van een juf of meester met account.
+    // Alleen de eigenaar mag het zien of weghalen.
+    match /huiswerk/{code} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['owner', 'made'])
+        && request.resource.data.owner == request.auth.uid
+        && code.size() >= 12 && code.size() <= 40;
+      allow read, delete: if request.auth != null && resource.data.owner == request.auth.uid;
+
+      // huiswerk/<code>/uitslagen/<id>: leerlingen (zonder account) zetten hier hun uitslag neer.
+      // Ze kunnen alleen iets toevoegen, niets lezen of veranderen. Alleen de juf leest ze.
+      match /uitslagen/{id} {
+        function hw() { return get(/databases/$(database)/documents/huiswerk/$(code)).data; }
+        allow create: if exists(/databases/$(database)/documents/huiswerk/$(code))
+          && id.size() <= 60
+          && request.resource.data.keys().hasOnly(['pid', 'name', 'r', 'n', 'wrong', 'when'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 20
+          && request.resource.data.pid is string && request.resource.data.pid.size() <= 20
+          && request.resource.data.r is int && request.resource.data.r >= 0 && request.resource.data.r <= 100
+          && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 100
+          && request.resource.data.wrong is list && request.resource.data.wrong.size() <= 20
+          && request.resource.data.when is int;
+        allow read, delete: if request.auth != null && hw().owner == request.auth.uid;
+      }
+    }
   }
 }

@@ -22,7 +22,28 @@ const Klas = (() => {
   const joinBase = () => (/claude/.test(location.hostname) && cfg.publicUrl ? cfg.publicUrl : location.href.split('#')[0]);
   const joinUrl = code => joinBase() + '#/klas/mee/' + code;
   const plain = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+  /* gegevens van de juf (huiswerk, lessen, keuzes) gaan mee in het account als er iemand ingelogd is: dan staan ze op elk apparaat */
+  const SYNC = ['slimzy-klas-huiswerk', 'slimzy-klas-lessen', 'slimzy-klas-keuze', 'slimzy-klas-jufid'];
+  const acct = k => SYNC.includes(k) && typeof Cloud !== 'undefined' && Cloud.user && Store.data;
+  const LS = {
+    get(k, d) {
+      let local; try { local = JSON.parse(localStorage.getItem(k)); } catch (e) { local = null; }
+      if (acct(k)) {
+        const kl = Store.data.klas || (Store.data.klas = {});
+        /* eerste keer met account: wat al op dit apparaat stond, meenemen */
+        if (kl[k] === undefined && local != null) { kl[k] = local; Store.save(); }
+        return kl[k] ?? d;
+      }
+      return local ?? d;
+    },
+    set(k, v) {
+      if (acct(k)) { (Store.data.klas || (Store.data.klas = {}))[k] = v; Store.save(); return; }
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { }
+    }
+  };
+  /* Firestore (via het account): huiswerkuitslagen komen altijd binnen, ook als Slimzy bij de juf dicht is */
+  const FS = () => typeof Cloud !== 'undefined' && Cloud.on && window.SlimzyFirebase ? SlimzyFirebase : null;
+  const fsReady = async () => { for (let k = 0; k < 40 && typeof Cloud !== 'undefined' && !Cloud.ready; k++) await new Promise(r => setTimeout(r, 250)); return FS() && Cloud.db ? SlimzyFirebase : null; };
   const qrSvg = text => { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) { return ''; } };
   const SHIRTS = ['#ff6b6b', '#4c9aff', '#2ecc71', '#ffb020', '#a259ff', '#ff8fc7', '#00b894', '#e17055'];
   const head = (look, size = 44) => Art.kidHead(look || Art.defaultLook(), size);
@@ -315,7 +336,7 @@ const Klas = (() => {
       const khw = $('#khw', m); if (khw) khw.onclick = () => {
         save(); if (!st.topics.length || st.topics.length > HW_MAX) return;
         const [y, mo, d] = st.due.split('-').map(Number), hw = hwCreate(st, dayOf(new Date(y, mo - 1, d)));
-        Sound.good(); hwListen(); App.go('#/klas/huiswerk/' + hw.code);
+        Sound.good(); hwListen(); hwRegister(hw.code).then(ok => ok && hwRedraw()); App.go('#/klas/huiswerk/' + hw.code);
       };
       [['#klevel', 'level'], ['#kcount', 'count'], ['#ktime', 'time']].forEach(([sel, k]) => $$(sel + ' button', m).forEach(b => b.onclick = () => { save(); st[k] = +b.dataset.v; Sound.click(); draw(); }));
       $$('.kl-prev-r', m).forEach(b => {
@@ -654,7 +675,7 @@ const Klas = (() => {
     const rt = $('#kretry', m); if (rt) rt.onclick = () => { S.phase = 'connect'; S.tries = 0; drawS(); if (S.peer && !S.peer.destroyed && S.peer.open) link(); else { try { S.peer && S.peer.destroy(); } catch (e) { } S.peer = null; connect(); } };
     const ot = $('#kother', m); if (ot) ot.onclick = () => { studentLeave(); history.replaceState(null, '', '#/klas/mee'); App.route(); };
     const rd = $('#kread', m); if (rd) rd.onclick = () => Speech.speak(plain(S.uitleg.text + ' ' + (S.uitleg.tip ? 'Tip: ' + S.uitleg.tip : '')), 'nl-NL', .9, rd);
-    const dn = $('#kdone', m); if (dn) dn.onclick = () => { studentLeave(); const open = (() => { try { return !!localStorage.getItem('slimzy-toegang'); } catch (e) { return false; } })(); if (!open) { location.hash = '#/welkom'; location.reload(); return; } App.go(Store.profile ? '#/home' : '#/welkom'); };
+    const dn = $('#kdone', m); if (dn) dn.onclick = () => { studentLeave(); App.go(Store.profile ? '#/home' : '#/welkom'); };
     if (S.phase === 'q') {
       bindQ(m, S.q, v => { try { S.conn.send({ t: 'ans', qi: S.qi, v }); } catch (e) { } });
       clearInterval(S.tickT);
@@ -779,11 +800,66 @@ const Klas = (() => {
     hwSave(list); hwRedraw();
     return got;
   }
+  /* juf: huiswerk aanmelden in de database (alleen met account), zodat leerlingen er hun uitslag bij kunnen zetten */
+  async function hwRegister(code) {
+    const F = await fsReady(); if (!F || !Cloud.user) return false;
+    const uid = Cloud.user.uid, hw = hwList().find(h => h.code === code); if (!hw) return false;
+    if (hw.fs === uid) return true;
+    const ref = F.doc(Cloud.db, 'huiswerk', code); let ok = false;
+    try { await F.setDoc(ref, { owner: uid, made: F.serverTimestamp() }); ok = true; }
+    catch (e) { try { const sn = await F.getDoc(ref); ok = sn.exists() && sn.data().owner === uid; } catch (x) { } }
+    if (ok) { const list = hwList(), h = list.find(x => x.code === code); if (h) { h.fs = uid; hwSave(list); } }
+    return ok;
+  }
+  /* juf: nieuwe uitslagen ophalen uit de database */
+  let hwPulling = false;
+  async function hwPull(codes) {
+    if (hwPulling) return; hwPulling = true;
+    try {
+      const F = await fsReady(); if (!F || !Cloud.user) return;
+      const today0 = dayOf(new Date());
+      for (const code of codes || hwList().filter(h => today0 - h.due < 45).map(h => h.code)) {
+        if (!(await hwRegister(code))) continue;
+        const hw = hwList().find(h => h.code === code); if (!hw) continue;
+        const snap = await F.getDocs(F.collection(Cloud.db, 'huiswerk', code, 'uitslagen'));
+        const have = new Set((hw.results || []).map(r => r.id)), fresh = [];
+        snap.forEach(d => { if (!have.has(d.id)) fresh.push({ ...d.data(), id: d.id, code }); });
+        if (fresh.length) hwReceive({ t: 'hw', list: fresh });
+      }
+    } catch (e) { } finally { hwPulling = false; }
+  }
+  async function hwForget(code) {
+    const F = await fsReady(); if (!F || !Cloud.user) return;
+    try {
+      const snap = await F.getDocs(F.collection(Cloud.db, 'huiswerk', code, 'uitslagen'));
+      await Promise.all(snap.docs.map(d => F.deleteDoc(d.ref)));
+      await F.deleteDoc(F.doc(Cloud.db, 'huiswerk', code));
+    } catch (e) { }
+  }
   function hwRedraw() { if (/^#\/klas\/huiswerk\//.test(location.hash)) { const y = Scroller.y; App.route(); Scroller.to(y); } }
 
   /* ---------- leerling: uitslagen versturen (en later opnieuw proberen) ---------- */
   let SP = null;
-  function hwSend(done) {
+  async function hwSendFs() {
+    const F = await fsReady(); if (!F) return false;
+    let any = false;
+    for (const x of LS.get(HW_OUT, [])) {
+      try {
+        await F.setDoc(F.doc(Cloud.db, 'huiswerk', x.code, 'uitslagen', x.id), { pid: String(x.pid || '').slice(0, 20), name: String(x.name || 'Leerling').slice(0, 20), r: Math.round(+x.r || 0), n: Math.round(+x.n || 0), wrong: (x.wrong || []).slice(0, 20).map(q => String(q).slice(0, 80)), when: Math.round(+x.when || Date.now()) });
+        LS.set(HW_OUT, LS.get(HW_OUT, []).filter(y => y.id !== x.id));
+        const dn = LS.get(HW_DONE, {}); Object.values(dn).forEach(v => { if (v.id === x.id) v.sent = true; }); LS.set(HW_DONE, dn);
+        any = true;
+      } catch (e) { /* huiswerk staat niet in de database (juf zonder account): dan rechtstreeks naar de juf */ }
+    }
+    return any;
+  }
+  let fsBusy = false;
+  function hwSend(done, viaPeer) {
+    if (!viaPeer) {
+      if (fsBusy || !LS.get(HW_OUT, []).length || !allowed()) return done && done(false);
+      fsBusy = true;
+      return hwSendFs().then(any => { fsBusy = false; if (!LS.get(HW_OUT, []).length) return done && done(any); hwSend(ok => done && done(ok || any), true); }, () => { fsBusy = false; done && done(false); });
+    }
     const out = LS.get(HW_OUT, []);
     if (!out.length || !allowed()) return done && done(false);
     if (SP) return done && done(false);
@@ -815,12 +891,15 @@ const Klas = (() => {
     const list = hwList(), hw = list.find(h => h.code === code);
     if (!hw) { m.innerHTML = `<div class="kl"><div class="panel kl-msgbox"><span class="kl-owl">${Art.owl('sad', 90)}</span><h2>Dit huiswerk is er niet meer</h2><a class="btn" href="#/klas">Terug</a></div></div>`; return; }
     hwListen();
+    /* uitslagen uit de database: meteen en daarna elke 20 seconden zolang dit scherm open is */
+    if (!hwTeacherView.last || Date.now() - hwTeacherView.last > 15000) { hwTeacherView.last = Date.now(); hwPull([code]); }
+    const tick = setInterval(() => { hwTeacherView.last = Date.now(); hwPull([code]); }, 20000); App.cleanup = () => clearInterval(tick);
     const link = hwLink(hw), res = (hw.results || []).slice().sort((a, b) => b.r - a.r || a.name.localeCompare(b.name)), today0 = dayOf(new Date());
     const hard = {}; res.forEach(r => (r.wrong || []).forEach(q => { (hard[q] = hard[q] || { q, n: 0, who: [] }).n++; hard[q].who.push(r.name); }));
     const hardL = Object.values(hard).sort((a, b) => b.n - a.n).slice(0, 8);
     const avg = res.length ? Math.round(res.reduce((s, r) => s + r.r / r.n, 0) / res.length * 100) : 0;
     const late = r => dayOf(new Date(r.when)) > hw.due;
-    const status = { aan: ['on', 'Klaar om uitslagen te ontvangen'], bezig: ['', 'Verbinden...'], elders: ['', 'Slimzy is ook op een ander tabblad open: daar komen de uitslagen binnen'], uit: ['off', 'Geen verbinding. Uitslagen komen binnen zodra er internet is.'] }[hpState] || ['', ''];
+    const status = hw.fs && Cloud.user && hw.fs === Cloud.user.uid ? ['on', 'Uitslagen komen altijd binnen, ook als Slimzy dicht is'] : { aan: ['on', 'Klaar om uitslagen te ontvangen'], bezig: ['', 'Verbinden...'], elders: ['', 'Slimzy is ook op een ander tabblad open: daar komen de uitslagen binnen'], uit: ['off', 'Geen verbinding. Uitslagen komen binnen zodra er internet is.'] }[hpState] || ['', ''];
     m.innerHTML = `<div class="kl kl-hw">
       <div class="kl-hwtop"><a class="btn" href="#/klas">Terug</a><span class="kl-hwlive ${status[0]}"><i></i>${status[1]}</span></div>
       <div class="panel kl-hwcard"><div class="kl-hwinfo"><span class="kl-hwic">${Ico.huiswerk}</span><div><h1>${esc(hwTitle(hw))}</h1>
@@ -858,7 +937,7 @@ const Klas = (() => {
       document.body.appendChild(box);
       box.onclick = e => { if (e.target === box) box.remove(); };
       $('#kdelno', box).onclick = () => box.remove();
-      $('#kdelyes', box).onclick = () => { hwSave(hwList().filter(h => h.code !== hw.code)); box.remove(); toast('Huiswerk verwijderd'); App.go('#/klas'); };
+      $('#kdelyes', box).onclick = () => { hwForget(hw.code); hwSave(hwList().filter(h => h.code !== hw.code)); box.remove(); toast('Huiswerk verwijderd'); App.go('#/klas'); };
     };
   }
 
@@ -961,7 +1040,7 @@ const Klas = (() => {
     return list.length ? `<div class="panel kl-prev kl-hwlist"><h3>Klaargezet huiswerk</h3>${list.slice(0, 8).map(h => `<a class="kl-prev-r" href="#/klas/huiswerk/${h.code}"><b>${esc(hwTitle(h))}</b><span>Groep ${h.group} · ${(h.results || []).length} ingeleverd · ${h.due < today0 ? 'was voor' : 'voor'} ${dateOf(h.due).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}</span></a>`).join('')}</div>` : '';
   };
   /* bij het openen van de app: wachtende uitslagen versturen, en als juf luisteren naar nieuwe uitslagen */
-  setTimeout(() => { try { hwSend(); hwListen(); } catch (e) { } }, 2500);
+  setTimeout(() => { try { hwSend(); hwListen(); hwPull(); } catch (e) { } }, 2500);
   addEventListener('online', () => { try { hwSend(); hwListen(); } catch (e) { } });
 
   /* ---------- aansluiten op de app ---------- */

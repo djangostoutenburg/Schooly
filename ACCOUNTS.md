@@ -24,3 +24,10 @@ De koppeling staat in `js/config.js` (project `slimzy-6313e`). Laat je `firebase
 - `app_data/<uid>` bewaart alle voortgang als één tekstveld `data`.
 - Wachtwoord vergeten: Firebase stuurt een mail met een link naar een eigen pagina van Firebase, waar je een nieuw wachtwoord kiest.
 - Zonder internet werkt de app gewoon door; de voortgang wordt bewaard zodra er weer verbinding is.
+
+## Klas en huiswerk
+
+- Is de juf of meester ingelogd, dan staan het klaargezette huiswerk, de lesuitslagen en de laatste keuzes in het account (`app_data`, onder `klas`).
+- Huiswerk van een ingelogde juf krijgt een document `huiswerk/<code>`. Leerlingen (zonder account) zetten hun uitslag in `huiswerk/<code>/uitslagen`. Alleen de juf kan die lezen; leerlingen kunnen alleen iets toevoegen.
+- Zonder account gaat het zoals eerst: rechtstreeks naar het apparaat van de juf, of met de uitslagcode van 4 tekens.
+- Na een wijziging in `firestore.rules`: plak de hele inhoud opnieuw in Firestore > Regels en klik op Publiceren.
