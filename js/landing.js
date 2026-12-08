@@ -169,6 +169,7 @@
         <h1>Ontdek hoe leuk oefenen kan zijn</h1>
         <p>Slimzy heeft ${GAMES.length} leerspellen en honderden oefenvragen voor rekenen, taal, spelling, Engels en wereldoriëntatie. In het ouderportaal volg je eenvoudig de voortgang.</p>
         <div class="ln-hnote"><span>${IC.star}</span>14 dagen gratis proberen · daarna €4,99 per maand · geen betaalgegevens nodig</div>
+        <figure class="ln-photo"><img src="img/kind-tablet.jpg" srcset="img/kind-tablet-720.jpg 720w, img/kind-tablet.jpg 1200w" sizes="(min-width: 1000px) 880px, 92vw" width="1200" height="900" alt="Een meisje op de bank speelt Slimzy op een tablet en tikt op het eiland Spellen" decoding="async" fetchpriority="high"></figure>
         <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="#/welkom/groep${[3, 5, 7][k]}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p><span class="ln-play"><i></i>Filmpje en uitleg</span></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 

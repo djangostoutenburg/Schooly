@@ -2705,3 +2705,8 @@ body.look-open { overflow: hidden; }
 .kl-scan .kl-err { display: block; min-height: 1.2em; margin-top: 8px; }
 .kl-stum .kl-scanbtn { margin-top: 14px; }
 .kl-jbox form .kl-scanbtn { margin: 10px 0 6px; }
+
+/* landing: foto van een kind met Slimzy */
+.ln-photo { margin: 0 auto 40px; max-width: 880px; padding: 10px; background: rgba(255, 255, 255, .95); border-radius: 34px; box-shadow: 0 24px 60px rgba(20, 10, 60, .35), 0 6px 0 rgba(45, 37, 80, .25); transform: rotate(-1deg); }
+.ln-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 26px; }
+@media (max-width: 600px) { .ln-photo { padding: 6px; border-radius: 24px; margin-bottom: 28px; transform: none; } .ln-photo img { border-radius: 19px; } }
