@@ -116,7 +116,7 @@ const Speech = {
     const t = this.clean(text); if (!t) return false;
     const key = voice || this.voice, english = /^en/i.test(lang);
     if (key === 'apparaat' && DeviceVoice.best()) {
-      const g = ++this.gen; this.on(true, btn);
+      const g = ++this.gen; this.on(true, btn); Lip.start(null, true); TalkOwl.text(t.length > 160 ? t.slice(0, 157) + '...' : t);
       DeviceVoice.speak(this.sentences(t), english ? lang : 'nl-NL', rate, g).then(() => { if (g === this.gen) this.on(false); });
       return true;
     }
@@ -129,7 +129,7 @@ const Speech = {
       VoiceLoad.hide();
       if (g !== this.gen) return;
       const parts = this.groups(this.sentences(t)), tempo = this.tempo * (rate > 0 ? .9 / rate : 1);
-      const make = k => k < parts.length ? this.synth(key, parts[k], tempo, english, false) : Promise.resolve(null);
+      const make = k => k < parts.length ? this.synth(key, parts[k], tempo, english, false).then(u => { if (u) Lip.measure(u); return u; }) : Promise.resolve(null);
       let i = 0, next = make(0);
       const total = parts.join(' ').length || 1; this.pos = { g, done: 0, len: 0, total, el };
       const step = async () => {
@@ -142,7 +142,7 @@ const Speech = {
         el.onended = () => { go(); step().catch(fail); };
         el.onerror = () => this.on(false);
         if (this.pos && this.pos.g === g) { this.pos.done += this.pos.len; this.pos.len = parts[i - 1].length + 1; }
-        el.src = url; el.volume = 1;
+        el.src = url; el.volume = 1; Lip.measure(url); Lip.start(el); TalkOwl.text(parts[i - 1]);
         const pr = el.play(); if (pr && pr.catch) pr.catch(() => { this.on(false); if (!quiet) toast('Tik nog een keer op de luidspreker om voor te lezen.'); });
       };
       const fail = e => { console.warn(e); if (g === this.gen) this.on(false); };
@@ -246,22 +246,64 @@ const AudioFix = {
 };
 
 /* Voortgangsbalkje terwijl een stem (eenmalig ±130 MB) wordt geladen */
-/* Olli praat: staat er geen uil in beeld, dan komt er een kleine uil in de hoek die praat zolang er wordt voorgelezen */
+/* Olli praat echt: zijn snavel gaat open en dicht op het geluid van de stem.
+   Van elk stukje stem (wav) rekenen we eerst uit hoe hard het op elk moment is; tijdens het afspelen
+   zetten we dat om in --mo (0 = dicht, 1 = wijd open). Bij de stem van het apparaat weten we dat niet:
+   dan beweegt de snavel in lettergrepen. */
+const Lip = {
+  env: new Map(), el: null, raf: 0, mo: 0, fake: false, t0: 0,
+  async measure(url) {
+    if (!url || this.env.has(url)) return;
+    this.env.set(url, null);
+    try {
+      const buf = await (await fetch(url)).arrayBuffer(), d = new DataView(buf);
+      const rate = d.getUint32(24, true) || 24000, n = (buf.byteLength - 44) >> 1, step = Math.round(rate / 60), out = new Float32Array(Math.ceil(n / step));
+      for (let f = 0; f < out.length; f++) { let sum = 0; const a = f * step, b = Math.min(n, a + step); for (let i = a; i < b; i++) { const v = d.getInt16(44 + i * 2, true) / 32768; sum += v * v; } out[f] = Math.sqrt(sum / Math.max(1, b - a)); }
+      const sorted = Array.from(out).filter(x => x > .004).sort((x, y) => x - y), peak = sorted.length ? sorted[Math.floor(sorted.length * .9)] : .1;
+      this.env.set(url, { fps: 60, data: out, peak: Math.max(.02, peak) });
+      while (this.env.size > 60) this.env.delete(this.env.keys().next().value);
+    } catch (e) { }
+  },
+  start(el, fake) {
+    this.el = el; this.fake = !!fake; this.t0 = performance.now();
+    if (this.raf) return;
+    const tick = () => {
+      let target = 0;
+      if (document.body.classList.contains('talking')) {
+        const el = this.el, E = el && this.env.get(el.currentSrc || el.src);
+        if (!this.fake && E && !el.paused) { const v = E.data[Math.floor(el.currentTime * E.fps)] || 0; target = Math.min(1, Math.pow(v / E.peak, .6)); if (target < .15) target = 0; }
+        else if (this.fake || (el && !el.paused && !E)) { const t = (performance.now() - this.t0) / 1000; target = Math.max(0, Math.sin(t * 13) * .6 + Math.sin(t * 5.3) * .3 + .15); }
+      }
+      this.mo += (target - this.mo) * (target > this.mo ? .55 : .35);
+      if (this.mo < .01 && target === 0 && !document.body.classList.contains('talking')) { this.mo = 0; document.documentElement.style.setProperty('--mo', 0); this.raf = 0; return; }
+      document.documentElement.style.setProperty('--mo', this.mo.toFixed(3));
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+};
+
+/* wie praat er? de uil die in beeld staat, of anders komt Olli onderin het scherm met een tekstballon */
 const TalkOwl = {
-  el: null, t: 0,
-  seen() {
-    return $$('.owl-talk .owl, .q-owl .owl, .coach-owl, .kl-owl .owl, .look-top .owl').some(o => {
-      const r = o.getBoundingClientRect(); return r.width > 30 && r.bottom > 40 && r.top < innerHeight - 40 && getComputedStyle(o).visibility !== 'hidden';
+  el: null, t: 0, who: null,
+  find() {
+    return $$('#main [data-owl], .coach [data-owl], .kl-modal [data-owl]').find(o => {
+      if (o.closest('.talkowl')) return false;
+      const r = o.getBoundingClientRect(); return r.width > 40 && r.bottom > 60 && r.top < innerHeight - 60 && getComputedStyle(o).visibility !== 'hidden';
     });
   },
   set(on) {
     clearTimeout(this.t);
     if (on) {
-      if (this.seen()) return this.hide();
-      if (!this.el) { this.el = h(`<div class="talkowl" aria-hidden="true"><span class="to-waves"><i></i><i></i><i></i></span>${Art.owl('happy', 76)}</div>`); document.body.appendChild(this.el); }
-      this.el.classList.remove('bye'); this.el.classList.add('show');
-    } else this.t = setTimeout(() => this.hide(), 250);
+      if (this.who) this.who.classList.remove('speaking');
+      const o = this.find();
+      if (o) { this.who = o; o.classList.add('speaking'); this.hide(); return; }
+      if (!this.el) { this.el = h(`<div class="talkowl" aria-hidden="true"><div class="to-bub"><p></p></div><span class="to-owl">${Art.owl('happy', 96)}</span></div>`); document.body.appendChild(this.el); }
+      this.who = $('[data-owl]', this.el); this.who.classList.add('speaking');
+      this.el.classList.remove('bye'); this.el.classList.add('show'); this.text('');
+    } else this.t = setTimeout(() => { this.hide(); if (this.who) this.who.classList.remove('speaking'); this.who = null; }, 300);
   },
+  text(t) { if (!this.el) return; const p = $('.to-bub p', this.el); p.textContent = t || ''; this.el.classList.toggle('has-text', !!t); },
   hide() { if (this.el && this.el.classList.contains('show')) { this.el.classList.add('bye'); this.el.classList.remove('show'); } }
 };
 

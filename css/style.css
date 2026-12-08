@@ -148,9 +148,7 @@ body[data-view="parents"] .container, body[data-view="play"] .container, body[da
 .speech .say, .speech .tip { display: block; }
 .speech .tip { margin-top: 6px; color: var(--muted); font-size: .9rem; }
 .say-ic { position: absolute; right: -10px; top: -10px; width: 34px; height: 34px; padding: 7px; border-radius: 50%; background: var(--primary); box-shadow: 0 3px 0 var(--primary-d); }
-.talking .owl-talk .owl, .talking .q-owl .owl { animation: talk .32s ease-in-out infinite alternate !important; }
 @keyframes talk { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-5px) rotate(2deg); } }
-.talking-btn { animation: pulse .6s infinite !important; box-shadow: 0 0 0 5px rgba(108, 78, 242, .3) !important; }
 #scene::after { content: ''; position: absolute; inset: 0; pointer-events: none; transition: background 1s; }
 body[data-tod=avond] #scene::after { background: linear-gradient(rgba(255, 120, 60, .16), rgba(90, 50, 160, .16)); }
 body[data-tod=nacht] #scene::after { background: rgba(20, 22, 80, .4); }
@@ -1592,7 +1590,6 @@ body.in-quiz .container { padding-top: calc(12px + env(safe-area-inset-top)); }
 .coach-owl { flex: none; width: 96px; animation: coachbob 2.4s ease-in-out infinite; transform-origin: bottom center; }
 .coach-owl .owl { display: block; }
 .coach.typing .coach-owl, body.talking .coach-owl { animation: coachtalk .32s ease-in-out infinite; }
-.coach.typing .owl > path[fill="#ffb02e"], body.talking .coach .owl > path[fill="#ffb02e"] { transform-box: fill-box; transform-origin: top center; animation: beak .22s ease-in-out infinite alternate; }
 @keyframes beak { from { transform: scaleY(1); } to { transform: scaleY(1.55); } }
 @keyframes coachbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes coachtalk { 0%, 100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-3px); } }
@@ -2658,24 +2655,28 @@ body.look-open { overflow: hidden; }
 }
 @keyframes lookup { from { transform: translateY(100%); } to { transform: none; } }
 
-/* ---------- voorlezen: geen knipperende knop, maar Olli die praat ---------- */
-.talking-btn { animation: none !important; background: var(--primary) !important; color: #fff !important; box-shadow: 0 3px 0 var(--primary-d) !important; }
-.talking-btn svg path, .talking-btn svg rect, .talking-btn svg circle { stroke: currentColor; }
-/* een uil die al in beeld is: snavel gaat open en dicht */
-body.talking .owl-talk .owl > path[fill="#ffb02e"], body.talking .q-owl .owl > path[fill="#ffb02e"], body.talking .kl-owl .owl > path[fill="#ffb02e"] { transform-box: fill-box; transform-origin: top center; animation: beak .22s ease-in-out infinite alternate; }
-/* geen uil in beeld: een kleine Olli komt rechtsboven praten */
-.talkowl { position: fixed; right: 14px; top: calc(76px + env(safe-area-inset-top)); z-index: 230; pointer-events: none; display: flex; align-items: center; opacity: 0; transform: scale(.3) translateY(-20px); transform-origin: 80% 20%; }
-.talkowl.show { opacity: 1; transform: none; transition: opacity .2s, transform .35s cubic-bezier(.3, 1.6, .5, 1); }
-.talkowl.bye { transition: opacity .25s, transform .25s; }
-.talkowl .owl { width: 76px; height: auto; filter: drop-shadow(0 6px 10px rgba(43, 42, 74, .25)); }
-.talkowl.show .owl { animation: coachtalk .36s ease-in-out infinite; }
-.talkowl.show .owl > path[fill="#ffb02e"] { transform-box: fill-box; transform-origin: top center; animation: beak .2s ease-in-out infinite alternate; }
-.to-waves { position: relative; width: 26px; height: 40px; margin-right: -4px; }
-.to-waves i { position: absolute; top: 50%; right: 0; border: 3px solid var(--primary); border-color: transparent transparent transparent var(--primary); border-radius: 50%; opacity: 0; transform: translateY(-50%) rotate(180deg); }
-.to-waves i:nth-child(1) { width: 12px; height: 12px; right: 2px; }
-.to-waves i:nth-child(2) { width: 22px; height: 22px; right: -3px; }
-.to-waves i:nth-child(3) { width: 32px; height: 32px; right: -8px; }
-.talkowl.show .to-waves i { animation: towave 1.1s ease-out infinite; }
-.talkowl.show .to-waves i:nth-child(2) { animation-delay: .2s; } .talkowl.show .to-waves i:nth-child(3) { animation-delay: .4s; }
-@keyframes towave { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
-@media (min-width: 1100px) and (hover: hover) and (pointer: fine) { .talkowl { right: max(20px, calc((100% - 1320px) / 2)); } }
+/* ---------- Olli praat echt: snavel op het geluid, knipperende ogen, hoofd beweegt mee ---------- */
+.owl .owl-jaw { transform-box: fill-box; transform-origin: 50% 0; transform: translateY(calc(var(--mo, 0) * 0px)); }
+.owl .owl-mouthin { transform-box: fill-box; transform-origin: 50% 0; opacity: 0; }
+.owl.speaking .owl-jaw { transform: translateY(calc(var(--mo, 0) * 8px)) scaleY(calc(1 + var(--mo, 0) * .15)); }
+.owl.speaking .owl-mouthin { opacity: calc(var(--mo, 0) * 4); transform: scaleY(calc(.3 + var(--mo, 0) * .75)); }
+.owl.speaking { transform-origin: 50% 90%; transform: rotate(calc(var(--mo, 0) * -2.5deg)) translateY(calc(var(--mo, 0) * -2px)); transition: none; }
+.owl .owl-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: owlblink 4.6s infinite; }
+.owl.speaking .owl-eyes { animation-duration: 3.1s; }
+@keyframes owlblink { 0%, 93%, 100% { transform: none; } 95.5% { transform: scaleY(.1); } }
+/* knop tijdens voorlezen: rustig, met een klein golfje, geen gekleurd vlak */
+.talking-btn { position: relative; }
+.talking-btn::after { content: ''; position: absolute; inset: -5px; border-radius: inherit; border: 3px solid rgba(108, 78, 242, .35); animation: btnwave 1.4s ease-out infinite; pointer-events: none; }
+@keyframes btnwave { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+/* geen uil in beeld: Olli komt onderin met een tekstballon van wat hij zegt */
+.talkowl { position: fixed; left: 12px; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 230; pointer-events: none; display: flex; align-items: flex-end; gap: 6px; opacity: 0; transform: translateY(40px); }
+.talkowl.show { opacity: 1; transform: none; transition: opacity .25s, transform .4s cubic-bezier(.3, 1.4, .5, 1); }
+.talkowl.bye { transition: opacity .3s, transform .3s; }
+.to-owl { order: 0; flex: none; filter: drop-shadow(0 8px 14px rgba(43, 42, 74, .28)); }
+.to-owl .owl { width: 96px; height: auto; display: block; }
+.to-bub { order: 1; position: relative; max-width: min(420px, calc(100% - 110px)); margin-bottom: 70px; background: #fff; border-radius: 22px 22px 22px 6px; padding: 12px 16px; box-shadow: 0 6px 0 rgba(43, 42, 74, .1), 0 14px 30px rgba(43, 42, 74, .18); font-weight: 600; color: #2d2550; line-height: 1.35; opacity: 0; transform: scale(.8); transform-origin: 0 100%; transition: opacity .2s, transform .25s cubic-bezier(.3, 1.4, .5, 1); }
+.talkowl.has-text .to-bub { opacity: 1; transform: none; }
+.to-bub p { margin: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) { .talkowl { left: 268px; bottom: 24px; } }
+@media (orientation: landscape) and (min-width: 900px) and (hover: none) and (pointer: coarse) { .talkowl { bottom: 20px; } }
+@media (prefers-reduced-motion: reduce) { .owl .owl-eyes { animation: none; } .owl.speaking { transform: none; } }

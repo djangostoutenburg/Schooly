@@ -23,12 +23,12 @@ Art.owl = (mood = 'happy', size = 120) => {
   const look = { happy: [0, 0], think: [-3, -4], sad: [0, 3], cheer: [0, 0], wow: [0, 0] }[mood] || [0, 0];
   const eyes = mood === 'cheer'
     ? `<path d="M33 54 Q42 44 51 54" stroke="#2d3436" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M69 54 Q78 44 87 54" stroke="#2d3436" stroke-width="5" fill="none" stroke-linecap="round"/>`
-    : `<circle cx="${42 + look[0]}" cy="${54 + look[1]}" r="${mood === 'wow' ? 10 : 8}" fill="#2d3436"/><circle cx="${78 + look[0]}" cy="${54 + look[1]}" r="${mood === 'wow' ? 10 : 8}" fill="#2d3436"/>
-       <circle cx="${45 + look[0]}" cy="${51 + look[1]}" r="3" fill="#fff"/><circle cx="${81 + look[0]}" cy="${51 + look[1]}" r="3" fill="#fff"/>`;
+    : `<g class="owl-eyes"><circle cx="${42 + look[0]}" cy="${54 + look[1]}" r="${mood === 'wow' ? 10 : 8}" fill="#2d3436"/><circle cx="${78 + look[0]}" cy="${54 + look[1]}" r="${mood === 'wow' ? 10 : 8}" fill="#2d3436"/>
+       <circle cx="${45 + look[0]}" cy="${51 + look[1]}" r="3" fill="#fff"/><circle cx="${81 + look[0]}" cy="${51 + look[1]}" r="3" fill="#fff"/></g>`;
   const brows = mood === 'sad' ? `<path d="M28 34 L52 40" stroke="#4a2f9c" stroke-width="5" stroke-linecap="round"/><path d="M92 34 L68 40" stroke="#4a2f9c" stroke-width="5" stroke-linecap="round"/>` : '';
   const wingL = mood === 'cheer' ? 'rotate(60 22 78)' : mood === 'think' ? 'rotate(20 22 78)' : '';
   const wingR = mood === 'cheer' ? 'rotate(-60 98 78)' : '';
-  return `<svg class="owl owl-${mood}" viewBox="0 -6 120 136" width="${size}" height="${size * 136 / 120}" aria-hidden="true">
+  return `<svg class="owl owl-${mood}" data-owl="1" viewBox="0 -6 120 136" width="${size}" height="${size * 136 / 120}" aria-hidden="true">
     <ellipse cx="60" cy="124" rx="34" ry="6" fill="rgba(0,0,0,.15)"/>
     <g transform="${wingL}"><path d="M22 66 C 6 80 8 104 24 112 C 26 94 28 80 22 66Z" fill="#5a3fc0"/></g>
     <g transform="${wingR}"><path d="M98 66 C 114 80 112 104 96 112 C 94 94 92 80 98 66Z" fill="#5a3fc0"/></g>
@@ -40,7 +40,9 @@ Art.owl = (mood = 'happy', size = 120) => {
     <circle cx="42" cy="54" r="17" fill="#fff"/><circle cx="78" cy="54" r="17" fill="#fff"/>
     <circle cx="42" cy="54" r="17" fill="none" stroke="#ffb02e" stroke-width="4"/><circle cx="78" cy="54" r="17" fill="none" stroke="#ffb02e" stroke-width="4"/>
     ${eyes}${brows}
-    <path d="M53 66 L67 66 L60 ${mood === 'wow' || mood === 'cheer' ? 80 : 76}Z" fill="#ffb02e" stroke="#e08e00" stroke-width="2" stroke-linejoin="round"/>
+    <path class="owl-mouthin" d="M53 67 Q60 65 67 67 Q66 80 60 82 Q54 80 53 67Z" fill="#6e1f35"/><path class="owl-mouthin" d="M55.5 77 Q60 73 64.5 77 Q62 81 60 81.5 Q58 81 55.5 77Z" fill="#ff7b9c"/>
+    <path class="owl-jaw" d="M54 68.5 Q60 70.5 66 68.5 Q63.5 74 60 ${mood === 'wow' || mood === 'cheer' ? 79 : 76.5} Q56.5 74 54 68.5Z" fill="#f59f00" stroke="#d98200" stroke-width="2" stroke-linejoin="round"/>
+    <path class="owl-beak" d="M51.5 64.5 Q60 62 68.5 64.5 Q65 69.5 60 ${mood === 'wow' || mood === 'cheer' ? 75 : 72.5} Q55 69.5 51.5 64.5Z" fill="#ffb02e" stroke="#d98200" stroke-width="2" stroke-linejoin="round"/><path d="M55 65.6 Q58 64.6 61.5 64.8" stroke="#fff" stroke-width="1.6" opacity=".65" fill="none" stroke-linecap="round"/>
     <ellipse cx="48" cy="120" rx="7" ry="4" fill="#ffb02e"/><ellipse cx="72" cy="120" rx="7" ry="4" fill="#ffb02e"/>
     <path d="M28 20 L60 6 L92 20 L60 32Z" fill="#2d3436"/><rect x="46" y="20" width="28" height="9" rx="2" fill="#2d3436"/>
     <path d="M90 20 L92 36" stroke="#ffd32a" stroke-width="3"/><circle cx="92" cy="38" r="4" fill="#ffd32a"/>
