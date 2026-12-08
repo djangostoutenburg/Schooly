@@ -822,6 +822,7 @@ const App = {
           <div class="pin-row"><input class="field" id="scode" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="4 cijfers"><button class="btn" id="scodesave">Opslaan</button>${p.code ? '<button class="btn" id="scodedel">Weghalen</button>' : ''}</div></div>
         <div class="set-sec"><h4>Speler en voortgang</h4>
           <div class="btn-grid"><button class="btn" id="sexport">Kopieer voortgang</button>${Cloud.user ? '<button class="btn" id="sswitch">Ander kind</button>' : ''}<button class="btn" id="slogout">Uitloggen</button></div></div>
+        ${Cloud.user && typeof Reviews !== 'undefined' ? `<div class="set-sec"><h4>${Ico.mini('ster')} Review</h4><p class="muted">Wat vind je van Slimzy? Je review helpt andere ouders kiezen.</p><button class="btn" id="sreview">Schrijf een review</button></div>` : ''}
         ${Cloud.user ? `<div class="set-sec"><h4>Account</h4><p class="muted">Ingelogd als <b>${esc(Cloud.user.email || '')}</b></p>
           <p class="acct-trial">${Cloud.paid() ? 'Je abonnement is actief.' : `Proefperiode: nog <b>${Cloud.daysLeft()} ${Cloud.daysLeft() === 1 ? 'dag' : 'dagen'}</b> (tot en met ${new Date(new Date(Cloud.status.trial_ends_at) - 1).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}). Daarna kost Slimzy €${Cloud.price} per maand.`}</p></div>` : ''}
         <div class="set-sec danger-zone"><h4>Opnieuw beginnen</h4><p class="muted">Let op: dit kun je niet ongedaan maken.</p>
@@ -847,6 +848,7 @@ const App = {
     $('#slock', m).onclick = () => { this.parentOk = false; this.go('#/home'); };
     $$('#sgroup button', m).forEach(b => b.onclick = () => { g = +b.dataset.g; $$('#sgroup button', m).forEach(x => x.classList.toggle('on', x === b)); });
     $('#ssave', m).onclick = () => { p.name = $('#sname', m).value.trim() || p.name; p.group = g; Store.save(); toast('Opgeslagen'); this.route(); };
+    if ($('#sreview', m)) $('#sreview', m).onclick = () => { Sound.click(); Reviews.write(); };
     $('#sexport', m).onclick = async () => { const txt = JSON.stringify(p, null, 2); try { await navigator.clipboard.writeText(txt); toast('Voortgang gekopieerd naar het klembord'); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `slimzy-${p.name}.json`; a.click(); } };
     $('#sreset', m).onclick = async () => { if (await ask('Alle voortgang wissen? Munten en spullen blijven bewaard.', 'Wissen', 'Annuleren')) { Object.assign(p, { stars: {}, levels: {}, stats: {}, mistakes: [], days: {}, xp: 0, badges: [], streak: { last: null, count: 0 }, gameBest: {}, gamesPlayed: {}, totalTime: 0 }); Store.save(); this.route(); } };
     $('#sdel', m).onclick = async () => { if (await ask(`Profiel van ${esc(p.name)} definitief verwijderen?`, 'Verwijderen', 'Annuleren')) { Store.data.profiles = Store.data.profiles.filter(x => x.id !== p.id); Store.data.current = null; Store.save(); this.go(Cloud.user ? '#/profiles' : '#/welkom'); } };

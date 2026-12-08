@@ -2710,3 +2710,34 @@ body.look-open { overflow: hidden; }
 .ln-photo { margin: 0 auto 40px; max-width: 880px; padding: 10px; background: rgba(255, 255, 255, .95); border-radius: 34px; box-shadow: 0 24px 60px rgba(20, 10, 60, .35), 0 6px 0 rgba(45, 37, 80, .25); transform: rotate(-1deg); }
 .ln-photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 26px; }
 @media (max-width: 600px) { .ln-photo { padding: 6px; border-radius: 24px; margin-bottom: 28px; transform: none; } .ln-photo img { border-radius: 19px; } }
+
+/* reviews */
+.ln-reviews h2 { text-align: center; }
+.rv-star { fill: #e6e1f7; } .rv-star.on { fill: #ffd32a; }
+.rv-stars { display: inline-flex; gap: 2px; }
+.rv-sum { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin: -4px 0 26px; }
+.rv-sum > b { font-size: 1.8rem; color: #2d2550; }
+.rv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+.rv-card { background: #fff; border-radius: 24px; padding: 20px 20px 16px; box-shadow: 0 6px 0 #e6e1f7, 0 14px 30px rgba(45, 37, 80, .08); display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.rv-card p { margin: 0; color: #2d2550; line-height: 1.55; flex: 1; }
+.rv-card footer { display: flex; align-items: center; gap: 10px; }
+.rv-card footer small { color: #6b6390; margin-left: auto; font-weight: 600; }
+.rv-av { width: 38px; height: 38px; border-radius: 50%; background: #6c4ef2; color: #fff; display: grid; place-items: center; font-weight: 700; }
+.rv-more { grid-column: 1 / -1; justify-self: center; }
+.rv-none { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; justify-content: center; background: #fff; border-radius: 24px; padding: 20px 24px; max-width: 620px; margin: 0 auto; text-align: left; box-shadow: 0 6px 0 #e6e1f7; }
+.rv-none p { margin: 4px 0 0; }
+.rv-empty { grid-column: 1 / -1; text-align: center; }
+.rv-cta { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 28px; text-align: center; }
+.rv-cta small { max-width: 520px; }
+.rv-cta .btn .ico, .set-sec h4 .ico { width: 24px; height: 24px; }
+.rv-modal .kl-modal-in { width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 24px 20px 20px; text-align: left; }
+.rv-modal h2 { margin: 0 0 6px; text-align: center; } .rv-modal .kl-modal-in > p { text-align: center; }
+.rv-mowl { display: block; text-align: center; }
+.rv-pick { display: flex; gap: 6px; justify-content: center; margin: 4px 0 6px; }
+.rv-pick button { background: none; border: 0; padding: 4px; cursor: pointer; border-radius: 12px; transition: transform .12s; }
+.rv-pick button:active { transform: scale(.88); }
+.rv-text { resize: vertical; min-height: 110px; font: inherit; }
+.rv-count { display: block; text-align: right; margin: -4px 0 10px; }
+.rv-note { font-size: .85rem; text-align: center; margin: 10px 0 0; }
+.rv-status { background: #f3f0ff; border-radius: 14px; padding: 10px 12px; }
+@media (min-width: 1000px) { .ln-reviews .ln-in { max-width: 1180px; } .rv-list { grid-template-columns: repeat(3, 1fr); } }

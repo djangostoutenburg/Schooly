@@ -27,6 +27,23 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/accounts/$(uid)) && hasAccess();
     }
 
+    // reviews/<uid>: één review per account.
+    // Iedereen mag goedgekeurde reviews lezen. Een gebruiker schrijft alleen zijn eigen review, en die staat dan altijd op 'niet goedgekeurd'.
+    // Goedkeuren doe je in de Firebase-console: zet bij reviews/<uid> het veld approved op true.
+    match /reviews/{uid} {
+      allow get: if resource.data.approved == true || (request.auth != null && request.auth.uid == uid);
+      allow list: if resource.data.approved == true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'role', 'stars', 'text', 'when', 'approved'])
+        && request.resource.data.approved == false
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 30
+        && request.resource.data.role in ['ouder', 'opa-oma', 'leerkracht', 'anders']
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() >= 15 && request.resource.data.text.size() <= 400
+        && request.resource.data.when is int;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
     // opgaven/<code>: eigen opgaven van een juf of meester (uit het juf-portaal).
     // Iedereen met de code kan ze ophalen (leerlingen hebben geen account), maar niemand kan de lijst opvragen.
     match /opgaven/{code} {

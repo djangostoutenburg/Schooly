@@ -225,6 +225,8 @@
           <small>Na de proefperiode stopt je account vanzelf. Je zit nergens aan vast.</small></div>
       </div></section>
 
+      ${typeof Reviews !== 'undefined' ? Reviews.section() : ''}
+
       <section class="ln-blk ln-faqs"><div class="ln-in"><h2>Veelgestelde vragen</h2>
         <div class="ln-faq">${FAQ.map(([q, a]) => `<details><summary>${q}<i>${IC.plus}</i></summary><p>${a}</p></details>`).join('')}</div></div></section>
 
@@ -238,6 +240,7 @@
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });
     $('#lndl', m).onclick = () => this.installApp();
     $('[data-faq]', m).onclick = () => scrollToEl($('.ln-faqs', m), 'start', 80);
+    if (typeof Reviews !== 'undefined') Reviews.mount(m);
     $('[data-price]', m).onclick = () => scrollToEl($('.ln-price', m), 'start', 80);
     /* koptekst krijgt een schaduw zodra je scrolt */
     const top = $('.ln-top', m), onScroll = () => top.classList.toggle('sc', Scroller.y > 8);
