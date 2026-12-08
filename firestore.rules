@@ -27,6 +27,19 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/accounts/$(uid)) && hasAccess();
     }
 
+    // opgaven/<code>: eigen opgaven van een juf of meester (uit het juf-portaal).
+    // Iedereen met de code kan ze ophalen (leerlingen hebben geen account), maar niemand kan de lijst opvragen.
+    match /opgaven/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.owner == request.auth.uid
+        && code.size() == 12
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 60;
+      allow update, delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+
     // huiswerk/<code>: huiswerk van een juf of meester met account.
     // Alleen de eigenaar mag het zien of weghalen.
     match /huiswerk/{code} {

@@ -31,3 +31,9 @@ De koppeling staat in `js/config.js` (project `slimzy-6313e`). Laat je `firebase
 - Huiswerk van een ingelogde juf krijgt een document `huiswerk/<code>`. Leerlingen (zonder account) zetten hun uitslag in `huiswerk/<code>/uitslagen`. Alleen de juf kan die lezen; leerlingen kunnen alleen iets toevoegen.
 - Zonder account gaat het zoals eerst: rechtstreeks naar het apparaat van de juf, of met de uitslagcode van 4 tekens.
 - Na een wijziging in `firestore.rules`: plak de hele inhoud opnieuw in Firestore > Regels en klik op Publiceren.
+
+## Juf-portaal (#/juf)
+
+- Alleen op een tablet of computer (vanaf 768 pixels breed), en alleen met een account.
+- Sets met eigen opgaven staan in het account (`app_data`, onder `klas` → `slimzy-klas-sets`).
+- Geef je een set als huiswerk, dan komen de opgaven in `opgaven/<code>` (code begint met Z, 12 tekens). Iedereen met de code kan ze ophalen, niemand kan de lijst van alle opgaven opvragen.

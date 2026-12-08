@@ -23,7 +23,7 @@ const Klas = (() => {
   const joinUrl = code => joinBase() + '#/klas/mee/' + code;
   const plain = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   /* gegevens van de juf (huiswerk, lessen, keuzes) gaan mee in het account als er iemand ingelogd is: dan staan ze op elk apparaat */
-  const SYNC = ['slimzy-klas-huiswerk', 'slimzy-klas-lessen', 'slimzy-klas-keuze', 'slimzy-klas-jufid'];
+  const SYNC = ['slimzy-klas-huiswerk', 'slimzy-klas-lessen', 'slimzy-klas-keuze', 'slimzy-klas-jufid', 'slimzy-klas-sets'];
   const acct = k => SYNC.includes(k) && typeof Cloud !== 'undefined' && Cloud.user && Store.data;
   const LS = {
     get(k, d) {
@@ -48,6 +48,40 @@ const Klas = (() => {
   const SHIRTS = ['#ff6b6b', '#4c9aff', '#2ecc71', '#ffb020', '#a259ff', '#ff8fc7', '#00b894', '#e17055'];
   const head = (look, size = 44) => Art.kidHead(look || Art.defaultLook(), size);
   const LEVEL = [[1, 'Makkelijk'], [2, 'Gemiddeld'], [3, 'Moeilijk']];
+  /* ---------- eigen sommen van de juf (gemaakt in het juf-portaal) ---------- */
+  const OPS = { '+': ['+', (a, b) => a + b], '-': ['−', (a, b) => a - b], 'x': ['×', (a, b) => a * b], ':': [':', (a, b) => a / b] };
+  const numFmt = n => (Math.round(n * 1000) / 1000).toString().replace('.', ',');
+  const isNum = v => /^-?\d+([.,]\d+)?$/.test(String(v).trim());
+  /* één eigen opgave omzetten naar een vraag zoals de app die stelt */
+  function customQ(it, rand = Math.random) {
+    if (!it || typeof it !== 'object') return null;
+    const ex = it.uitleg ? esc(String(it.uitleg).slice(0, 300)) : '';
+    if (it.t === 'som') {
+      const op = OPS[it.op] || OPS['+'], a = +it.a, b = +it.b, r = op[1](a, b);
+      if (!isFinite(r)) return null;
+      const parts = [numFmt(a), op[0], numFmt(b), '=', numFmt(r)], gap = it.gat === 'a' ? 0 : it.gat === 'b' ? 2 : 4, answer = parts[gap];
+      parts[gap] = '<span class="kl-gap">?</span>';
+      const q = parts.slice(0, 3).join(' ') + ' ' + parts[3] + ' ' + parts[4];
+      return { type: 'input', q: `<span class="kl-som">${q}</span>`, answer, numeric: true, explain: ex, say: plain(q).replace('?', 'hoeveel').replace('−', 'min').replace('×', 'keer').replace(':', 'gedeeld door').replace('=', 'is') };
+    }
+    if (it.t === 'mc') {
+      const opts = (it.opts || []).map(o => String(o).trim().slice(0, 80)).filter(Boolean).slice(0, 4);
+      if (opts.length < 2) return null;
+      const good = opts[Math.max(0, Math.min(opts.length - 1, +it.goed || 0))];
+      const sh = opts.slice(); for (let i = sh.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [sh[i], sh[j]] = [sh[j], sh[i]]; }
+      return { type: 'mc', q: esc(String(it.q || '').slice(0, 300)), options: it.vast ? opts : sh, answer: good, explain: ex };
+    }
+    const ans = (Array.isArray(it.a) ? it.a : String(it.a || '').split('|')).map(x => String(x).trim().slice(0, 80)).filter(Boolean);
+    if (!ans.length) return null;
+    return { type: 'input', q: esc(String(it.q || '').slice(0, 300)), answer: ans[0], accept: ans.slice(1), numeric: ans.every(isNum), explain: ex };
+  }
+  const seeded = seed => { let a = seed >>> 0 || 1; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  function customQs(items, { shuffle: mix = false, seed = 0 } = {}) {
+    const rand = seed ? seeded(seed) : Math.random;
+    let list = (items || []).map(it => customQ(it, rand)).filter(Boolean);
+    if (mix) for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    return list;
+  }
   const fmtPct = (r, n) => n ? Math.round(r / n * 100) + '%' : '-';
   const T = (k, txt) => `<b class="kl-t" data-k="${k}">${txt}</b>`;
   /* leerdoelen per vak: zo staan de onderwerpen in de lesvoorbereiding gegroepeerd (menu met submenu's) */
@@ -183,8 +217,9 @@ const Klas = (() => {
   /* ---------- de quiz ---------- */
   function makeQuiz() {
     const L = H.lesson, ts = L.topics.map(id => TOPIC[id]).filter(Boolean), seen = new Set();
-    H.qs = Array.from({ length: L.count }, (_, i) => genQ(ts[i % ts.length], L.group, L.level, seen));
-    H.qs = shuffle(H.qs); H.ans = {}; H.qi = -1;
+    if (L.custom) H.qs = customQs(L.custom, { shuffle: !!L.mix });
+    else H.qs = shuffle(Array.from({ length: L.count }, (_, i) => genQ(ts[i % ts.length], L.group, L.level, seen)));
+    H.ans = {}; H.qi = -1;
     H.students.forEach(s => { s.score = 0; s.right = 0; s.wrong = 0; });
   }
   let tick = 0;
@@ -285,6 +320,7 @@ const Klas = (() => {
       m.innerHTML = `<div class="kl kl-start ${HWM ? 'hwmode' : ''}">
         <div class="kl-hero"><span class="kl-owl">${Art.owl('cheer', 96)}</span><div><h1>${HWM ? 'Huiswerk klaarzetten' : 'Lesgeven met Slimzy'}</h1>
           <p>${HWM ? 'Kies wat de leerlingen thuis oefenen. Je krijgt een code en een link. Iedereen krijgt dezelfde vragen, en de uitslagen komen vanzelf bij jou binnen.' : 'Kies wat je wilt oefenen en open de klas. De leerlingen scannen de QR-code met hun telefoon of tablet en doen meteen mee. Jij bepaalt het tempo.'}</p></div></div>
+        <a class="panel kl-jufrow" href="#/juf"><span class="kl-joinrow-ic">${Ico.cijfers}</span><span class="kl-joinrow-t"><b>Juf-portaal</b><small>Maak je eigen sommen en vragen, en bekijk alle uitslagen</small></span><span class="btn">Openen</span></a>
         <div class="panel kl-joinrow"><span class="kl-joinrow-ic">${Ico.bord}</span><span class="kl-joinrow-t"><b>Ben je leerling?</b><small>Doe mee in de klas, of maak je huiswerk</small></span><span class="kl-joinrow-b"><a class="btn play" href="#/klas/mee">Doe mee</a><a class="btn" href="#/klas/hw">${Ico.mini('huiswerk')}Huiswerk</a></span></div>
         <div class="seg kl-mode" id="kmode"><button data-v="les" class="${HWM ? '' : 'on'}">${Ico.mini('bord')}Les in de klas</button><button data-v="hw" class="${HWM ? 'on' : ''}">${Ico.mini('huiswerk')}Huiswerk</button></div>
         <div class="panel kl-form">
@@ -423,9 +459,9 @@ const Klas = (() => {
         <div class="panel kl-actions"><h3>Wat gaan we doen?</h3>
           ${H.phase === 'uitleg' ? `<p class="kl-now">Olli legt nu <b>${esc((TOPIC[H.uitleg.tid] || {}).name || '')}</b> uit op alle schermen.</p>${B('kuitstop', '', 'Uitleg sluiten')}` : ''}
           <div class="kl-acts">
-            <div class="kl-act"><i>${Ico.lezen}</i><b>Uitleg</b><p>Olli legt een onderwerp uit op elk scherm, met een tip erbij.</p><div class="chips">${ts.map(t => `<button class="chipbtn kl-uit" data-t="${t.id}">${esc(t.name)}</button>`).join('')}</div></div>
+            ${ts.length ? `<div class="kl-act"><i>${Ico.lezen}</i><b>Uitleg</b><p>Olli legt een onderwerp uit op elk scherm, met een tip erbij.</p><div class="chips">${ts.map(t => `<button class="chipbtn kl-uit" data-t="${t.id}">${esc(t.name)}</button>`).join('')}</div></div>` : ''}
             <div class="kl-act"><i>${Ico.trofee}</i><b>Quiz</b><p>${L.count} vragen, samen vraag voor vraag${L.time ? `, ${L.time} seconden per vraag` : ''}. Snel en goed = meer punten.</p>${B('kquiz', 'play', 'Start de quiz')}</div>
-            <div class="kl-act"><i>${Ico.raket}</i><b>Zelf oefenen</b><p>Iedereen oefent in eigen tempo. Jij ziet live wie het lastig vindt.</p><div class="seg" id="kselfn">${[10, 15, 20].map(v => `<button data-v="${v}" class="${v === 10 ? 'on' : ''}">${v} vragen</button>`).join('')}</div>${B('kself', 'primary', 'Start zelf oefenen')}</div>
+            <div class="kl-act"><i>${Ico.raket}</i><b>Zelf oefenen</b><p>Iedereen oefent in eigen tempo. Jij ziet live wie het lastig vindt.</p>${L.custom ? `<p class="muted">${L.custom.length} eigen opgaven</p>` : ''}<div class="seg" id="kselfn" ${L.custom ? 'hidden' : ''}>${[10, 15, 20].map(v => `<button data-v="${v}" class="${v === 10 ? 'on' : ''}">${v} vragen</button>`).join('')}</div>${B('kself', 'primary', 'Start zelf oefenen')}</div>
           </div></div></div>`;
       bindKids();
       $$('.kl-uit', body).forEach(b => b.onclick = () => { const h = hulpFor(b.dataset.t) || [`We oefenen <b>${esc(TOPIC[b.dataset.t].name)}</b>.`, '']; H.uitleg = { tid: b.dataset.t, name: TOPIC[b.dataset.t].name, text: h[0], tip: h[1] || '' }; H.phase = 'uitleg'; broadcast({ t: 'uitleg', ...H.uitleg }); Sound.click(); redraw(); });
@@ -434,7 +470,7 @@ const Klas = (() => {
       $('#kquiz', body).onclick = () => { if (!on.length && !confirmEmpty()) return; makeQuiz(); askQ(0); };
       $('#kself', body).onclick = () => {
         if (!on.length && !confirmEmpty()) return;
-        H.self = { topics: L.topics, count: selfN, level: L.level, start: Date.now() }; H.hard = {};
+        H.self = L.custom ? { topics: [], list: customQs(L.custom, { shuffle: !!L.mix }), count: L.custom.length, level: L.level, start: Date.now() } : { topics: L.topics, count: selfN, level: L.level, start: Date.now() }; H.hard = {};
         H.students.forEach(s => s.prog = { n: 0, r: 0, w: 0, row: 0, done: false, last: [] });
         H.phase = 'self'; broadcast({ t: 'self', ...H.self, group: L.group }); Sound.good(); redraw();
       };
@@ -619,6 +655,7 @@ const Klas = (() => {
     }
   }
   function startSelf(d) {
+    if (Array.isArray(d.list) && d.list.length) { S.self = { list: d.list, i: 0, r: 0, w: 0 }; S.phase = 'self'; S.q = S.self.list[0]; S.selfAns = null; return; }
     const ts = d.topics.map(id => TOPIC[id]).filter(Boolean); if (!ts.length) return;
     const seen = new Set();
     S.self = { list: Array.from({ length: d.count }, (_, i) => genQ(ts[i % ts.length], d.group, d.level, seen)), i: 0, r: 0, w: 0 };
@@ -752,6 +789,7 @@ const Klas = (() => {
   }
   /* dezelfde vragen voor iedereen: maak ze met een vaste toevalsreeks */
   function hwQuestions(hw) {
+    if (hw.custom) return customQs(hw.custom, { shuffle: !!hw.mix, seed: hash(hw.code) });
     const r0 = Math.random; let a = hash(hw.code) || 1;
     Math.random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     try {
@@ -762,7 +800,27 @@ const Klas = (() => {
   /* uitslagcode: als het versturen niet lukt, kan de leerling deze code aan de juf geven */
   const resCode = (code, name, r) => { const v = ((r & 31) << 15) | (hash(code + '|' + name.trim().toLowerCase() + '|' + r) & 32767); return Array.from({ length: 4 }, (_, k) => B32[(v >> (15 - k * 5)) & 31]).join(''); };
   const hwLink = (hw) => joinBase() + '#/klas/hw/' + hw.code + (hw.title ? '/' + encodeURIComponent(hw.title) : '/-') + (hw.teacher ? '/' + encodeURIComponent(hw.teacher) : '');
-  const hwTitle = hw => hw.title || hw.topics.map(id => TOPIC[id] ? TOPIC[id].name : '').filter(Boolean).slice(0, 2).join(' en ');
+  const isCustomCode = c => /^Z[2-9A-HJ-NP-Z]{11}$/.test(cleanCode(c));
+  function newCustomCode() { let c = 'Z'; for (let i = 0; i < 11; i++) c += B32[rnd(0, 31)]; return c; }
+  /* eigen huiswerk ophalen (de opgaven staan in de database onder opgaven/<code>) */
+  async function fetchCustom(code) {
+    const F = await fsReady(); if (!F) throw new Error('offline');
+    const sn = await F.getDoc(F.doc(Cloud.db, 'opgaven', code));
+    if (!sn.exists()) return null;
+    const d = sn.data();
+    return { code, custom: Array.isArray(d.items) ? d.items : [], mix: !!d.mix, group: +d.group || 5, level: 2, count: (d.items || []).length, due: +d.due, tid: +d.tid || 0, topics: [], title: String(d.title || '').slice(0, 60), teacher: String(d.teacher || '').slice(0, 30), setName: String(d.setName || '').slice(0, 60) };
+  }
+  /* eigen huiswerk klaarzetten vanuit het juf-portaal */
+  async function hwCreateCustom({ items, title, teacher, group, due, mix, setName }) {
+    const F = await fsReady(); if (!F || !Cloud.user) throw new Error('Log in om eigen huiswerk te geven.');
+    const code = newCustomCode();
+    await F.setDoc(F.doc(Cloud.db, 'opgaven', code), { owner: Cloud.user.uid, title: title || '', teacher: teacher || '', group, due, mix: !!mix, setName: setName || '', tid: jufId(), items, made: F.serverTimestamp() });
+    const hw = { code, custom: items, mix: !!mix, setName: setName || '', title: title || '', teacher: teacher || '', group, level: 2, count: items.length, topics: [], due, made: Date.now(), results: [] };
+    hwSave([hw, ...hwList()].slice(0, 60));
+    await hwRegister(code);
+    return hw;
+  }
+  const hwTitle = hw => hw.title || hw.setName || hw.topics.map(id => TOPIC[id] ? TOPIC[id].name : '').filter(Boolean).slice(0, 2).join(' en ');
   const hwList = () => LS.get(HW_KEY, []);
   const hwSave = list => LS.set(HW_KEY, list);
 
@@ -903,8 +961,8 @@ const Klas = (() => {
     m.innerHTML = `<div class="kl kl-hw">
       <div class="kl-hwtop"><a class="btn" href="#/klas">Terug</a><span class="kl-hwlive ${status[0]}"><i></i>${status[1]}</span></div>
       <div class="panel kl-hwcard"><div class="kl-hwinfo"><span class="kl-hwic">${Ico.huiswerk}</span><div><h1>${esc(hwTitle(hw))}</h1>
-        <p class="muted">Groep ${hw.group} · ${hw.count} vragen · ${LEVEL.find(l => l[0] === hw.level)[1]} · inleveren voor <b>${fmtDay(hw.due)}</b>${hw.due < today0 ? ' <span class="kl-late">voorbij</span>' : ''}</p>
-        <div class="kl-hwtp">${hw.topics.map(id => TOPIC[id] ? `<span><i>${Art.topic[id] || ''}</i>${esc(TOPIC[id].name)}</span>` : '').join('')}</div></div></div>
+        <p class="muted">Groep ${hw.group} · ${hw.count} vragen · ${hw.custom ? 'eigen opgaven' : LEVEL.find(l => l[0] === hw.level)[1]} · inleveren voor <b>${fmtDay(hw.due)}</b>${hw.due < today0 ? ' <span class="kl-late">voorbij</span>' : ''}</p>
+        <div class="kl-hwtp">${hw.custom ? `<span><i>${Ico.mini('huiswerk')}</i>Eigen opgaven${hw.setName ? ': ' + esc(hw.setName) : ''}</span>` : ''}${hw.topics.map(id => TOPIC[id] ? `<span><i>${Art.topic[id] || ''}</i>${esc(TOPIC[id].name)}</span>` : '').join('')}</div></div></div>
         <div class="kl-hwshare"><div class="kl-hwqr">${qrSvg(link)}</div><div class="kl-hwcode"><small>Huiswerkcode</small><b class="kl-hwbig">${niceCode(hw.code)}</b>
           <p class="muted">Leerlingen scannen de QR-code, openen de link, of typen de code bij <b>Klas &gt; Huiswerk maken</b>.</p>
           <div class="row"><button class="btn play" id="hwshare">Delen</button><button class="btn" id="hwmsg">Kopieer bericht</button></div></div></div></div>
@@ -947,13 +1005,23 @@ const Klas = (() => {
     const p = Store.profile, saved = LS.get('slimzy-klas-ik', {});
     if (HW && HW.hw.code === cleanCode(code) && HW.phase !== 'intro') { HW.m = m; return hwDraw(); }
     HW = null;
+    if (code && isCustomCode(code)) {
+      const c = cleanCode(code);
+      m.innerHTML = `<div class="kl kl-stu"><div class="kl-msgbox pop-in"><span class="kl-owl">${Art.owl('think', 100)}</span><h2>Huiswerk ophalen...</h2></div></div>`;
+      fetchCustom(c).then(hw => {
+        if (!location.hash.startsWith('#/klas/hw/' + c)) return;
+        if (!hw) { m.innerHTML = `<div class="kl kl-stu"><div class="kl-msgbox pop-in"><span class="kl-owl">${Art.owl('sad', 100)}</span><h2>Dit huiswerk bestaat niet (meer)</h2><p>Vraag je juf of meester om de goede code.</p><a class="btn" href="#/klas/hw">Andere code</a></div></div>`; return; }
+        HW = { hw, m, phase: 'intro', name: p ? p.name : saved.name || '' }; hwDraw();
+      }, () => { m.innerHTML = `<div class="kl kl-stu"><div class="kl-msgbox pop-in"><span class="kl-owl">${Art.owl('sad', 100)}</span><h2>Geen verbinding</h2><p>Voor dit huiswerk is internet nodig. Probeer het zo nog eens.</p><button class="btn play" onclick="App.route()">Opnieuw</button></div></div>`; });
+      return;
+    }
     const hw = code ? hwDecode(code) : null;
     if (!hw) {
       m.innerHTML = `<div class="kl kl-joinf"><div class="panel kl-jbox pop-in"><span class="kl-owl">${Ico.huiswerk}</span><h1>Huiswerk maken</h1>
         <form id="hwf" autocomplete="off"><label class="lbl">Huiswerkcode<input class="field kl-codein kl-hwin" id="hwc" maxlength="30" autocapitalize="characters" placeholder="Bijvoorbeeld K7QM-2XHA-P9RT" value="${esc(code || '')}"></label>
         <button class="btn play big block">Verder</button><small class="kl-err" id="hwerr" aria-live="polite">${code ? 'Deze code klopt niet. Kijk nog eens goed.' : ''}</small></form>
         <p class="muted kl-small">De code krijg je van je juf of meester. Zit je in de klas? <a href="#/klas/mee">Doe dan mee met de klascode</a>.</p></div></div>`;
-      $('#hwf', m).onsubmit = e => { e.preventDefault(); const c = cleanCode($('#hwc', m).value); if (!hwDecode(c)) { $('#hwerr', m).textContent = 'Deze code klopt niet. Kijk nog eens goed.'; Sound.bad(); return; } App.go('#/klas/hw/' + c); };
+      $('#hwf', m).onsubmit = e => { e.preventDefault(); const c = cleanCode($('#hwc', m).value); if (!hwDecode(c) && !isCustomCode(c)) { $('#hwerr', m).textContent = 'Deze code klopt niet. Kijk nog eens goed.'; Sound.bad(); return; } App.go('#/klas/hw/' + c); };
       return;
     }
     const t = title && title !== '-' ? decodeURIComponent(title).slice(0, 60) : '', te = teacher ? decodeURIComponent(teacher).slice(0, 30) : '';
@@ -970,7 +1038,7 @@ const Klas = (() => {
     if (HW.phase === 'intro') {
       body = `<div class="panel kl-jbox kl-hwintro pop-in"><span class="kl-owl">${Art.owl('happy', 96)}</span><h1>${esc(hwTitle(hw))}</h1>
         <p class="kl-hwsub">${hw.teacher ? `Van <b>${esc(hw.teacher)}</b> · ` : ''}${hw.count} vragen · inleveren voor <b>${fmtDay(hw.due)}</b>${hw.due < today0 ? ' <span class="kl-late">te laat</span>' : ''}</p>
-        <div class="kl-hwtp">${hw.topics.map(id => `<span><i>${Art.topic[id] || ''}</i>${esc(TOPIC[id].name)}</span>`).join('')}</div>
+        <div class="kl-hwtp">${hw.custom ? `<span><i>${Ico.mini('huiswerk')}</i>Opgaven van je juf of meester</span>` : hw.topics.map(id => `<span><i>${Art.topic[id] || ''}</i>${esc(TOPIC[id].name)}</span>`).join('')}</div>
         ${done ? `<div class="kl-hwdone"><b>Al ingeleverd: ${done.r} van de ${done.n} goed</b><small>${done.sent ? `${Ico.mini('ster')} Je juf of meester heeft je uitslag.` : `Nog niet verstuurd. Dat gebeurt vanzelf als er internet is. Uitslagcode: <b>${resCode(hw.code, done.name, done.r)}</b>`}</small></div>` : ''}
         <form id="hwgo" autocomplete="off"><label class="lbl">Jouw naam${done ? '' : ' (ziet je juf of meester)'}<input class="field" id="hwn" maxlength="20" placeholder="Je voor- en achternaam" value="${esc(done ? done.name : HW.name)}" ${done ? 'disabled' : ''}></label>
         <button class="btn play big block">${done ? 'Nog een keer oefenen' : 'Begin'}</button><small class="kl-err" id="hwerr" aria-live="polite"></small></form>
@@ -1074,6 +1142,10 @@ const Klas = (() => {
     return _init.apply(this, arguments);
   };
 
-  return { allowed, joinUrl, get host() { return H; }, get student() { return S; } };
+  return {
+    allowed, joinUrl, get host() { return H; }, get student() { return S; },
+    /* voor het juf-portaal (js/juf.js) */
+    api: { LS, qrSvg, pickDate, iso, fromIso, dueLabel, dayOf, fmtDay, hwList, hwSave, hwLink, hwTitle, hwPull, hwForget, niceCode, customQs, customQ, qBlock, bindQ, hwCreateCustom, openRoom, OPS, numFmt, LEVEL, fsReady }
+  };
 })();
 
