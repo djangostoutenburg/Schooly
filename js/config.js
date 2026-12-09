@@ -12,6 +12,8 @@ window.SLIMZY_CONFIG = {
     appId: '1:1086527219500:web:548043ff9f3e1da45dae89'
   },
   trialDays: 7,
+  /* hoeveel kinderen (spelers) er op één account mogen */
+  maxKinderen: 3,
   /* klasmodus: juf of meester geeft les, leerlingen doen mee met een QR-code. Zet op false om hem overal uit te zetten. */
   klas: true,
   /* het openbare adres van Slimzy: hier wijst de QR-code van de klas naartoe */

@@ -377,14 +377,15 @@ const App = {
         <h2>Wie gaat er spelen?</h2>
         <div class="profile-grid">
           ${ps.map(p => `<button class="profile-card" data-id="${p.id}"><span class="pc-av">${Art.kid(p.look, 92)}</span><b>${esc(p.name)}</b><small>Groep ${p.group} · Level ${levelInfo(p.xp).level}</small></button>`).join('')}
-          <button class="profile-card add" id="add"><span class="plus">+</span><b>Nieuwe speler</b><small>Maak je eigen figuur</small></button>
+          ${Store.kidsFull ? `<div class="profile-card add full" aria-disabled="true"><span class="plus">${Store.maxKids}</span><b>Maximaal ${Store.maxKids} kinderen</b><small>per account</small></div>` : `<button class="profile-card add" id="add"><span class="plus">+</span><b>Nieuwe speler</b><small>Maak je eigen figuur</small></button>`}
         </div>
       </div><div id="newp"></div>`;
     $$('.profile-card[data-id]', m).forEach(b => b.onclick = () => { Store.data.current = b.dataset.id; Store.save(); this.go('#/home'); });
-    $('#add', m).onclick = () => this.creator($('#newp', m));
+    if ($('#add', m)) $('#add', m).onclick = () => this.creator($('#newp', m));
     if (!ps.length) this.creator($('#newp', m));
   },
   creator(el) {
+    if (Store.kidsFull) { el.innerHTML = `<div class="panel center pop-in"><h2>Maximaal ${Store.maxKids} kinderen</h2><p class="muted">Op één account kunnen maximaal ${Store.maxKids} kinderen oefenen. Wil je een ander kind toevoegen? Verwijder dan eerst een speler in het ouderportaal.</p></div>`; return; }
     const L = Art.defaultLook(); let group = 5;
     const sw = (key, list) => `<div class="swatches" data-k="${key}">${list.map(c => `<button class="sw ${L[key] === c ? 'on' : ''}" data-v="${c}" style="--sw:${c}" aria-label="kleur"></button>`).join('')}</div>`;
     el.innerHTML = `<div class="panel creator pop-in">
@@ -410,6 +411,7 @@ const App = {
       if (!name) { const f = $('#pname', el); f.classList.add('shake'); f.focus(); setTimeout(() => f.classList.remove('shake'), 500); return; }
       const code = $('#pcode', el).value.trim();
       if (code && !/^\d{4}$/.test(code)) { const f = $('#pcode', el); f.classList.add('shake'); f.focus(); setTimeout(() => f.classList.remove('shake'), 500); toast('Een inlogcode heeft precies 4 cijfers.'); return; }
+      if (Store.kidsFull) { toast(`Er kunnen maximaal ${Store.maxKids} kinderen op één account.`); return; }
       const p = Store.newProfile(name, group, ''); p.look = { ...L }; p.owned = []; if (code) p.code = code; Store.save();
       this.go('#/home');
     };

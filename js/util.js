@@ -362,6 +362,9 @@ const Store = {
     if (cloud) Cloud.queue();
   },
   get profile() { return this.data.profiles.find(p => p.id === this.data.current) || null; },
+  /* maximaal aantal kinderen per account */
+  get maxKids() { return (window.SLIMZY_CONFIG || {}).maxKinderen || 3; },
+  get kidsFull() { return this.data.profiles.length >= this.maxKids; },
   newProfile(name, group, avatar) {
     const p = {
       id: 'p' + Date.now().toString(36), name, group, avatar, created: today(),

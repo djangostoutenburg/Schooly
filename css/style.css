@@ -4001,3 +4001,4 @@ body[data-view="beheer"] #main { max-width: none; padding: 0 !important; view-tr
   .ln-app-txt { max-width: 560px; } .ln-app-txt p { margin: 0; } .ln-app-txt h2 { margin-top: 0; }
   .ln-oss { grid-template-columns: 1fr 1fr; gap: 24px; }
 }
+.profile-card.add.full { cursor: default; opacity: .75; box-shadow: 0 0 0 3px #e6e2f2 inset; } .profile-card.add.full .plus { font-size: 1.6rem; }

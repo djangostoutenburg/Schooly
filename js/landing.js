@@ -20,7 +20,7 @@
     ['Wat gebeurt er na de proefperiode?', 'Na 7 dagen kun je met je account niet meer inloggen. Er wordt niets afgeschreven, want je hebt geen betaalgegevens gegeven.'],
     ['Voor welke groepen is het?', 'Voor groep 3 tot en met groep 8. Bij het aanmaken van een account kies je de groep; de opdrachten passen zich daaraan aan.'],
     ['Welke vakken zitten erin?', 'Rekenen, taal, spelling, Engels en wereldoriëntatie, met in totaal meer dan zestig onderwerpen.'],
-    ['Kan ik meerdere kinderen toevoegen?', 'Ja. Met één account voor de ouder maak je voor elk kind een eigen figuur, eventueel met een geheime inlogcode. Dat valt allemaal onder hetzelfde abonnement.'],
+    ['Kan ik meerdere kinderen toevoegen?', 'Ja, tot 3 kinderen. Met één account voor de ouder maak je voor elk kind een eigen figuur, eventueel met een geheime inlogcode. Dat valt allemaal onder hetzelfde abonnement.'],
     ['Waar worden de gegevens bewaard?', 'In je eigen account, beveiligd opgeslagen in de EU. Alleen jij kunt erbij, en je kunt op elk apparaat inloggen en verder gaan waar je was.'],
     ['Kan ik Slimzy als app gebruiken?', 'Ja. Slimzy is een web-app: je zet hem zonder app store op je beginscherm. Op een iPhone of iPad doe je dat in Safari via het deel-icoon en <b>Zet op beginscherm</b>. Op Android tik je in Chrome op het menu en kies je <b>App installeren</b>. Daarna opent Slimzy als gewone app.'],
     ['Werkt het zonder internet?', 'Ja. Als je eenmaal bent ingelogd, kun je ook zonder internet oefenen. Je voortgang wordt opgeslagen zodra er weer verbinding is.']
@@ -208,7 +208,7 @@
         <div class="ln-ill ln-dash" aria-hidden="true"><div class="ln-dash-h"><span>${Art.kidHead(KIDS[0], 40)}</span><div><b>Voortgang</b><small>Voorbeeld</small></div></div>
           ${[['Rekenen', 82, '#ff7a59'], ['Taal', 68, '#4c9aff'], ['Spelling', 74, '#a259ff'], ['Engels', 55, '#00b894'], ['Wereld', 61, '#f0a92a']].map(([n, v, c]) => `<div class="ln-dr"><span>${n}</span><div class="ln-bar"><i style="width:${v}%;background:${c}"></i></div><b>${v}%</b></div>`).join('')}</div>
         <h2>Jij kijkt mee als ouder</h2>
-        <p>In het ouderportaal, beveiligd met een pincode, zie je de voortgang per vak. Je stelt er ook de groep, de voorleesstem en een inlogcode per kind in. Meerdere kinderen kunnen op één apparaat oefenen.</p>
+        <p>In het ouderportaal, beveiligd met een pincode, zie je de voortgang per vak. Je stelt er ook de groep, de voorleesstem en een inlogcode per kind in. Tot 3 kinderen kunnen op één apparaat oefenen.</p>
       </div></section>
 
       ${typeof Klas !== 'undefined' && Klas.allowed() ? `<section class="ln-blk ln-duo flip ln-klas"><div class="ln-in">
@@ -226,7 +226,7 @@
         <p>Probeer alles 7 dagen gratis. Bevalt het, dan kost Slimzy daarna €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand exclusief btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} inclusief btw).</p></div>
         <div class="ln-pcard"><div class="ln-ptag">7 dagen gratis</div>
           <div class="ln-pamt"><b>€${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'}</b><span>per maand</span></div><div class="ln-pbtw">excl. btw · €${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw</div>
-          <ul>${['Alle vakken en alle ' + GAMES.length + ' leerspellen', 'Meerdere kinderen op één account', 'Voortgang veilig opgeslagen in je account', 'Ouderportaal met voortgang per vak', 'Geen reclame en geen aankopen in de app', 'Geen betaalgegevens nodig om te proberen'].map(x => `<li>${IC.check}${x}</li>`).join('')}</ul>
+          <ul>${['Alle vakken en alle ' + GAMES.length + ' leerspellen', 'Tot 3 kinderen op één account', 'Voortgang veilig opgeslagen in je account', 'Ouderportaal met voortgang per vak', 'Geen reclame en geen aankopen in de app', 'Geen betaalgegevens nodig om te proberen'].map(x => `<li>${IC.check}${x}</li>`).join('')}</ul>
           <small>Na de proefperiode stopt je account vanzelf. Je zit nergens aan vast.</small></div>
       </div></section>
 
@@ -273,7 +273,7 @@
       ${ps.length ? `<div class="panel"><h2>Tik op jouw figuur</h2>
         <div class="profile-grid">
           ${ps.map(p => `<button class="profile-card" data-id="${p.id}"><span class="pc-av">${Art.kid(p.look, 92)}</span><b>${esc(p.name)}</b><small>Groep ${p.group} · Level ${levelInfo(p.xp).level}</small>${p.code ? `<span class="pc-lock" title="Met inlogcode">${Art.icons.slot}</span>` : ''}</button>`).join('')}
-          <button class="profile-card add" id="add"><span class="plus">+</span><b>${Cloud.user ? 'Kind toevoegen' : 'Nieuw account'}</b><small>Maak je eigen figuur</small></button>
+          ${Store.kidsFull ? `<div class="profile-card add full" aria-disabled="true"><span class="plus">${Store.maxKids}</span><b>Maximaal ${Store.maxKids} kinderen</b><small>per account</small></div>` : `<button class="profile-card add" id="add"><span class="plus">+</span><b>${Cloud.user ? 'Kind toevoegen' : 'Nieuw account'}</b><small>Maak je eigen figuur</small></button>`}
         </div></div>` : ''}
       <div id="newp"></div></div>`;
     const enter = p => { Store.data.current = p.id; Store.save(); Sound.good(); this.go('#/home'); };
@@ -287,9 +287,9 @@
     /* nieuw account en er staan nog spelers van vóór de accounts op dit apparaat: meenemen? */
     if (Cloud.user && Cloud.offerImport) {
       const old = Cloud.offerImport; Cloud.offerImport = null;
-      ask(`Er staan al ${old.profiles.length === 1 ? 'een speler' : old.profiles.length + ' spelers'} op dit apparaat (${old.profiles.map(x => esc(x.name)).join(', ')}). Wil je ${old.profiles.length === 1 ? 'die' : 'ze'} met alle voortgang in je account zetten?`, 'Ja, meenemen', 'Nee').then(ok => {
+      ask(`Er staan al ${old.profiles.length === 1 ? 'een speler' : old.profiles.length + ' spelers'} op dit apparaat (${old.profiles.map(x => esc(x.name)).join(', ')}). Wil je ${old.profiles.length === 1 ? 'die' : 'ze'} met alle voortgang in je account zetten?${old.profiles.length > Store.maxKids ? ` Er passen maximaal ${Store.maxKids} kinderen op één account, dus alleen de eerste ${Store.maxKids} gaan mee.` : ''}`, 'Ja, meenemen', 'Nee').then(ok => {
         if (!ok) return;
-        Store.data.profiles = old.profiles; if (old.settings) Store.data.settings = { ...old.settings, ...Store.data.settings };
+        Store.data.profiles = old.profiles.slice(0, Store.maxKids); if (old.settings) Store.data.settings = { ...old.settings, ...Store.data.settings };
         Store.data.current = null; Store.save(); this.route();
       });
       return;
