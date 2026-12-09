@@ -3235,3 +3235,28 @@ body.sh-in #topbar, body.sh-in #navwrap, body.sh-in #hudwrap { display: none !im
   .sh-shophd h2 { font-size: 1.25rem; } .sh-tabs button { padding: 6px 10px; font-size: .85rem; }
   .sh-bhead b { font-size: .92rem; }
 }
+/* meubelwinkel: vaste kop met tabbladen, alleen de lijst scrolt */
+.sh-modal:has(.sh-shop) { padding: calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px); }
+.kl-modal-in.sh-shop { display: flex; flex-direction: column; padding: 0; overflow: hidden; width: min(820px, 100%); max-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px); max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px); border-radius: 28px; }
+.sh-shop > .kl-x { top: 14px; right: 14px; z-index: 3; background: rgba(255, 255, 255, .22); box-shadow: none; }
+.sh-shop > .kl-x svg path { stroke: #fff; }
+.sh-shoptop { flex: none; position: relative; background: linear-gradient(135deg, #7b61ff 0%, #a259ff 55%, #ff5fa2 100%); padding: 14px 14px 0; color: #fff; overflow: hidden; }
+.sh-shoptop::before { content: ''; position: absolute; width: 180px; height: 180px; border-radius: 50%; background: rgba(255, 255, 255, .12); right: -40px; top: -90px; }
+.sh-shoptop::after { content: ''; position: absolute; width: 90px; height: 90px; border-radius: 50%; background: rgba(255, 255, 255, .1); left: 38%; top: -50px; }
+.sh-shop .sh-shophd { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; padding-right: 50px; }
+.sh-shopic { flex: none; width: 48px; height: 48px; display: grid; place-items: center; background: #fff; border-radius: 16px; box-shadow: 0 4px 0 rgba(45, 37, 80, .25); }
+.sh-shopic svg { width: 38px; height: 38px; }
+.sh-shop .sh-shophd h2 { flex: 1; min-width: 0; margin: 0; color: #fff; font-size: 1.35rem; line-height: 1.05; display: flex; flex-direction: column; gap: 2px; text-shadow: 0 2px 0 rgba(45, 37, 80, .25); }
+.sh-shop .sh-shophd h2 small { font-size: .78rem; font-weight: 700; opacity: .9; text-shadow: none; }
+.sh-shop .sh-coins { flex: none; background: #fff; color: #2d2550; box-shadow: 0 3px 0 rgba(45, 37, 80, .25); padding: 5px 12px 5px 6px; border-radius: 999px; font-weight: 800; }
+.sh-shop .sh-coins.pop { animation: shpinpop .3s cubic-bezier(.2, .9, .3, 1.5); }
+.sh-shop .sh-tabs { position: relative; z-index: 1; margin: 12px -14px 0; padding: 0 14px 12px; gap: 8px; scroll-padding: 0 14px; }
+.sh-shop .sh-tabs button { display: flex; align-items: center; gap: 6px; padding: 5px 12px 5px 5px; border-radius: 999px; background: rgba(255, 255, 255, .2); color: #fff; font-size: .88rem; box-shadow: none; transition: background .2s, color .2s, transform .15s; }
+.sh-shop .sh-tabs button i { width: 28px; height: 28px; flex: none; display: grid; place-items: center; background: #fff; border-radius: 50%; overflow: hidden; }
+.sh-shop .sh-tabs button i svg { width: 26px; height: 26px; }
+.sh-shop .sh-tabs button.on { background: #fff; color: #7b61ff; box-shadow: 0 3px 0 rgba(45, 37, 80, .25); transform: translateY(-1px); }
+.sh-shop .sh-tabs button[data-t="dag"] { background: #ffd32a; color: #2d2550; }
+.sh-shop .sh-tabs button[data-t="dag"].on { background: #fff; color: #ff5fa2; }
+.sh-shopbody { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 12px 14px 16px; background: #fff; }
+.sh-shopsub { margin: 0 0 10px; color: #6b6390; font-size: .9rem; } .sh-shopsub b { color: #2d2550; margin-right: 4px; }
+@media (max-width: 520px) { .sh-shop .sh-shophd h2 { font-size: 1.15rem; } .sh-shopic { width: 42px; height: 42px; } .sh-shopic svg { width: 32px; height: 32px; } }

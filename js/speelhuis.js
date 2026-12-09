@@ -1148,24 +1148,25 @@ const Speelhuis = (() => {
   /* ---------- de meubelwinkel ---------- */
   function shopModal(after) {
     const p = Store.profile, left = (() => { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.ceil((e - n) / 36e5); return h <= 1 ? 'nog maar even' : `nog ${h} uur`; })();
-    const box = modal(`<div class="sh-shophd"><h2>${Ico.mini('meubel')}Meubelwinkel</h2><span class="sh-coins"><i>${Art.icons.munt}</i><b id="shcoins">${p.coins}</b></span></div>
-      <div class="sh-tabs"><button class="on" data-t="dag">Nieuw vandaag</button>${FCATS.map(([k, t]) => `<button data-t="${k}">${t}</button>`).join('')}</div>
-      <p class="muted sh-shopsub" id="shsub"></p><div class="sh-grid" id="shgrid"></div>`, 'sh-shop');
+    const REP = { zit: 'fauteuil-paars', tafel: 'ladekast-geel', slaap: 'bed-blauw', licht: 'lavalamp-rood', plant: 'plant', spel: 'arcade', eten: 'snoepautomaat', dier: 'kat', kleed: 'rondkleed-geel', muur: 'schilderij-geel', extra: 'schatkist' };
+    const box = modal(`<div class="sh-shoptop"><div class="sh-shophd"><span class="sh-shopic">${Ico.meubel}</span><h2>Meubelwinkel<small>Richt je kamers in</small></h2><span class="sh-coins"><i>${Art.icons.munt}</i><b id="shcoins">${p.coins}</b></span></div>
+      <div class="sh-tabs"><button class="on" data-t="dag"><i>${Ico.ster}</i>Nieuw vandaag</button>${FCATS.map(([k, t]) => `<button data-t="${k}"><i>${furniPic(REP[k])}</i>${t}</button>`).join('')}</div></div>
+      <div class="sh-shopbody" id="shbody"><p class="sh-shopsub" id="shsub"></p><div class="sh-grid" id="shgrid"></div></div>`, 'sh-shop');
     let tab = 'dag';
     const paint = () => {
       const I = inv(p), ids = tab === 'dag' ? dayFurni() : Object.values(FURNI).filter(F => F.vast && F.cat === tab).map(F => F.id);
-      $('#shsub', box).textContent = tab === 'dag' ? `Elke dag 20 nieuwe meubels. Deze zijn alleen vandaag te koop, ${left}.` : 'Deze meubels liggen altijd in de winkel. Kijk ook elke dag bij Nieuw vandaag!';
+      $('#shsub', box).innerHTML = tab === 'dag' ? `<b>Elke dag 20 nieuwe meubels!</b> Alleen vandaag te koop, ${left}.` : `<b>${FCATS.find(c => c[0] === tab)[1]}</b> Deze meubels liggen altijd in de winkel.`;
       $('#shgrid', box).innerHTML = ids.map(f => { const F = FURNI[f]; return `<div class="sh-fc ${tab === 'dag' ? 'day' : ''}"><span class="sh-fpic">${furniPic(f)}</span>${I[f] ? `<em class="sh-have">${I[f]}x</em>` : ''}<b>${esc(F.name)}</b><small>${F.wall ? 'Aan de muur' : F.rug ? 'Vloerkleed' : `${F.w} bij ${F.d}`}${F.base.use ? ' · je kunt het gebruiken' : ''}</small><button class="sh-fbuy ${p.coins < F.price ? 'cant' : ''}" data-f="${f}"><i>${Art.icons.munt}</i>${F.price}</button></div>`; }).join('');
       $$('.sh-fbuy', box).forEach(b => b.onclick = async () => {
         const F = FURNI[b.dataset.f]; if (!F) return;
         if (p.coins < F.price) { Sound.bad(); toast(`Je hebt ${F.price} munten nodig. Oefen nog even, dan verdien je ze!`); return; }
         if (!await ask(`${esc(F.name)} kopen voor ${F.price} munten?`, 'Kopen', 'Nee')) return;
         p.coins -= F.price; const I2 = inv(p); I2[F.id] = (I2[F.id] || 0) + 1; Store.save(); Sound.good(); try { App.updateTop(); } catch (e) { }
-        $('#shcoins', box).textContent = p.coins; toast(`${F.name} staat in je opslag. Zet het neer met Inrichten in je huis!`, 3200);
+        $('#shcoins', box).textContent = p.coins; const cn = box.querySelector('.sh-coins'); cn.classList.remove('pop'); void cn.offsetWidth; cn.classList.add('pop'); toast(`${F.name} staat in je opslag. Zet het neer met Inrichten in je huis!`, 3200);
         paint(); if (after) after();
       });
     };
-    $$('.sh-tabs button', box).forEach(b => b.onclick = () => { Sound.click(); tab = b.dataset.t; $$('.sh-tabs button', box).forEach(x => x.classList.toggle('on', x === b)); paint(); });
+    $$('.sh-tabs button', box).forEach(b => b.onclick = () => { Sound.click(); tab = b.dataset.t; $$('.sh-tabs button', box).forEach(x => x.classList.toggle('on', x === b)); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); paint(); $('#shbody', box).scrollTop = 0; });
     paint();
   }
   function furniPanel(p) {
