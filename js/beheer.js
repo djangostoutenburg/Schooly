@@ -34,7 +34,9 @@ const Beheer = (() => {
         state: paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
     }).sort((x, y) => y.made - x.made);
     const byTime = (x, y) => ms(y.when) - ms(x.when);
-    D = { acc, weg: (verwijderd || []).sort(byTime), meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
+    const NAMES = ['accounts', 'voortgang en e-mailadressen', 'meldingen', 'opzeggingen', 'reviews', 'verwijderde accounts'];
+    const failed = [accounts, data, meldingen, opzeggingen, reviews, verwijderd].map((x, k) => x ? '' : NAMES[k]).filter(Boolean);
+    D = { failed, acc, weg: (verwijderd || []).sort(byTime), meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
   }
 
   /* ---------- de onderdelen ---------- */
@@ -200,11 +202,12 @@ const Beheer = (() => {
     const n = { meldingen: D.meldingen.filter(x => !x.handled).length, opzeggingen: D.opzeggingen.filter(x => !x.verwerkt).length, reviews: D.reviews.filter(x => !x.approved).length };
     shell(m, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i>${t}${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}
         <button class="bh-reload" id="bhre" aria-label="Vernieuwen">${Ico.mini('herhaal')}</button></nav>
-      ${D.partial ? '<p class="bh-warn">Niet alles kon worden geladen. Publiceer de nieuwe regels uit firestore.rules in de Firebase-console.</p>' : ''}
+      ${D.failed.length ? `<p class="bh-warn">Kon niet laden: ${D.failed.join(', ')}. Net nieuwe regels gepubliceerd? Wacht een minuut en tik op Vernieuwen. Blijft dit staan, publiceer dan de nieuwste regels uit firestore.rules. <button class="bh-btn" id="bhre2">Vernieuwen</button></p>` : ''}
       <section class="bh-part">${PARTS[tab]()}</section>`);
     $$('.bh-tabs [data-t]', m).forEach(b => b.onclick = () => { tab = b.dataset.t; Sound.click(); view(m); });
     $$('[data-go]', m).forEach(b => b.onclick = () => { tab = b.dataset.go; Sound.click(); view(m); });
     $('#bhre', m).onclick = () => { D = null; view(m); };
+    const r2 = $('#bhre2', m); if (r2) r2.onclick = () => { D = null; view(m); };
     const s = $('#bhq', m); if (s) s.oninput = () => { q = s.value; const p = s.selectionStart; view(m).then(() => { const n2 = $('#bhq', m); if (n2) { n2.focus(); n2.setSelectionRange(p, p); } }); };
     $$('.bh-card [data-a]', m).forEach(b => b.onclick = async () => {
       const card = b.closest('.bh-card'); b.disabled = true;
