@@ -3102,3 +3102,15 @@ body.sh-in #topbar, body.sh-in #navwrap, body.sh-in #hudwrap { display: none !im
 .sh-av[data-act="juich"] .sh-fig { animation: shjuich .5s ease-in-out infinite alternate; }
 @keyframes shjuich { to { translate: 0 -8px; } }
 .sh-av[data-act="snoep"] .arm.r, .sh-av[data-act="popcorn"] .arm.r { rotate: -40deg; }
+/* speelhuis: in- en uitzoomen */
+.sh-view { position: relative; flex: 1; min-height: 0; display: flex; }
+.sh-stage.drag, .sh-stage.drag .sh-world { cursor: grabbing; }
+.sh-zoom { position: absolute; right: 10px; top: 10px; z-index: 5; display: flex; flex-direction: column; gap: 6px; background: rgba(34, 28, 64, .55); padding: 6px; border-radius: 18px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.sh-zoom button { width: 42px; height: 42px; border: 0; border-radius: 13px; background: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .28); display: grid; place-items: center; padding: 5px; cursor: pointer; transition: transform .12s, opacity .2s; -webkit-tap-highlight-color: transparent; }
+.sh-zoom button .ico { width: 30px; height: 30px; }
+.sh-zoom button:active { transform: translateY(2px) scale(.94); box-shadow: 0 1px 0 rgba(0, 0, 0, .28); }
+.sh-zoom button:disabled { opacity: .4; cursor: default; }
+.sh-zoom #shzfit { display: none; }
+.sh-zoom #shzfit.on { display: grid; animation: shzpop .25s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes shzpop { from { transform: scale(.4); opacity: 0; } }
+@media (max-width: 520px) { .sh-zoom { right: 6px; top: 6px; padding: 4px; gap: 4px; } .sh-zoom button { width: 36px; height: 36px; } .sh-zoom button .ico { width: 26px; height: 26px; } }

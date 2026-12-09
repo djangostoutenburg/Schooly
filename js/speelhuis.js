@@ -712,14 +712,63 @@ const Speelhuis = (() => {
     if (force) { st.scrollLeft = tx; st.scrollTop = ty; return; }
     st.scrollLeft += (tx - st.scrollLeft) * .08; st.scrollTop += (ty - st.scrollTop) * .08;
   }
-  function fit() {
+  /* inzoomen en uitzoomen: knoppen, knijpen met twee vingers, het muiswiel en slepen met de muis */
+  const ZMIN = .6, ZMAX = 2.4;
+  function fit(keep) {
     if (!V) return;
     const st = V.stage, w = st.clientWidth, h = st.clientHeight;
     let s = Math.min(h / 500, w / 660);
     if (w < 620) s = Math.min(h / 480, w / 540);
-    s = Math.max(.45, Math.min(s, 1.6));
+    s = Math.max(.45, Math.min(s, 1.6)) * (V.zoom || 1);
     V.s = s; V.wrap.style.width = WW * s + 'px'; V.wrap.style.height = WH * s + 'px'; V.world.style.transform = `scale(${s})`;
-    follow(true);
+    if (!keep) follow(true);
+  }
+  function setZoom(z, cx, cy) {
+    if (!V) return;
+    z = Math.max(ZMIN, Math.min(ZMAX, Math.round(z * 100) / 100));
+    const st = V.stage, r = st.getBoundingClientRect();
+    if (Math.abs(z - (V.zoom || 1)) < .005) return zoomUi();
+    const ox = cx == null ? st.clientWidth / 2 : cx - r.left, oy = cy == null ? st.clientHeight / 2 : cy - r.top;
+    const wx = (st.scrollLeft + ox - V.wrap.offsetLeft) / V.s, wy = (st.scrollTop + oy - V.wrap.offsetTop) / V.s;
+    V.zoom = z; try { localStorage.setItem('slimzy-sh-zoom', z); } catch (e) { }
+    fit(true);
+    st.scrollLeft = V.wrap.offsetLeft + wx * V.s - ox; st.scrollTop = V.wrap.offsetTop + wy * V.s - oy;
+    zoomUi();
+  }
+  function zoomUi() {
+    const z = V && V.zoom || 1, el = G.el; if (!el) return;
+    const zi = $('#shzin', el), zo = $('#shzout', el), zp = $('#shzfit', el);
+    if (zi) zi.disabled = z >= ZMAX; if (zo) zo.disabled = z <= ZMIN; if (zp) zp.classList.toggle('on', Math.abs(z - 1) > .005);
+  }
+  function zoomCtl(m) {
+    const st = V.stage, step = 1.25;
+    $('#shzin', m).onclick = () => { Sound.click(); setZoom((V.zoom || 1) * step); };
+    $('#shzout', m).onclick = () => { Sound.click(); setZoom((V.zoom || 1) / step); };
+    $('#shzfit', m).onclick = () => { Sound.click(); setZoom(1); follow(true); };
+    st.addEventListener('wheel', e => {
+      if (!V) return; e.preventDefault();
+      setZoom((V.zoom || 1) * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? .01 : .003)), e.clientX, e.clientY);
+    }, { passive: false });
+    let pin = null;
+    const two = t => [Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+    st.addEventListener('touchstart', e => { if (V && e.touches.length === 2) { const [d] = two(e.touches); pin = { d, z: V.zoom || 1 }; V.noClick = Date.now(); } }, { passive: true });
+    st.addEventListener('touchmove', e => {
+      if (!pin || e.touches.length !== 2) return;
+      e.preventDefault(); const [d, x, y] = two(e.touches); V.noClick = Date.now(); setZoom(pin.z * d / pin.d, x, y);
+    }, { passive: false });
+    const end = e => { if (pin && e.touches.length < 2) { pin = null; V && (V.noClick = Date.now()); } };
+    st.addEventListener('touchend', end); st.addEventListener('touchcancel', end);
+    ['gesturestart', 'gesturechange'].forEach(t => st.addEventListener(t, e => e.preventDefault()));
+    let drag = null;
+    st.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) drag = { x: e.clientX, y: e.clientY, l: st.scrollLeft, t: st.scrollTop, on: false }; });
+    window.addEventListener('pointermove', V.onDrag = e => {
+      if (!drag || !V) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on && Math.hypot(dx, dy) < 6) return;
+      drag.on = true; st.classList.add('drag'); st.scrollLeft = drag.l - dx; st.scrollTop = drag.t - dy;
+    });
+    window.addEventListener('pointerup', V.onUp = () => { if (drag && drag.on && V) { V.noClick = Date.now(); st.classList.remove('drag'); } drag = null; });
+    zoomUi();
   }
   function tileAt(e) {
     const r = V.world.getBoundingClientRect(), wx = (e.clientX - r.left) / V.s, wy = (e.clientY - r.top) / V.s, u = (wx - OX) / TW, v = (wy - OY) / TH;
@@ -817,7 +866,7 @@ const Speelhuis = (() => {
     m.innerHTML = `<div class="sh-page"><div class="panel sh-msg pop-in">${Art.owl(ban ? 'sad' : 'think', 100)}<h2>${title}</h2><p class="muted">${text}</p><a class="btn play" href="#/home">Terug naar de app</a></div></div>`;
     if (ban) Sound.bad();
   }
-  function stopView() { if (!V) return; cancelAnimationFrame(V.raf); if (V.ro) V.ro.disconnect(); V = null; }
+  function stopView() { if (!V) return; cancelAnimationFrame(V.raf); if (V.ro) V.ro.disconnect(); if (V.onDrag) { window.removeEventListener('pointermove', V.onDrag); window.removeEventListener('pointerup', V.onUp); } V = null; }
   function leave(quiet) {
     if (!G) return;
     const g = G; G = null; clearInterval(g.tick); saveTime(g); stopView();
@@ -912,7 +961,8 @@ const Speelhuis = (() => {
         <button class="sh-roombtn" id="shnav"><i>${Ico.huis}</i><span><small>Kamer</small><b id="shrname">${room(mine.room).name}</b></span><em id="shnavn">1</em></button>
         <span class="sh-clock" id="shclock">${fmt(H(p).left)}</span>
         ${G.host ? `<button class="sh-codebtn" id="shcode"><small>Code</small><b>${G.code}</b></button>` : `<span class="sh-codebtn"><small>Huis</small><b>${G.code}</b></span>`}</div>
-      <div class="sh-stage"><div class="sh-wrap"><div class="sh-world"></div></div></div>
+      <div class="sh-view"><div class="sh-stage"><div class="sh-wrap"><div class="sh-world"></div></div></div>
+        <div class="sh-zoom"><button id="shzin" aria-label="Inzoomen">${Ico.zoomin}</button><button id="shzfit" aria-label="Normale grootte">${Ico.zoompas}</button><button id="shzout" aria-label="Uitzoomen">${Ico.zoomuit}</button></div></div>
       <div class="sh-bottom">
         <div class="sh-log" id="shlog" aria-live="polite"></div>
         <div class="sh-acts">${ACTS.map(([a, ic, t]) => `<button class="sh-act" data-a="${a}">${Ico[ic] || ''}<small>${t}</small></button>`).join('')}<span class="sh-sep"></span>${EMO.slice(1).map(e => `<button class="sh-emo" data-e="${e}" aria-label="${e}">${Ico[e] || ''}</button>`).join('')}</div>
@@ -920,14 +970,15 @@ const Speelhuis = (() => {
       </div></div>`;
     G.el = m;
     stopView();
-    V = { room: mine.room, avs: new Map(), world: $('.sh-world', m), wrap: $('.sh-wrap', m), stage: $('.sh-stage', m), s: 1 };
+    V = { room: mine.room, avs: new Map(), world: $('.sh-world', m), wrap: $('.sh-wrap', m), stage: $('.sh-stage', m), s: 1, zoom: (() => { try { const z = +localStorage.getItem('slimzy-sh-zoom'); return z >= ZMIN && z <= ZMAX ? z : 1; } catch (e) { return 1; } })() };
+    zoomCtl(m);
     showRoom(mine.room);
     navCount(); log();
     V.ro = new ResizeObserver(() => fit()); V.ro.observe(V.stage);
     V.raf = requestAnimationFrame(tick);
     const world = V.world;
     world.addEventListener('click', e => {
-      if (!V) return;
+      if (!V || Date.now() - (V.noClick || 0) < 350) return;
       const dr = e.target.closest('.sh-door'), it = e.target.closest('.sh-it');
       if (dr) { const d = R_().doors[+dr.dataset.door], [x, y] = doorTile(d); Sound.click(); return go(x, y, '', '', d); }
       if (it) return useItem(+it.dataset.i, e);
