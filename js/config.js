@@ -34,3 +34,10 @@ window.SLIMZY_CONFIG = {
     btwPct: 21    /* btw-tarief op de facturen */
   }
 };
+/* de prijs met en zonder btw (voor de website, de voorwaarden en het beheer) */
+(function (c) {
+  const n = parseFloat(String(c.price || '4,99').replace(',', '.')), pct = (c.bedrijf && c.bedrijf.btwPct) || 21;
+  const incl = c.prijsInclBtw === false ? Math.round(n * (1 + pct / 100) * 100) / 100 : n, ex = c.prijsInclBtw === false ? n : Math.round(n / (1 + pct / 100) * 100) / 100;
+  const f = x => x.toFixed(2).replace('.', ',');
+  c.prijs = { incl: f(incl), ex: f(ex), btw: pct };
+})(window.SLIMZY_CONFIG);

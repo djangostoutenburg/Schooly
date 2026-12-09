@@ -16,7 +16,7 @@
     plus: LI('<path d="M12 5v14M5 12h14"/>')
   };
   const FAQ = [
-    ['Wat kost Slimzy?', 'Slimzy kost €4,99 per maand. De eerste 14 dagen zijn gratis en je hoeft daarvoor geen betaalgegevens in te vullen. Na 14 dagen stopt de proefperiode vanzelf; je zit nergens aan vast.'],
+    ['Wat kost Slimzy?', `Slimzy kost €${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} per maand, inclusief btw (€${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} zonder btw).`+' De eerste 14 dagen zijn gratis en je hoeft daarvoor geen betaalgegevens in te vullen. Na 14 dagen stopt de proefperiode vanzelf; je zit nergens aan vast.'],
     ['Wat gebeurt er na de proefperiode?', 'Na 14 dagen kun je met je account niet meer inloggen. Er wordt niets afgeschreven, want je hebt geen betaalgegevens gegeven.'],
     ['Voor welke groepen is het?', 'Voor groep 3 tot en met groep 8. Bij het aanmaken van een account kies je de groep; de opdrachten passen zich daaraan aan.'],
     ['Welke vakken zitten erin?', 'Rekenen, taal, spelling, Engels en wereldoriëntatie, met in totaal meer dan zestig onderwerpen.'],
@@ -108,7 +108,7 @@
         <a class="gp-back" href="#/welkom"><i>${ARROW}</i>Alle groepen</a>
         <div class="gp-head"><span class="gp-kid">${Art.kid(KIDS[G.kid], 86)}</span><div><h1>Slimzy voor ${G.name.toLowerCase()}</h1><p>${G.intro}</p></div></div>
         <div class="gp-film"><div class="gp-film-h"><b>Kijk mee: zo oefen je met Slimzy</b><button class="gp-snd" id="gpsnd" aria-pressed="false"><i>${IC.voice}</i><span>Geluid aan</span></button></div><div id="gpfilm"></div></div>
-        <div class="gp-cta"><a class="ln-yel big" href="${NEW}" data-start>Gratis proberen met ${G.name.toLowerCase()}</a><small>14 dagen gratis · daarna €4,99 per maand · geen betaalgegevens nodig</small></div>
+        <div class="gp-cta"><a class="ln-yel big" href="${NEW}" data-start>Gratis proberen met ${G.name.toLowerCase()}</a><small>14 dagen gratis · daarna €${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} per maand (incl. btw) · geen betaalgegevens nodig</small></div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
       <section class="ln-blk"><div class="ln-in">
@@ -143,7 +143,7 @@
       <footer class="ln-foot"><div class="ln-in"><div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
         <nav><a href="#/welkom">Home</a><a href="${LOGIN}">Inloggen</a></nav>
         ${typeof Legal !== 'undefined' ? Legal.foot() : ''}
-        <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
+        <small>Voor groep 3 t/m 8 · €${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} per maand incl. btw (€${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} excl. btw), de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(g); });
     const opts = { loop: true, sound: false }, film = Intro.play($('#gpfilm', m), g, opts), sb = $('#gpsnd', m);
     sb.onclick = () => { opts.sound = !opts.sound; sb.setAttribute('aria-pressed', opts.sound); sb.classList.toggle('on', opts.sound); $('span', sb).textContent = opts.sound ? 'Geluid uit' : 'Geluid aan'; };
@@ -170,7 +170,7 @@
       <section class="ln-hero"><div class="ln-in">
         <h1>Ontdek hoe leuk oefenen kan zijn</h1>
         <p>Slimzy heeft ${GAMES.length} leerspellen en honderden oefenvragen voor rekenen, taal, spelling, Engels en wereldoriëntatie. In het ouderportaal volg je eenvoudig de voortgang.</p>
-        <div class="ln-hnote"><span>${IC.star}</span>14 dagen gratis proberen · daarna €4,99 per maand · geen betaalgegevens nodig</div>
+        <div class="ln-hnote"><span>${IC.star}</span>14 dagen gratis proberen · daarna €${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} per maand (incl. btw) · geen betaalgegevens nodig</div>
         <figure class="ln-photo"><img src="img/kind-tablet.jpg" srcset="img/kind-tablet-720.jpg 720w, img/kind-tablet.jpg 1200w" sizes="(min-width: 1000px) 880px, 92vw" width="1200" height="900" alt="Een meisje op de bank speelt Slimzy op een tablet en tikt op het eiland Spellen" decoding="async" fetchpriority="high"></figure>
         <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="#/welkom/groep${[3, 5, 7][k]}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p><span class="ln-play"><i></i>Filmpje en uitleg</span></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
@@ -220,9 +220,9 @@
 
       <section class="ln-blk ln-price"><div class="ln-in"><div class="ln-ptxt">
         <h2>Eén abonnement voor het hele gezin</h2>
-        <p>Probeer alles 14 dagen gratis. Bevalt het, dan kost Slimzy daarna €4,99 per maand.</p></div>
+        <p>Probeer alles 14 dagen gratis. Bevalt het, dan kost Slimzy daarna €${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} per maand, inclusief btw.</p></div>
         <div class="ln-pcard"><div class="ln-ptag">14 dagen gratis</div>
-          <div class="ln-pamt"><b>€4,99</b><span>per maand</span></div>
+          <div class="ln-pamt"><b>€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'}</b><span>per maand</span></div><div class="ln-pbtw">incl. btw · €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} excl. btw</div>
           <ul>${['Alle vakken en alle ' + GAMES.length + ' leerspellen', 'Meerdere kinderen op één account', 'Voortgang veilig opgeslagen in je account', 'Ouderportaal met voortgang per vak', 'Geen reclame en geen aankopen in de app', 'Geen betaalgegevens nodig om te proberen'].map(x => `<li>${IC.check}${x}</li>`).join('')}</ul>
           <small>Na de proefperiode stopt je account vanzelf. Je zit nergens aan vast.</small></div>
       </div></section>
@@ -246,7 +246,7 @@
         <div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
         <nav><a href="${LOGIN}">Inloggen</a><button data-price>Prijs</button><button data-faq>Veelgestelde vragen</button></nav>
         ${typeof Legal !== 'undefined' ? Legal.foot() : ''}
-        <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
+        <small>Voor groep 3 t/m 8 · €${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} per maand incl. btw (€${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} excl. btw), de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });
     $('#lndl', m).onclick = () => this.installApp();

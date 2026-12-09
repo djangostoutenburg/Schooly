@@ -7,7 +7,7 @@ const Cloud = (() => {
   const day = 864e5;
   const C = {
     on, auth: null, db: null, user: null, status: null, ready: !on, pending: false, timer: null, notice: '', offline: false,
-    trialDays: cfg.trialDays || 14, price: cfg.price || '4,99',
+    trialDays: cfg.trialDays || 14, price: (cfg.prijs || {}).incl || cfg.price || '4,99',
 
     async init() {
       if (!on) return;
@@ -211,7 +211,7 @@ const Cloud = (() => {
     if (Cloud.user) return this.go('#/profiles');
     shell(m, {
       title: 'Maak je account aan', sub: `Probeer Slimzy ${Cloud.trialDays} dagen gratis. Je hoeft geen betaalgegevens in te vullen.`,
-      body: `<ul class="auth-perks"><li>${Cloud.trialDays} dagen alles gratis</li><li>Daarna €${Cloud.price} per maand</li><li>Voortgang veilig in je account</li></ul>
+      body: `<ul class="auth-perks"><li>${Cloud.trialDays} dagen alles gratis</li><li>Daarna €${Cloud.price} per maand (incl. btw)</li><li>Voortgang veilig in je account</li></ul>
         <form novalidate>${field('aemail', 'E-mailadres', 'email', 'autocomplete="email" inputmode="email" placeholder="naam@voorbeeld.nl" required')}
         ${field('apw', 'Wachtwoord', 'password', 'autocomplete="new-password" minlength="8" placeholder="Minstens 8 tekens" required')}
         <p class="auth-err" role="alert" hidden></p>
