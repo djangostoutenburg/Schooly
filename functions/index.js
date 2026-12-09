@@ -32,8 +32,7 @@ const webpush = require('web-push');
 /* beheerders: dezelfde gebruikers-ID's als in js/config.js en firestore.rules */
 const BEHEER = ['i6TNu1fQwRX7PJsQmBssmQitkE62'];
 const REGIO = 'europe-west1';
-/* de titel is precies de naam van de app: dan zet de iPhone er geen "from ..." onder */
-const APPNAAM = 'Slimzy (Beheer)';
+/* de titel zegt wat er gebeurd is; de iPhone zet zelf "from Slimzy (Beheer)" eronder */
 const euro = n => '€' + Number(n || 0).toFixed(2).replace('.', ',');
 
 async function sleutels() {
@@ -55,7 +54,7 @@ async function stuur(soort, title, body, tab) {
   await Promise.all(snap.docs.map(async d => {
     const x = d.data();
     if (soort !== 'test' && x.soorten && x.soorten[soort] === false) return;
-    try { await webpush.sendNotification(x.sub, JSON.stringify({ title: APPNAAM, body: title === APPNAAM ? body : `${title}. ${body}`, tab, tag: soort + '-' + Date.now() })); }
+    try { await webpush.sendNotification(x.sub, JSON.stringify({ title, body, tab, tag: soort + '-' + Date.now() })); }
     catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await d.ref.delete(); }
   }));
 }
@@ -64,7 +63,7 @@ async function stuur(soort, title, body, tab) {
 exports.pushSleutel = onCall({ region: REGIO }, async (req) => {
   if (!(await isBeheer(req.auth && req.auth.uid))) throw new HttpsError('permission-denied', 'Alleen voor beheer');
   const k = await sleutels();
-  if (req.data && req.data.test) await stuur('test', APPNAAM, 'Testbericht van de server. Het werkt!', 'overzicht');
+  if (req.data && req.data.test) await stuur('test', 'Testbericht van de server', 'Het werkt! Je krijgt voortaan een bericht als er iets gebeurt.', 'overzicht');
   return { key: k.publicKey };
 });
 
@@ -86,5 +85,5 @@ exports.pushReview = onDocumentCreated({ document: 'reviews/{uid}', region: REGI
 });
 exports.pushBetaling = onDocumentCreated({ document: 'facturen/{nr}', region: REGIO }, async (e) => {
   const d = (e.data && e.data.data()) || {};
-  await stuur('betaling', `Betaling: ${euro(d.bedrag)}`, `${d.email || 'Een klant'} · factuur ${d.nummer || e.params.nr}`, 'facturen');
+  await stuur('betaling', `Betaling ontvangen: ${euro(d.bedrag)}`, `${d.email || 'Een klant'} · factuur ${d.nummer || e.params.nr}`, 'facturen');
 });
