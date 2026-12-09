@@ -8,7 +8,7 @@ const Beheer = (() => {
   const ms = v => v && v.toDate ? v.toDate().getTime() : v ? new Date(v).getTime() : 0;
   const dt = (v, time) => { const t = ms(v); return t ? new Date(t).toLocaleString('nl-NL', time ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; };
   const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
-  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['facturen', 'Facturen', 'toets'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster']];
+  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['facturen', 'Facturen', 'toets'], ['mollie', 'Mollie (demo)', 'slot'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster']];
   let D = null, tab = 'overzicht', q = '', filt = 'alle', mon = 0, soort = 'alle';
   const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const onBeheerPage = () => /beheer\.html$/.test(location.pathname);
@@ -268,7 +268,104 @@ const Beheer = (() => {
           : '<p class="bh-empty bh-empty-s">Nog geen facturen. Ze komen hier vanzelf zodra je een betaling op Betaald +1 mnd zet.</p>'}</div>
       <p class="bh-note">Facturen blijven bewaard, ook als je een account verwijdert. Dat moet: de Belastingdienst wil ze 7 jaar kunnen zien. Btw-tarief: ${String(btwPct()).replace('.', ',')}%.</p>`;
   }
-  const PARTS = { overzicht, accounts, betalingen, facturen, meldingen, opzeggingen, reviews };
+  /* ---------- Mollie (demo) ---------- */
+  /* Een proefversie van de Mollie-koppeling. Alles blijft op dit apparaat (localStorage): er gaat geen geld over
+     en er verandert niets aan echte accounts. Zodra de serverfunctie draait, komen hier de echte betalingen. */
+  const MK = 'slimzy-mollie-demo';
+  const md = () => { try { const x = JSON.parse(localStorage.getItem(MK)); return x && x.pay ? x : { pay: [], subs: [], n: 0 }; } catch (e) { return { pay: [], subs: [], n: 0 }; } };
+  const mdSave = x => { try { localStorage.setItem(MK, JSON.stringify(x)); } catch (e) { } };
+  const rid = p => p + '_' + Math.random().toString(36).slice(2, 12);
+  const MST = { paid: 'Betaald', failed: 'Mislukt', canceled: 'Geannuleerd', expired: 'Verlopen', refunded: 'Terugbetaald' };
+  const MCL = { paid: 'betaald', failed: 'open', canceled: 'verlopen', expired: 'verlopen', refunded: 'lifetime' };
+  const METH = { ideal: 'iDEAL', creditcard: 'Creditcard', bancontact: 'Bancontact', directdebit: 'SEPA-incasso' };
+  const plusMaand = t => { const d = new Date(t); d.setMonth(d.getMonth() + 1); return d.getTime(); };
+  /* een venster met keuzes; geeft de gekozen waarde terug (of null) */
+  function kies(inner, knoppen, cls) {
+    return new Promise(res => {
+      const ov = h(`<div class="mo-ov"><div class="mo-card ${cls || ''}">${inner}<div class="mo-keuze">${knoppen.map(([v, t, c]) => `<button data-v="${esc(v)}" class="${c || ''}">${t}</button>`).join('')}</div><button class="mo-annul">Annuleren</button></div></div>`);
+      document.body.appendChild(ov);
+      const klaar = v => { ov.remove(); res(v); };
+      $$('[data-v]', ov).forEach(b => b.onclick = () => klaar(b.dataset.v === '' ? null : b.dataset.v));
+      $('.mo-annul', ov).onclick = () => klaar(null);
+      ov.onclick = e => { if (e.target === ov) klaar(null); };
+    });
+  }
+  function mdBetaling(x, sub, seq, method, status) {
+    const now = Date.now(), p = { id: rid('tr'), acc: sub.acc, email: sub.email, amount: prijs(), method, seq, status, when: now, sub: sub.id };
+    if (status === 'paid') { x.n++; p.inv = `DEMO-${String(x.n).padStart(4, '0')}`; p.van = Math.max(now, sub.paidTo || 0); p.tot = plusMaand(p.van); sub.paidTo = p.tot; sub.next = p.tot; }
+    x.pay.unshift(p);
+    return p;
+  }
+  async function demoBetaling(m) {
+    const A = D.acc.filter(a => a.state !== 'beheer');
+    const acc = await kies(`<h3>Nieuwe demo-betaling</h3><p class="mo-p">Kies voor wie. Zo begint een ouder straks een abonnement met de knop <b>Abonneren</b>.</p>`,
+      (A.length ? A.slice(0, 8).map(a => [a.id, `<span class="mo-av">${initial(a)}</span><span>${esc(a.email || 'Nog geen gegevens')}<small>${SN[a.state]}</small></span>`, 'mo-acc']) : [['demo', '<span class="mo-av">D</span><span>familie.devries@voorbeeld.nl<small>Voorbeeld</small></span>', 'mo-acc']]));
+    if (!acc) return;
+    const a = D.acc.find(z => z.id === acc) || { id: 'demo', email: 'familie.devries@voorbeeld.nl' };
+    const bedrag = euro(prijs());
+    const method = await kies(`<span class="mo-tag">Demo van de betaalpagina</span><div class="mo-co"><small>Betalen aan</small><b>Slimzy</b><span class="mo-bedrag">${bedrag}</span><small>Slimzy abonnement, eerste maand</small></div>`,
+      [['ideal', 'iDEAL', 'mo-m'], ['creditcard', 'Creditcard', 'mo-m'], ['bancontact', 'Bancontact', 'mo-m']], 'mo-checkout');
+    if (!method) return;
+    const status = await kies(`<span class="mo-tag">Testmodus</span><h3>Wat gebeurt er met de betaling?</h3><p class="mo-p">In de testmodus van Mollie kies je zelf de uitkomst. Zo kun je alles uitproberen.</p>`,
+      [['paid', 'Betaald', 'mo-ok'], ['failed', 'Mislukt', 'mo-nee'], ['canceled', 'Geannuleerd door de ouder', ''], ['expired', 'Verlopen (niet afgemaakt)', '']]);
+    if (!status) return;
+    const x = md(); let sub = x.subs.find(z => z.acc === a.id && z.status === 'active');
+    const nieuw = !sub; if (!sub) sub = { id: rid('sub'), acc: a.id, email: a.email || '', status: 'pending', since: Date.now() };
+    const p = mdBetaling(x, sub, 'first', method, status);
+    if (status === 'paid') { sub.status = 'active'; sub.mandaat = METH[method]; if (nieuw) x.subs.unshift(sub); }
+    mdSave(x);
+    await kies(status === 'paid'
+      ? `<span class="mo-tag">Dit ziet de ouder</span><div class="mo-klaar ok">${Art.owl('happy', 80)}<h3>Betaling gelukt!</h3><p>Bedankt! Je abonnement loopt nu tot ${dt(p.tot)}. Daarna wordt het elke maand automatisch afgeschreven.</p></div>`
+      : `<span class="mo-tag">Dit ziet de ouder</span><div class="mo-klaar">${Art.owl('sad', 80)}<h3>Betaling ${status === 'failed' ? 'mislukt' : status === 'canceled' ? 'geannuleerd' : 'verlopen'}</h3><p>Er is niets afgeschreven. Je kunt het opnieuw proberen.</p></div>`,
+      [['ok', 'Klaar', 'mo-ok']], 'mo-end');
+    view(m);
+  }
+  function mollie() {
+    const x = md(), now = Date.now(), paid = x.pay.filter(p => p.status === 'paid'), act = x.subs.filter(z => z.status === 'active');
+    const som = paid.reduce((t, p) => t + p.amount, 0), mis = x.pay.filter(p => p.status === 'failed').length, terug = x.pay.filter(p => p.status === 'refunded');
+    const steps = [['Mollie-account aanmaken', 'Met KvK, bankrekening en een goedgekeurde website'], ['Firebase op het Blaze-abonnement', 'Nodig voor de serverfunctie'], ['Geheime sleutel instellen', 'Eerst de testsleutel, later de live-sleutel'], ['Serverfunctie installeren', 'Eén keer vanaf een computer, ongeveer 10 minuten']];
+    return `<div class="bh-panel mo-stat"><div class="bh-ph"><div><h3>Koppeling met Mollie</h3><small>Nog niet gekoppeld. Probeer hieronder alvast hoe het werkt.</small></div><span class="bh-badge proef">Demo-modus</span></div>
+        <ol class="mo-steps">${steps.map(([t, u], k) => `<li><i>${k + 1}</i><span><b>${t}</b><small>${u}</small></span><em>Nog te doen</em></li>`).join('')}</ol></div>
+      <div class="bh-tiles">
+        ${tile('geldzak', euro(som), 'ontvangen (demo)', `${paid.length} ${paid.length === 1 ? 'betaling' : 'betalingen'}`, SC.betaald)}
+        ${tile('kalender', act.length, act.length === 1 ? 'actief abonnement' : 'actieve abonnementen', act.length ? `${euro(act.length * prijs())} per maand` : '', '#6c4cf5')}
+        ${tile('klok', mis, mis === 1 ? 'mislukte betaling' : 'mislukte betalingen', '', '#d1467a')}
+        ${tile('herhaal', euro(terug.reduce((t, p) => t + p.amount, 0)), 'terugbetaald', `${terug.length}x`, SC.lifetime)}</div>
+      <div class="bh-panel mo-act"><div><h3>Uitproberen</h3><p>Doe een betaling zoals een ouder dat straks doet: kies een betaalmethode en de uitkomst. Lukt de betaling, dan start er een maandelijkse incasso.</p></div>
+        <div class="mo-knop"><button class="bh-btn fa-demob" id="monew">Nieuwe demo-betaling</button>${x.pay.length || x.subs.length ? '<button class="bh-btn" id="mowis">Demo leegmaken</button>' : ''}</div></div>
+      <div class="bh-panel"><div class="bh-ph"><div><h3>Abonnementen</h3><small>${act.length ? `${act.length} actief` : 'Nog geen'}</small></div></div>
+        ${x.subs.length ? x.subs.map(z => `<div class="mo-row" data-sub="${esc(z.id)}"><span class="fa-nr">${esc(z.id.slice(0, 12))}</span><span class="fa-wie"><b>${esc(z.email || 'Onbekend')}</b><small>${z.status === 'active' ? `Volgende incasso ${dt(z.next)} · via ${esc(z.mandaat || 'incasso')}` : `Gestopt ${dt(z.stopped)}`}</small></span>
+          <span class="bh-badge ${z.status === 'active' ? 'betaald' : 'verlopen'}">${z.status === 'active' ? 'Actief' : 'Gestopt'}</span>
+          ${z.status === 'active' ? '<span class="mo-acts"><button data-mo="incasso">Incasso nu</button><button data-mo="stop" class="warn">Stoppen</button></span>' : ''}</div>`).join('')
+          : '<p class="bh-empty bh-empty-s">Nog geen abonnementen. Doe een demo-betaling die lukt.</p>'}</div>
+      <div class="bh-panel"><div class="bh-ph"><div><h3>Betalingen</h3><small>${x.pay.length ? `${x.pay.length} in totaal` : 'Nog geen'}</small></div></div>
+        ${x.pay.length ? x.pay.map(pp => `<div class="mo-row" data-pay="${esc(pp.id)}"><span class="fa-nr">${esc(pp.id.slice(0, 12))}</span><span class="fa-wie"><b>${esc(pp.email || 'Onbekend')}</b><small>${dt(pp.when, 1)} · ${METH[pp.method] || pp.method} · ${pp.seq === 'first' ? 'eerste betaling' : 'maandelijkse incasso'}</small></span>
+          <span class="mo-bd"><b>${euro(pp.amount)}</b><span class="bh-badge ${MCL[pp.status]}">${MST[pp.status]}</span></span>
+          ${pp.status === 'paid' ? '<span class="mo-acts"><button data-mo="factuur">Factuur</button><button data-mo="refund" class="warn">Terugbetalen</button></span>' : pp.status === 'refunded' ? '<span class="mo-acts"><button data-mo="factuur">Factuur</button></span>' : ''}</div>`).join('')
+          : '<p class="bh-empty bh-empty-s">Nog geen betalingen.</p>'}</div>
+      <p class="bh-note">Dit is een demo: er gaat geen geld over en echte accounts veranderen niet. De gegevens staan alleen op dit apparaat. Straks doet de serverfunctie dit vanzelf: bij een gelukte betaling schuift "Betaald tot" op, komt er een factuur en loopt de incasso elke maand door.</p>`;
+  }
+  function bindMollie(m) {
+    const nw = $('#monew', m); if (nw) nw.onclick = () => demoBetaling(m);
+    const wis = $('#mowis', m); if (wis) wis.onclick = async () => { if (await ask('Alle demo-betalingen en abonnementen wissen?', 'Wissen', 'Annuleren')) { localStorage.removeItem(MK); view(m); } };
+    $$('[data-mo]', m).forEach(b => b.onclick = async () => {
+      const x = md(), rij = b.closest('.mo-row'), a = b.dataset.mo;
+      if (rij.dataset.sub) {
+        const z = x.subs.find(q => q.id === rij.dataset.sub); if (!z) return;
+        if (a === 'stop') { if (!await ask(`Abonnement van ${esc(z.email)} stoppen? Er wordt daarna niets meer afgeschreven.`, 'Stoppen', 'Annuleren')) return; z.status = 'canceled'; z.stopped = Date.now(); }
+        if (a === 'incasso') {
+          const st = await kies(`<span class="mo-tag">Testmodus</span><h3>Maandelijkse incasso</h3><p class="mo-p">${euro(prijs())} van ${esc(z.email)}. Wat gebeurt er?</p>`, [['paid', 'Gelukt', 'mo-ok'], ['failed', 'Mislukt (te weinig saldo)', 'mo-nee']]);
+          if (!st) return; mdBetaling(x, z, 'recurring', 'directdebit', st); toast(st === 'paid' ? 'Incasso gelukt' : 'Incasso mislukt: de ouder krijgt een mail om opnieuw te betalen', 3500);
+        }
+      } else {
+        const pp = x.pay.find(q => q.id === rij.dataset.pay); if (!pp) return;
+        if (a === 'factuur') return toonFactuur({ nummer: pp.inv, email: pp.email, datum: pp.when, van: pp.van, tot: pp.tot - DAY, omschrijving: 'Slimzy abonnement, 1 maand', bedrag: pp.amount, ex: CFG.prijsInclBtw === false ? prijsEx() : null, btwPct: btwPct(), status: 'betaald' }, true);
+        if (a === 'refund') { if (!await ask(`${euro(pp.amount)} terugbetalen aan ${esc(pp.email)}?`, 'Terugbetalen', 'Annuleren')) return; pp.status = 'refunded'; pp.refundedAt = Date.now(); toast('Terugbetaald'); }
+      }
+      mdSave(x); view(m);
+    });
+  }
+  const PARTS = { overzicht, accounts, betalingen, facturen, mollie, meldingen, opzeggingen, reviews };
 
   /* ---------- acties ---------- */
   async function save(col, id, data) { await F.setDoc(F.doc(Cloud.db, col, id), data, { merge: true }); }
@@ -326,8 +423,8 @@ const Beheer = (() => {
   }
 
   /* ---------- de pagina ---------- */
-  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', facturen: 'Facturen', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews' };
-  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', facturen: 'Facturen maken, bekijken en als PDF bewaren', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website' };
+  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', facturen: 'Facturen', mollie: 'Mollie (demo)', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews' };
+  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', facturen: 'Facturen maken, bekijken en als PDF bewaren', mollie: 'Zo werkt betalen straks, om uit te proberen', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website' };
   function shell(m, inner, nav) {
     const user = Cloud.user ? `<div class="bh-user"><span class="bh-av" style="--c:#ffd32a">${esc(((Cloud.user.email || '?')[0] || '?').toUpperCase())}</span><span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button></div>` : '';
     const dl = standalone() ? '' : `<button class="bh-dl" id="bhdl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>`;
@@ -377,6 +474,7 @@ const Beheer = (() => {
     const n = { meldingen: D.meldingen.filter(x => !x.handled).length, opzeggingen: D.opzeggingen.filter(x => !x.verwerkt).length, reviews: D.reviews.filter(x => !x.approved).length };
     shell(m, `${D.failed.length ? `<p class="bh-warn">Kon niet laden: ${D.failed.join(', ')}. Net nieuwe regels gepubliceerd? Wacht een minuut en tik op Vernieuwen. Blijft dit staan, publiceer dan de nieuwste regels uit firestore.rules. <button class="bh-btn" id="bhre2">Vernieuwen</button></p>` : ''}
       <section class="bh-part bh-p-${tab}">${PARTS[tab]()}</section>`, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i><span>${t}</span>${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</nav>`);
+    bindMollie(m);
     const fd = $('#fademo', m); if (fd) fd.onclick = () => toonFactuur(demoFactuur(), true);
     $$('[data-fa]', m).forEach(b => b.onclick = () => { const f = D.facturen.find(z => z.id === b.dataset.fa); if (f) toonFactuur(f); });
     $$('[data-f]', m).forEach(b => b.onclick = () => { filt = b.dataset.f; Sound.click(); view(m); });
