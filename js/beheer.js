@@ -17,7 +17,7 @@ const Beheer = (() => {
   }
   async function load() {
     const [accounts, data, meldingen, opzeggingen, reviews] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
-    if (!accounts && !meldingen && !reviews) throw new Error('geen toegang');
+    if (!accounts && !meldingen && !reviews) { const e = new Error('geen toegang'); e.code = 'permission-denied'; throw e; }
     const byId = new Map((data || []).map(d => [d.id, d]));
     const now = Date.now();
     const acc = (accounts || []).map(a => {
@@ -131,7 +131,13 @@ const Beheer = (() => {
         if (Cloud.user) await Cloud.signOut(true);
         const r = await F.signInWithEmailAndPassword(Cloud.auth, $('#bhe', m).value.trim(), $('#bhp', m).value);
         Cloud.user = r.user; App.route();
-      } catch (x) { err.textContent = /invalid|wrong|not-found/.test(x && x.code || '') ? 'E-mailadres of wachtwoord klopt niet.' : 'Inloggen lukte niet. Controleer je internet.'; }
+      } catch (x) {
+        const c = (x && x.code) || (x && x.message) || 'onbekend';
+        err.textContent = /invalid|wrong|not-found/.test(c) ? 'E-mailadres of wachtwoord klopt niet. Let op hoofdletters en het uitroepteken.'
+          : /too-many/.test(c) ? 'Te vaak geprobeerd. Wacht een paar minuten.'
+          : /network/.test(c) ? 'Geen verbinding met Firebase. Controleer je internet.'
+          : `Inloggen lukte niet (${c}).`;
+      }
     };
   }
   async function view(m) {
@@ -142,7 +148,9 @@ const Beheer = (() => {
     if (!isAdmin()) return login(m, `Het account ${esc(Cloud.user.email || '')} is geen beheeraccount.`);
     if (!D) {
       shell(m, '<p class="bh-empty">Gegevens laden...</p>');
-      try { await load(); } catch (e) { return shell(m, `<div class="bh-login panel"><h1>Geen toegang</h1><p class="muted">Firestore laat dit account de gegevens niet lezen. Heb je de nieuwe regels uit <b>firestore.rules</b> gepubliceerd in de Firebase-console?</p><button class="btn" id="bhre">Opnieuw proberen</button></div>`), $('#bhre', m).onclick = () => App.route(); }
+      try { await load(); } catch (e) { return shell(m, `<div class="bh-login panel">${Art.owl('think', 80)}<h1>Ingelogd, maar nog geen toegang</h1><p class="muted">Je bent ingelogd als beheerder. Firebase laat de gegevens pas zien als de nieuwe beveiligingsregels zijn gepubliceerd.</p>
+              <ol class="bh-steps"><li>Open de Firebase-console en kies het project <b>slimzy-6313e</b>.</li><li>Ga naar <b>Firestore Database</b> en dan het tabblad <b>Regels</b>.</li><li>Vervang alles door de inhoud van het bestand <b>firestore.rules</b> en klik op <b>Publiceren</b>.</li><li>Wacht een minuut en klik hieronder op Opnieuw proberen.</li></ol>
+              <p class="bh-note">Foutcode: ${esc((e && e.code) || (e && e.message) || '-')}</p><button class="btn primary" id="bhre">Opnieuw proberen</button></div>`), $('#bhre', m).onclick = () => App.route(); }
     }
     const n = { meldingen: D.meldingen.filter(x => !x.handled).length, opzeggingen: D.opzeggingen.filter(x => !x.verwerkt).length, reviews: D.reviews.filter(x => !x.approved).length };
     shell(m, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i>${t}${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}
