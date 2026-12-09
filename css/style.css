@@ -551,7 +551,7 @@ html[data-dir=down]::view-transition-new(main) { animation-name: vtGrow; }
 .install b { color: var(--primary); }
 
 /* Dialoog, toast, confetti */
-.dialog-bg { position: fixed; inset: 0; background: rgba(43, 42, 74, .5); display: grid; place-items: center; z-index: 90; padding: 16px; }
+.dialog-bg { position: fixed; inset: 0; background: rgba(43, 42, 74, .5); display: grid; place-items: center; z-index: 300; padding: 16px; }
 .dialog { max-width: 400px; width: 100%; text-align: center; font-size: 1.2rem; font-weight: 600; }
 .dialog-bg { animation: fadeBg .2s; }
 .dialog-bg.out { opacity: 0; transition: opacity .2s; }
@@ -3174,3 +3174,64 @@ body.sh-in #topbar, body.sh-in #navwrap, body.sh-in #hudwrap { display: none !im
 .enter-swiped { animation: enterSwiped .3s cubic-bezier(.2, .8, .2, 1); }
 @keyframes enterSwiped { from { transform: translate3d(-28px, 0, 0); opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .enter-swiped { animation: none; } }
+/* speelhuis: meubels, inrichten en de meubelwinkel */
+.sh-ghost { position: absolute; left: 0; top: 0; width: 800px; height: 520px; pointer-events: none; overflow: visible; z-index: 9500; }
+.sh-world.build .sh-pi, .sh-world.build .sh-wi { pointer-events: visiblePainted; cursor: grab; }
+@media (hover: hover) { .sh-world.build .sh-pi:hover, .sh-world.build .sh-wi:hover { filter: brightness(1.1) drop-shadow(0 0 5px #ffd32a); } }
+.sh-world.build .sh-it { cursor: crosshair; }
+.sh-world.build > svg.sh-bg { filter: saturate(.85); }
+.sh-lava { animation: shlava 4s ease-in-out infinite; } .sh-lava.l2 { animation-duration: 5.5s; animation-delay: -2s; } .sh-lava.l3 { animation-duration: 3.4s; animation-delay: -1s; }
+@keyframes shlava { 50% { transform: translateY(-14px) scale(1.15); } }
+.sh-note { animation: shnote 2.4s ease-in-out infinite; } @keyframes shnote { 0% { transform: translate(0, 0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(10px, -26px); opacity: 0; } }
+.sh-buildbtn { position: absolute; left: 10px; top: 10px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 1px; border: 0; border-radius: 16px; background: #ffd32a; color: #2d2550; padding: 6px 10px 5px; font: inherit; font-weight: 800; box-shadow: 0 4px 0 rgba(0, 0, 0, .28); cursor: pointer; }
+.sh-buildbtn i, .sh-buildbtn i svg { width: 34px; height: 34px; display: block; } .sh-buildbtn small { font-size: .72rem; }
+.sh-room.building .sh-buildbtn { background: #2ecc71; color: #fff; }
+.sh-buildp { background: #fff; border-radius: 22px 22px 0 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); max-width: 900px; width: 100%; margin: 0 auto; box-shadow: 0 -6px 18px rgba(0, 0, 0, .25); animation: shbpin .3s cubic-bezier(.2, .9, .3, 1.1); color: #2d2550; }
+@keyframes shbpin { from { transform: translateY(40px); opacity: 0; } }
+.sh-bhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sh-bhead b { display: flex; align-items: center; gap: 6px; font-size: 1.05rem; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sh-bhead span { display: flex; gap: 6px; flex: none; } .sh-bhead .btn svg { width: 20px; height: 20px; }
+.sh-bhint { margin: 6px 0; color: #6b6390; font-size: .9rem; }
+.sh-inv { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 6px; scrollbar-width: none; }
+.sh-inv::-webkit-scrollbar { display: none; }
+.sh-invc { position: relative; flex: none; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 3px solid #e3ddff; background: #f8f6ff; border-radius: 16px; padding: 6px 4px; font: inherit; color: #2d2550; cursor: pointer; transition: transform .15s, border-color .15s; }
+.sh-invc span { width: 64px; height: 64px; display: block; } .sh-invc span svg { width: 100%; height: 100%; }
+.sh-invc small { font-size: .68rem; font-weight: 700; line-height: 1.1; text-align: center; max-height: 2.2em; overflow: hidden; }
+.sh-invc em { position: absolute; top: 4px; right: 4px; background: #7b61ff; color: #fff; font-style: normal; font-weight: 800; font-size: .72rem; border-radius: 10px; padding: 0 6px; }
+.sh-invc.on { border-color: #2ecc71; background: #effcf4; transform: translateY(-3px); box-shadow: 0 4px 0 #27b862; }
+.sh-shop { width: min(820px, 100%); }
+.sh-shophd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 44px; }
+.sh-shophd h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.sh-coins { display: flex; align-items: center; gap: 4px; background: #fff4c2; border-radius: 14px; padding: 4px 12px; font-size: 1.1rem; }
+.sh-coins i, .sh-coins i svg { width: 22px; height: 22px; display: block; }
+.sh-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 12px -4px 4px; padding: 2px 4px 6px; scrollbar-width: none; }
+.sh-tabs::-webkit-scrollbar { display: none; }
+.sh-tabs button { flex: none; border: 0; border-radius: 14px; padding: 8px 12px; background: #f0ecff; color: #2d2550; font: inherit; font-weight: 700; cursor: pointer; }
+.sh-tabs button.on { background: #7b61ff; color: #fff; box-shadow: 0 3px 0 #5a43d6; }
+.sh-tabs button[data-t="dag"] { background: #ffe0ef; } .sh-tabs button[data-t="dag"].on { background: #ff5fa2; box-shadow: 0 3px 0 #d63d80; }
+.sh-shopsub { margin: 4px 0 10px; }
+.sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.sh-fc { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; background: #f8f6ff; border: 3px solid #ece6ff; border-radius: 18px; padding: 8px 8px 10px; animation: shfrin .3s ease-out; }
+.sh-fc.day { background: linear-gradient(180deg, #fff0f7, #f8f6ff); border-color: #ffd0e6; }
+.sh-fpic { width: 100%; aspect-ratio: 1; display: block; background: radial-gradient(circle at 50% 60%, #fff 0, #fff 45%, transparent 70%); border-radius: 14px; }
+.sh-fpic svg { width: 100%; height: 100%; display: block; }
+.sh-fc b { font-size: .92rem; color: #2d2550; line-height: 1.15; }
+.sh-fc small { font-size: .72rem; color: #6b6390; font-weight: 600; }
+.sh-have { position: absolute; top: 6px; left: 6px; background: #2ecc71; color: #fff; font-style: normal; font-weight: 800; font-size: .75rem; border-radius: 10px; padding: 1px 7px; }
+.sh-fbuy { margin-top: 4px; display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 12px; background: #2ecc71; color: #fff; font: inherit; font-weight: 800; padding: 6px 14px; box-shadow: 0 3px 0 #1f9d55; cursor: pointer; }
+.sh-fbuy i, .sh-fbuy i svg { width: 18px; height: 18px; display: block; }
+.sh-fbuy.cant { background: #c9c3dc; box-shadow: 0 3px 0 #a8a1c2; }
+.sh-fbuy:active { transform: translateY(2px); box-shadow: none; }
+.sh-fshop h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.sh-fprev { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 8px 0 12px; }
+.sh-fprev span { aspect-ratio: 1; background: #f4f1ff; border-radius: 12px; display: block; } .sh-fprev svg { width: 100%; height: 100%; display: block; }
+@media (max-width: 520px) { .sh-fprev { grid-template-columns: repeat(4, 1fr); } .sh-grid { grid-template-columns: repeat(2, 1fr); } .sh-buildbtn { padding: 4px 8px; } .sh-buildbtn i, .sh-buildbtn i svg { width: 28px; height: 28px; } }
+.sh-bottom[hidden], .sh-buildp[hidden] { display: none; }
+@media (max-width: 520px) {
+  .sh-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .sh-fc { padding: 5px 4px 7px; border-radius: 14px; border-width: 2px; }
+  .sh-fc b { font-size: .74rem; } .sh-fc small { display: none; }
+  .sh-fbuy { padding: 4px 8px; font-size: .85rem; } .sh-fbuy i, .sh-fbuy i svg { width: 15px; height: 15px; }
+  .sh-shophd h2 { font-size: 1.25rem; } .sh-tabs button { padding: 6px 10px; font-size: .85rem; }
+  .sh-bhead b { font-size: .92rem; }
+}

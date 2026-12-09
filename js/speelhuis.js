@@ -402,6 +402,212 @@ const Speelhuis = (() => {
   Object.values(ROOMS).forEach(R => R.items.forEach(it => { it.w = it.w || 1; it.d = it.d || 1; }));
   const owned = p => H(p).rooms || (H(p).rooms = []);
   const houseRooms = p => [...BASE, ...owned(p).filter(id => room(id))];
+
+  /* ---------- meubels: kopen met munten en zelf je kamers inrichten ----------
+     Elk meubel heeft een basis (tekening, grootte, wat je ermee kunt doen) en vaak een paar kleuren.
+     De eerste kleuren liggen altijd in de winkel; de andere kleuren en de bijzondere meubels komen langs
+     in de dagwinkel: elke dag 20 andere meubels. Wat je koopt, komt in je opslag (inv); wat je neerzet,
+     staat in je huis (place) en zien je vrienden ook. */
+  const KL = [['rood', '#ff6b6b'], ['blauw', '#4c9aff'], ['geel', '#ffd32a'], ['groen', '#2ecc71'], ['paars', '#a259ff'], ['roze', '#ff8fc7'], ['oranje', '#ff9f43'], ['turkoois', '#2ad4c4'], ['zwart', '#4a4560'], ['wit', '#f4f1ff']];
+  const kl = (...names) => names.map(n => KL.find(k => k[0] === n));
+  const shadowF = (x, y, w, d) => flat(quadA(x + .1, y + .12, w - .06, d - .06, 0), 'rgba(45,37,80,.16)');
+  const gloss = (x0, x1, y, z) => ln([x0, y, z], [x1, y, z], 'stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"');
+  const seatSpot = (x, y, z, act = 'zit', dx = .5, dy = .6) => ({ name: act === 'zit' ? 'Gaan zitten' : 'Erop', seat: 1, spots: [{ t: [x, y], act, at: [x + dx, y + dy, z] }] });
+  const front = (x, y, act, name, n = 1, back = 0) => ({ name, spots: rng(n, i => ({ t: [x + i, y + 1], act, ...(back ? { back: 1 } : {}) })) });
+  const FB = [
+    /* ---- zitten ---- */
+    { id: 'stoel', name: 'Stoel', cat: 'zit', price: 20, h: 70, colors: kl('rood', 'blauw', 'groen', 'geel', 'paars', 'roze', 'zwart'),
+      draw: (x, y, c) => { const L = (a, b) => box(a, b, .08, .08, 0, 18, '#8d5a2b'); return L(x + .2, y + .2) + L(x + .72, y + .2) + L(x + .2, y + .72) + L(x + .72, y + .72) + box(x + .15, y + .15, .7, .7, 18, 6, c) + gloss(x + .2, x + .8, y + .85, 24) + box(x + .15, y + .15, .7, .12, 24, 36, shade(c, -6)) + flat(faceY(x + .25, x + .75, y + .27, 40, 52), '#fff', 'opacity=".35"'); },
+      use: (x, y) => seatSpot(x, y, 24) },
+    { id: 'fauteuil', name: 'Fauteuil', cat: 'zit', price: 40, h: 70, colors: kl('paars', 'rood', 'blauw', 'groen', 'oranje', 'roze', 'turkoois'),
+      draw: (x, y, c) => box(x + .08, y + .08, .84, .84, 0, 20, shade(c, -8)) + box(x + .08, y + .08, .84, .24, 20, 32, shade(c, -4)) + box(x + .08, y + .32, .18, .6, 20, 14, c) + box(x + .26, y + .32, .48, .56, 20, 7, shade(c, 14)) + box(x + .74, y + .32, .18, .6, 20, 14, c) + gloss(x + .3, x + .7, y + .88, 27),
+      use: (x, y) => seatSpot(x, y, 26) },
+    { id: 'bank2', name: 'Bank', cat: 'zit', price: 60, w: 2, h: 70, colors: kl('paars', 'rood', 'blauw', 'groen', 'geel', 'roze', 'zwart'),
+      draw: (x, y, c) => DRAW.bank({ x, y, w: 2, c }), use: (x, y) => ({ name: 'Op de bank zitten', seat: 1, spots: rng(2, i => ({ t: [x + i, y], act: 'zit', at: [x + i + .5, y + .62, 18] })) }) },
+    { id: 'bank3', name: 'Grote bank', cat: 'zit', price: 85, w: 3, h: 70, colors: kl('blauw', 'groen', 'oranje', 'paars', 'turkoois'),
+      draw: (x, y, c) => DRAW.bank({ x, y, w: 3, c }), use: (x, y) => ({ name: 'Op de bank zitten', seat: 1, spots: rng(3, i => ({ t: [x + i, y], act: 'zit', at: [x + i + .5, y + .62, 18] })) }) },
+    { id: 'hoekbank', name: 'Zijbank', cat: 'zit', price: 60, d: 2, h: 70, colors: kl('rood', 'paars', 'blauw', 'roze', 'groen'),
+      draw: (x, y, c) => DRAW.lounge({ x, y, d: 2, c }), use: (x, y) => ({ name: 'Even zitten', seat: 1, spots: rng(2, i => ({ t: [x, y + i], act: 'zit', at: [x + .66, y + i + .5, 18] })) }) },
+    { id: 'zitzak', name: 'Zitzak', cat: 'zit', price: 25, h: 50, colors: kl('rood', 'groen', 'blauw', 'geel', 'roze', 'paars', 'oranje', 'turkoois'),
+      draw: (x, y, c) => DRAW.zitzak({ x, y, c }), use: (x, y) => seatSpot(x, y, 8, 'zit', .5, .5) },
+    { id: 'kruk', name: 'Kruk', cat: 'zit', price: 15, h: 50, colors: kl('rood', 'geel', 'blauw', 'groen', 'wit'),
+      draw: (x, y, c) => cyl(x + .5, y + .5, 0, .2, 4, '#8a84b0') + cyl(x + .5, y + .5, 4, .06, 16, '#8a84b0') + cyl(x + .5, y + .5, 20, .3, 7, c) + at(x + .5, y + .5, 27, '<path d="M-8 -2 q6 -3 12 -2" stroke="#fff" stroke-width="2.5" fill="none" opacity=".6" stroke-linecap="round"/>'),
+      use: (x, y) => seatSpot(x, y, 28, 'zit', .5, .5) },
+    { id: 'troon', name: 'Troon', cat: 'zit', price: 120, dag: 1, h: 100, draw: (x, y) => DRAW.troon({ x, y }), use: (x, y) => ({ name: 'Op de troon zitten', seat: 1, spots: [{ t: [x, y], act: 'zit', at: [x + .5, y + .58, 24] }] }) },
+    { id: 'boomstam', name: 'Boomstam', cat: 'zit', price: 25, dag: 1, h: 40, draw: (x, y) => DRAW.boomstam({ x, y }), use: (x, y) => seatSpot(x, y, 16, 'zit', .5, .5) },
+    { id: 'schommelstoel', name: 'Hangstoel', cat: 'zit', price: 75, dag: 1, h: 120, colors: kl('wit', 'roze', 'turkoois'),
+      draw: (x, y, c) => { const [cx, cy] = P(x + .5, y + .5, 100); return ell(x + .5, y + .5, 0, .34, '#8a84b0') + box(x + .47, y + .47, .06, .06, 0, 112, '#8a84b0') + `<path d="M${r1(cx)} ${r1(cy - 12)} q10 -12 22 -4" fill="none" stroke="#2d2550" stroke-width="4" stroke-linecap="round"/>` + at(x + .5, y + .5, 18, `<g class="sh-sway slow"><path d="M-24 -10 C-26 -48 26 -48 24 -10 C18 6 -18 6 -24 -10Z" fill="${c}" ${OL}/><path d="M-18 -10 C-16 -2 16 -2 18 -10" fill="${shade(c, -14)}" ${OL1}/><path d="M-10 -34 q8 -6 18 -2" stroke="#fff" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/><path d="M0 -40 V-80" stroke="#2d2550" stroke-width="2.5"/></g>`); },
+      use: (x, y) => seatSpot(x, y, 22, 'zit', .5, .55) },
+    /* ---- tafels en kasten ---- */
+    { id: 'rondetafel', name: 'Ronde tafel', cat: 'tafel', price: 30, h: 60, colors: kl('wit', 'geel', 'turkoois', 'roze'),
+      draw: (x, y, c) => cyl(x + .5, y + .5, 0, .22, 3, '#5a4e8c') + cyl(x + .5, y + .5, 3, .06, 22, '#5a4e8c') + cyl(x + .5, y + .5, 25, .42, 5, c) + cyl(x + .4, y + .42, 30, .07, 9, '#fff') + at(x + .62, y + .55, 30, `<circle r="5" fill="#ff6b6b" ${OL1}/><path d="M0 -5 q2 -3 4 -3" stroke="#2ecc71" stroke-width="2" fill="none"/>`) },
+    { id: 'eettafel', name: 'Eettafel', cat: 'tafel', price: 45, w: 2, h: 60, draw: (x, y) => DRAW.tafel({ x, y, w: 2, d: 1 }) },
+    { id: 'bureau', name: 'Bureau met laptop', cat: 'tafel', price: 70, w: 2, h: 80, colors: kl('wit', 'blauw', 'roze', 'zwart'),
+      draw: (x, y, c) => box(x + .05, y + .1, .14, .8, 0, 28, shade(c, -12)) + box(x + 1.81, y + .1, .14, .8, 0, 28, shade(c, -12)) + box(x + 1.25, y + .14, .52, .72, 0, 28, shade(c, -6)) + flat(faceY(x + 1.3, x + 1.72, y + .86, 14, 16), '#2d2550') + box(x + .02, y + .06, 1.96, .88, 28, 5, c) + gloss(x + .1, x + 1.9, y + .94, 33) + box(x + .55, y + .3, .7, .42, 33, 2, '#5a5f7a') + poly(faceY(x + .55, x + 1.25, y + .3, 35, 70), '#2d2550') + flat(faceY(x + .6, x + 1.2, y + .3, 39, 66), '#5cc8ff', 'class="sh-arc"') + at(x + .9, y + .3, 52, '<circle r="3" fill="#fff" opacity=".8"/>'),
+      use: (x, y) => front(x, y, 'game', 'Achter de laptop', 2, 1) },
+    { id: 'kledingkast', name: 'Kledingkast', cat: 'tafel', price: 55, h: 125, colors: kl('wit', 'roze', 'blauw', 'geel', 'groen'),
+      draw: (x, y, c) => box(x + .06, y + .12, .88, .8, 0, 108, c) + ln([x + .5, y + .92, 8], [x + .5, y + .92, 102], 'stroke="#2d2550" stroke-width="2"') + at(x + .43, y + .92, 56, `<circle r="2.5" fill="#ffd32a" ${OL1}/>`) + at(x + .57, y + .92, 56, `<circle r="2.5" fill="#ffd32a" ${OL1}/>`) + box(x + .02, y + .08, .96, .88, 108, 6, shade(c, -8)) + flat(faceY(x + .12, x + .3, y + .92, 20, 96), '#fff', 'opacity=".28"') },
+    { id: 'boekenkast', name: 'Boekenkast', cat: 'tafel', price: 50, d: 2, h: 125, draw: (x, y) => DRAW.kast({ x, y, d: 2 }), use: (x, y) => ({ name: 'Een boek lezen', spots: rng(2, i => ({ t: [x + 1, y + i], act: 'lees' })) }) },
+    { id: 'ladekast', name: 'Ladekast', cat: 'tafel', price: 35, h: 70, colors: kl('wit', 'geel', 'turkoois', 'roze', 'oranje'),
+      draw: (x, y, c) => { let s = box(x + .08, y + .15, .84, .72, 0, 48, c); [8, 22, 36].forEach(z => s += poly(faceY(x + .16, x + .84, y + .87, z, z + 11), shade(c, 8)) + at(x + .5, y + .87, z + 6, `<circle r="2.2" fill="#2d2550"/>`)); return s + at(x + .5, y + .5, 48, `<rect x="-8" y="-16" width="16" height="16" rx="3" fill="#ffd8a8" ${OL1}/><circle cy="-8" r="3" fill="#ff6b6b"/>`); } },
+    { id: 'tvmeubel', name: 'Tv met kastje', cat: 'tafel', price: 90, w: 2, h: 95, colors: kl('wit', 'zwart', 'blauw'),
+      draw: (x, y, c) => box(x + .05, y + .12, 1.9, .66, 0, 24, c) + poly(faceY(x + .2, x + 1.8, y + .78, 6, 18), shade(c, 10)) + box(x + .9, y + .3, .2, .2, 24, 6, '#2d2550') + box(x + .25, y + .3, 1.5, .1, 30, 54, '#2d2550') + flat(faceY(x + .32, x + 1.68, y + .4, 35, 80), '#4c9aff', 'class="sh-tv"') + onWall('r', x + 1, y + .4, 58, '<circle cx="-14" cy="-4" r="5" fill="#ffd32a"/><path d="M-30 14 L-14 2 L-2 10 L10 -2 L30 14Z" fill="#2ecc71"/>') + flat(faceY(x + 1.2, x + 1.6, y + .4, 70, 78), '#fff', 'opacity=".3"'),
+      use: (x, y) => front(x, y, 'kijk', 'Tv kijken', 2, 1) },
+    /* ---- slapen ---- */
+    { id: 'bed', name: 'Bed', cat: 'slaap', price: 80, d: 2, h: 70, colors: kl('blauw', 'roze', 'groen', 'paars', 'geel', 'rood'),
+      draw: (x, y, c) => box(x + .04, y + .02, .92, .12, 0, 52, '#a8734a') + box(x + .06, y + .1, .88, 1.85, 0, 16, '#b07a4c') + box(x + .1, y + .14, .8, 1.76, 16, 8, '#ffffff') + box(x + .2, y + .2, .6, .4, 24, 7, '#f4f1ff') + box(x + .08, y + .7, .84, 1.24, 16, 12, c) + flat(faceY(x + .08, x + .92, y + 1.94, 18, 22), '#fff', 'opacity=".4"') + box(x + .04, y + 1.86, .92, .1, 0, 30, '#a8734a') + gloss(x + .14, x + .86, y + .74, 28),
+      use: (x, y) => ({ name: 'Op bed zitten', seat: 1, spots: [{ t: [x, y + 1], act: 'zit', at: [x + .5, y + 1.2, 28] }] }) },
+    { id: 'stapelbed', name: 'Stapelbed', cat: 'slaap', price: 140, dag: 1, d: 2, h: 140, colors: kl('rood', 'blauw', 'groen'),
+      draw: (x, y, c) => { const post = (a, b) => box(a, b, .1, .1, 0, 118, '#a8734a'); return post(x + .04, y + .04) + post(x + .86, y + .04) + box(x + .1, y + .1, .8, 1.8, 10, 8, '#fff') + box(x + .1, y + .7, .8, 1.2, 10, 10, shade(c, 20)) + box(x + .1, y + .1, .8, 1.8, 70, 8, '#fff') + box(x + .1, y + .7, .8, 1.2, 70, 10, c) + box(x + .2, y + .2, .6, .36, 78, 7, '#f4f1ff') + post(x + .04, y + 1.86) + post(x + .86, y + 1.86) + rail([x + .92, y + 1.2, 0], [x + .92, y + 1.2, 80], '#ffd32a', 3) + rail([x + .92, y + 1.6, 0], [x + .92, y + 1.6, 80], '#ffd32a', 3) + [20, 40, 60].map(z => ln([x + .92, y + 1.2, z], [x + .92, y + 1.6, z], 'stroke="#2d2550" stroke-width="3"')).join(''); },
+      use: (x, y) => ({ name: 'Op bed zitten', seat: 1, spots: [{ t: [x, y + 1], act: 'zit', at: [x + .5, y + 1.2, 22] }] }) },
+    /* ---- lampen ---- */
+    { id: 'staandelamp', name: 'Staande lamp', cat: 'licht', price: 35, h: 115, colors: kl('geel', 'roze', 'turkoois', 'wit', 'oranje'),
+      draw: (x, y, c) => { const [cx, cy] = P(x + .5, y + .5, 90); return `<circle class="sh-glow" cx="${r1(cx)}" cy="${r1(cy - 10)}" r="46" fill="#fff3a0" opacity=".3"/>` + ell(x + .5, y + .5, 0, .22, '#8a84b0') + box(x + .47, y + .47, .06, .06, 0, 90, '#8a84b0') + `<path d="M${r1(cx - 22)} ${r1(cy + 2)} L${r1(cx + 22)} ${r1(cy + 2)} L${r1(cx + 13)} ${r1(cy - 28)} L${r1(cx - 13)} ${r1(cy - 28)}Z" fill="${c}" ${OL}/><path d="M${r1(cx - 8)} ${r1(cy - 22)} L${r1(cx - 13)} ${r1(cy - 2)}" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>`; } },
+    { id: 'lavalamp', name: 'Lavalamp', cat: 'licht', price: 30, h: 70, colors: kl('rood', 'paars', 'groen', 'blauw', 'roze', 'oranje'),
+      draw: (x, y, c) => at(x + .5, y + .5, 0, `<circle class="sh-glow" cy="-30" r="30" fill="${c}" opacity=".25"/><path d="M-9 0 L-11 -8 L11 -8 L9 0Z" fill="#8a84b0" ${OL}/><path d="M-10 -8 C-14 -26 -7 -42 -5 -48 L5 -48 C7 -42 14 -26 10 -8Z" fill="${shade(c, 40)}" ${OL}/><circle class="sh-lava" cy="-16" r="5" fill="${c}"/><circle class="sh-lava l2" cx="2" cy="-30" r="4" fill="${c}"/><circle class="sh-lava l3" cx="-3" cy="-24" r="3" fill="${c}"/><path d="M-6 -48 L-5 -56 L5 -56 L6 -48Z" fill="#8a84b0" ${OL}/><path d="M-6 -36 q-1 -6 1 -10" stroke="#fff" stroke-width="2" fill="none" opacity=".7" stroke-linecap="round"/>`) },
+    { id: 'discobol', name: 'Mini-discobal', cat: 'licht', price: 65, dag: 1, h: 80, draw: (x, y) => cyl(x + .5, y + .5, 0, .2, 10, '#2d2550') + box(x + .47, y + .47, .06, .06, 10, 26, '#8a84b0') + at(x + .5, y + .5, 52, `<g class="sh-dball"><circle r="16" fill="#d6dbf2" ${OL}/><path d="M-16 0 H16 M-14 -8 H14 M-14 8 H14 M0 -16 V16 M-8 -14 Q-12 0 -8 14 M8 -14 Q12 0 8 14" stroke="#9aa3c7" stroke-width="1.2" fill="none"/><circle cx="-5" cy="-6" r="3" fill="#fff"/></g>`) + at(x + .5, y + .5, 52, `<circle class="sh-spark" cx="-26" cy="8" r="2.5" fill="#ff5fa2"/><circle class="sh-spark" cx="24" cy="-6" r="2.5" fill="#4c9aff" style="animation-delay:-.6s"/><circle class="sh-spark" cx="18" cy="16" r="2" fill="#ffd32a" style="animation-delay:-1.2s"/>`) },
+    /* ---- planten ---- */
+    { id: 'plant', name: 'Kamerplant', cat: 'plant', price: 20, vast: 1, h: 75, draw: (x, y) => DRAW.plant({ x, y }) },
+    { id: 'cactus', name: 'Cactus', cat: 'plant', price: 20, h: 70, colors: kl('oranje', 'roze', 'blauw'),
+      draw: (x, y, c) => cyl(x + .5, y + .5, 0, .24, 18, c) + at(x + .5, y + .5, 18, `<path d="M-7 0 V-38 a7 7 0 0 1 14 0 V0Z" fill="#48c96a" ${OL}/><path d="M-7 -16 H-14 V-28 a4 4 0 0 1 8 0" fill="#48c96a" ${OL}/><path d="M7 -22 H14 V-34 a4 4 0 0 1 -8 0" fill="#48c96a" ${OL}/><path d="M-2 -8 V-34 M3 -10 V-32" stroke="#2e9e4f" stroke-width="1.5"/><circle cy="-46" r="4" fill="#ff8fc7" ${OL1}/>`) },
+    { id: 'bloemen', name: 'Bloemen', cat: 'plant', price: 20, h: 60, colors: kl('rood', 'geel', 'roze', 'paars', 'wit'),
+      draw: (x, y, c) => cyl(x + .5, y + .5, 0, .2, 16, '#4c9aff') + at(x + .5, y + .5, 16, [[-10, -30], [0, -38], [10, -28], [-4, -22], [6, -18]].map(([a, b], i) => `<path d="M0 0 Q${a / 2} ${b / 2} ${a} ${b}" stroke="#2e9e4f" stroke-width="2.5" fill="none"/><g transform="translate(${a} ${b})">${[0, 72, 144, 216, 288].map(r => `<ellipse cy="-4" rx="3" ry="4.5" fill="${i % 2 ? shade(c, 18) : c}" ${OL1} transform="rotate(${r})"/>`).join('')}<circle r="2.4" fill="#ffd32a"/></g>`).join('')) },
+    { id: 'monstera', name: 'Grote plant', cat: 'plant', price: 35, h: 100, draw: (x, y) => { const [cx, cy] = P(x + .5, y + .5, 26); return cyl(x + .5, y + .5, 0, .3, 26, '#f4f1ff') + `<g class="sh-sway slow">${[[-40, -30, -30], [40, -32, 30], [-14, -58, -10], [18, -54, 14], [0, -36, 0]].map(([a, b, r]) => `<g transform="translate(${r1(cx + a / 2)} ${r1(cy + b / 2)}) rotate(${r})"><path d="M0 18 C-24 4 -20 -24 0 -26 C20 -24 24 4 0 18Z" fill="#2e9e4f" ${OL}/><path d="M0 16 V-22 M0 0 L-10 -8 M0 -8 L10 -16" stroke="#2d2550" stroke-width="1.5" fill="none"/></g>`).join('')}</g>`; } },
+    { id: 'palm', name: 'Palmboom', cat: 'plant', price: 55, dag: 1, h: 120, draw: (x, y) => DRAW.palm({ x, y }) },
+    { id: 'boom', name: 'Boompje', cat: 'plant', price: 50, dag: 1, h: 130, draw: (x, y) => DRAW.boom({ x, y }) },
+    /* ---- spelen ---- */
+    { id: 'arcade', name: 'Spelkast', cat: 'spel', price: 110, h: 115, draw: (x, y) => DRAW.arcade({ x, y }), use: (x, y) => ({ name: 'Een spelletje spelen', spots: [{ t: [x + 1, y], act: 'game' }] }) },
+    { id: 'jukebox', name: 'Jukebox', cat: 'spel', price: 95, h: 100, colors: kl('rood', 'blauw', 'paars'),
+      draw: (x, y, c) => box(x + .12, y + .2, .76, .64, 0, 56, c) + at(x + .5, y + .84, 56, `<path d="M-22 0 V-12 A22 18 0 0 1 22 -12 V0Z" fill="${shade(c, 20)}" ${OL}/><path class="sh-neon" d="M-16 -2 V-12 A16 12 0 0 1 16 -12 V-2" fill="none" stroke="#ffd32a" stroke-width="3"/>`) + poly(faceY(x + .22, x + .78, y + .84, 12, 48), '#2d2550') + ['#ff5fa2', '#4c9aff', '#2ecc71'].map((k, i) => flat(faceY(x + .28, x + .72, y + .84, 18 + i * 9, 22 + i * 9), k, `class="sh-neon" style="animation-delay:${i * .3}s"`)).join('') + at(x + .5, y + .84, 80, '<g class="sh-note"><path d="M0 0 V-12 L8 -14 V-2" stroke="#2d2550" stroke-width="2" fill="none"/><circle cx="-2" cy="0" r="3" fill="#2d2550"/><circle cx="6" cy="-2" r="3" fill="#2d2550"/></g>'),
+      use: (x, y) => front(x, y, 'dans', 'Dansen bij de muziek') },
+    { id: 'piano', name: 'Piano', cat: 'spel', price: 120, w: 2, h: 90, colors: kl('zwart', 'wit', 'rood'),
+      draw: (x, y, c) => { let s = box(x + .1, y + .55, .1, .3, 0, 32, '#2d2550') + box(x + 1.8, y + .55, .1, .3, 0, 32, '#2d2550') + box(x + .05, y + .05, 1.9, .5, 0, 74, c) + box(x + .05, y + .55, 1.9, .34, 30, 6, c) + box(x + .15, y + .55, 1.7, .26, 36, 2, '#ffffff'); for (let i = 0; i < 12; i++) if (i % 7 !== 2 && i % 7 !== 6) s += box(x + .22 + i * .14, y + .55, .07, .14, 38, 3, '#2d2550'); return s + gloss(x + .1, x + 1.9, y + .55, 74) + at(x + 1, y + .3, 74, `<rect x="-10" y="-14" width="20" height="14" rx="2" fill="#fff" ${OL1}/><path d="M-6 -10 H6 M-6 -6 H6" stroke="#2d2550" stroke-width="1.2"/>`); },
+      use: (x, y) => front(x, y, 'dj', 'Piano spelen', 2, 1) },
+    { id: 'hobbelpaard', name: 'Hobbelpaard', cat: 'spel', price: 45, h: 70, draw: (x, y) => DRAW.paard({ x, y }), use: (x, y) => ({ name: 'Hobbelen', seat: 1, spots: [{ t: [x, y], act: 'hobbel', at: [x + .5, y + .5, 18] }] }) },
+    { id: 'trampoline', name: 'Trampoline', cat: 'spel', price: 100, w: 2, d: 2, flat: 1, h: 40, draw: (x, y) => DRAW.tramp({ x, y }), use: (x, y) => ({ name: 'Trampolinespringen', spots: [{ t: [x, y], act: 'spring', at: [x + 1, y + 1, 16] }] }) },
+    { id: 'ballenbak', name: 'Ballenbak', cat: 'spel', price: 150, w: 3, d: 3, flat: 1, h: 50, dag: 1, draw: (x, y) => DRAW.ballenbak({ x, y, w: 3, d: 3 }), use: () => ({ area: 'bal', name: 'In de ballenbak' }) },
+    { id: 'dansvloer', name: 'Dansvloer', cat: 'spel', price: 130, w: 3, d: 3, flat: 1, h: 20, dag: 1, draw: (x, y) => DRAW.dansvloer({ x, y, w: 3, d: 3 }), use: () => ({ area: 'dans', name: 'Dansen' }) },
+    { id: 'teleport', name: 'Teleporter', cat: 'spel', price: 90, flat: 1, h: 90, dag: 1, draw: (x, y) => DRAW.teleport({ x, y }), use: () => ({ area: 'draai', name: 'Teleporteren' }) },
+    { id: 'schommel', name: 'Schommel', cat: 'spel', price: 85, h: 125, dag: 1, draw: (x, y) => DRAW.schommel({ x, y }), use: (x, y) => ({ name: 'Schommelen', seat: 1, spots: [{ t: [x, y], act: 'schommel', at: [x + .5, y + .5, 22] }] }) },
+    { id: 'zwembadje', name: 'Zwembadje', cat: 'spel', price: 95, w: 2, d: 2, flat: 1, h: 40, dag: 1, draw: (x, y) => DRAW.bad({ x, y }), use: () => ({ area: 'zwem', name: 'Pootjebaden' }) },
+    { id: 'dj', name: 'DJ-tafel', cat: 'spel', price: 140, w: 3, h: 70, dag: 1, draw: (x, y) => DRAW.dj({ x, y, w: 3 }), use: (x, y) => ({ name: 'DJ zijn', spots: [{ t: [x + 1, y + 1], act: 'dj' }] }) },
+    { id: 'speaker', name: 'Grote speaker', cat: 'spel', price: 40, h: 95, dag: 1, draw: (x, y) => DRAW.speaker({ x, y }) },
+    { id: 'strandbal', name: 'Strandbal', cat: 'spel', price: 10, h: 40, dag: 1, draw: (x, y) => DRAW.strandbal({ x, y }) },
+    { id: 'robot', name: 'Robot', cat: 'spel', price: 70, h: 85, dag: 1, draw: (x, y) => DRAW.robot({ x, y }) },
+    /* ---- eten en snoep ---- */
+    { id: 'koelkast', name: 'Koelkast', cat: 'eten', price: 60, h: 125, colors: kl('wit', 'roze', 'turkoois', 'geel'),
+      draw: (x, y, c) => box(x + .1, y + .12, .8, .76, 0, 112, c) + ln([x + .1, y + .88, 74], [x + .9, y + .88, 74], 'stroke="#2d2550" stroke-width="2"') + box(x + .72, y + .88, .05, .03, 30, 30, '#8a84b0') + box(x + .72, y + .88, .05, .03, 82, 20, '#8a84b0') + onWall('r', x + .4, y + .88, 50, `<circle cx="-6" r="4" fill="#ff6b6b" ${OL1}/><rect x="2" y="-10" width="9" height="9" rx="2" fill="#4c9aff" ${OL1}/><path d="M-8 14 l4 -4 l4 4" stroke="#2ecc71" stroke-width="3" fill="none"/>`) + flat(faceY(x + .16, x + .3, y + .88, 10, 104), '#fff', 'opacity=".35"'),
+      use: (x, y) => front(x, y, 'ijs', 'Een ijsje pakken') },
+    { id: 'snoepautomaat', name: 'Kauwgomautomaat', cat: 'eten', price: 55, h: 95, draw: (x, y) => DRAW.snoepauto({ x, y }), use: (x, y) => front(x, y, 'snoep', 'Een kauwgombal halen') },
+    { id: 'popcorn', name: 'Popcornmachine', cat: 'eten', price: 60, h: 100, dag: 1, draw: (x, y) => DRAW.popcorn({ x, y }), use: (x, y) => front(x, y, 'popcorn', 'Popcorn halen') },
+    { id: 'ijskar', name: 'IJskar', cat: 'eten', price: 120, w: 2, h: 115, dag: 1, draw: (x, y) => DRAW.ijskar({ x, y, w: 2 }), use: (x, y) => front(x, y, 'ijs', 'Een ijsje halen', 2) },
+    { id: 'taart', name: 'Feesttaart', cat: 'eten', price: 50, w: 2, h: 80, dag: 1, draw: (x, y) => DRAW.taart({ x, y, w: 2 }), use: (x, y) => front(x, y, 'snoep', 'Een stukje taart', 2) },
+    { id: 'lolly', name: 'Reuzelolly', cat: 'eten', price: 30, h: 120, dag: 1, colors: kl('roze', 'blauw', 'groen', 'oranje'), draw: (x, y, c) => DRAW.lolly({ x, y, c }) },
+    /* ---- dieren ---- */
+    { id: 'kat', name: 'Poes in mandje', cat: 'dier', price: 45, h: 50, draw: (x, y) => DRAW.kat({ x, y }) },
+    { id: 'beer', name: 'Knuffelbeer', cat: 'dier', price: 25, h: 75, draw: (x, y) => DRAW.beer({ x, y }) },
+    { id: 'hond', name: 'Hond in mand', cat: 'dier', price: 50, h: 55, colors: kl('blauw', 'rood', 'groen'),
+      draw: (x, y, c) => at(x + .5, y + .5, 0, `<ellipse cy="-2" rx="28" ry="11" fill="${c}" ${OL}/><ellipse cy="-6" rx="21" ry="7" fill="${shade(c, -24)}"/><g class="sh-breath"><ellipse cx="2" cy="-12" rx="15" ry="9" fill="#e0a868" ${OL}/><circle cx="-11" cy="-20" r="9" fill="#e0a868" ${OL}/><ellipse cx="-17" cy="-22" rx="4" ry="7" fill="#8a5a2b" ${OL1} transform="rotate(20 -17 -22)"/><ellipse cx="-6" cy="-24" rx="4" ry="7" fill="#8a5a2b" ${OL1} transform="rotate(-15 -6 -24)"/><circle cx="-15" cy="-17" r="2" fill="#2d2550"/><path d="M-9 -20 q2 2 4 0" stroke="#2d2550" stroke-width="1.5" fill="none"/></g><path class="sh-tail" d="M16 -14 q10 -6 8 -14" fill="none" stroke="#2d2550" stroke-width="6" stroke-linecap="round"/><path class="sh-tail" d="M16 -14 q10 -6 8 -14" fill="none" stroke="#e0a868" stroke-width="3" stroke-linecap="round"/>`) },
+    { id: 'vissenkom', name: 'Vissenkom', cat: 'dier', price: 40, h: 75, draw: (x, y) => cyl(x + .5, y + .5, 0, .18, 26, '#a8734a') + at(x + .5, y + .5, 26, `<circle cy="-18" r="18" fill="#a8e4ff" opacity=".9" ${OL}/><path d="M-16 -14 Q0 -8 16 -14 V-4 Q0 4 -16 -4Z" fill="#5cc8ff" opacity=".6"/><g class="sh-fish"><path d="M-6 -14 C-3 -18 3 -18 6 -14 C3 -10 -3 -10 -6 -14Z M5 -14 L10 -18 L10 -10Z" fill="#ff9f43" ${OL1}/></g><path d="M-8 -30 q4 -4 8 -3" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>`) },
+    { id: 'aquarium', name: 'Aquarium', cat: 'dier', price: 110, w: 2, h: 90, dag: 1, draw: (x, y) => DRAW.aquarium({ x, y, w: 2 }), use: (x, y) => ({ name: 'Naar de vissen kijken', spots: rng(2, i => ({ t: [x + i, y + 1], act: 'kijk' })) }) },
+    /* ---- bijzonder ---- */
+    { id: 'schatkist', name: 'Schatkist', cat: 'extra', price: 90, h: 55, dag: 1, draw: (x, y) => DRAW.schatkist({ x, y }), use: (x, y) => front(x, y, 'juich', 'De schat bekijken') },
+    { id: 'harnas', name: 'Ridderharnas', cat: 'extra', price: 80, h: 110, dag: 1, draw: (x, y) => DRAW.harnas({ x, y }) },
+    { id: 'kampvuur', name: 'Kampvuur', cat: 'extra', price: 60, h: 60, dag: 1, draw: (x, y) => DRAW.vuur({ x, y }) },
+    { id: 'zandkasteel', name: 'Zandkasteel', cat: 'extra', price: 35, h: 60, dag: 1, draw: (x, y) => DRAW.zandkasteel({ x, y }) },
+    { id: 'parasol', name: 'Parasol', cat: 'extra', price: 45, h: 120, dag: 1, draw: (x, y) => DRAW.parasol({ x, y }) },
+    { id: 'feestboom', name: 'Lichtjesboom', cat: 'extra', price: 75, h: 120, dag: 1, colors: kl('groen', 'wit', 'roze'),
+      draw: (x, y, c) => cyl(x + .5, y + .5, 0, .2, 12, '#c0392b') + at(x + .5, y + .5, 12, `<path d="M0 -96 L-30 -6 H30Z" fill="${c}" ${OL}/><path d="M0 -96 L-22 -40 H22Z" fill="${shade(c, 10)}" ${OL1}/>${[[-12, -20, '#ff5fa2'], [10, -26, '#ffd32a'], [-4, -48, '#4c9aff'], [14, -12, '#ff9f43'], [-18, -10, '#2ecc71'], [6, -62, '#ff5fa2'], [-6, -74, '#fff']].map(([a, b, k], i) => `<circle class="sh-spark" style="animation-delay:-${i * .3}s" cx="${a}" cy="${b}" r="3.5" fill="${k}" ${OL1}/>`).join('')}<g transform="translate(0 -100)">${star(9, '#ffd32a')}</g>`) },
+    { id: 'raket', name: 'Raketmodel', cat: 'extra', price: 95, h: 120, dag: 1, colors: kl('wit', 'rood'),
+      draw: (x, y, c) => at(x + .5, y + .5, 0, `<ellipse cy="-2" rx="22" ry="9" fill="#8a84b0" ${OL}/><path d="M-10 -8 L-20 0 L-12 -24Z M10 -8 L20 0 L12 -24Z" fill="#ff6b6b" ${OL}/><path d="M-12 -10 C-14 -50 -6 -80 0 -96 C6 -80 14 -50 12 -10Z" fill="${c}" ${OL}/><circle cy="-56" r="7" fill="#5cc8ff" ${OL}/><path d="M-6 -96 C-3 -102 3 -102 6 -96" fill="#ff6b6b"/><path d="M-6 -40 q-2 -20 2 -38" stroke="#fff" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/>`) },
+    { id: 'zuil', name: 'Zuil met beeld', cat: 'extra', price: 70, h: 110, dag: 1, colors: kl('wit', 'geel'),
+      draw: (x, y, c) => box(x + .2, y + .2, .6, .6, 0, 8, shade(c, -6)) + cyl(x + .5, y + .5, 8, .22, 56, c) + box(x + .18, y + .18, .64, .64, 64, 6, shade(c, -6)) + at(x + .5, y + .5, 70, `<circle cy="-16" r="12" fill="${c}" ${OL}/><circle cx="-4" cy="-18" r="1.6" fill="#2d2550"/><circle cx="4" cy="-18" r="1.6" fill="#2d2550"/><path d="M-4 -12 q4 3 8 0" stroke="#2d2550" stroke-width="1.5" fill="none"/>`) },
+    /* ---- vloerkleden (je kunt erop lopen) ---- */
+    { id: 'kleed', name: 'Vloerkleed', cat: 'kleed', rug: 1, price: 30, w: 2, d: 3, h: 10, colors: kl('rood', 'blauw', 'roze', 'groen', 'paars', 'geel'),
+      draw: (x, y, c) => quad(x + .1, y + .1, 1.8, 2.8, .5, c) + flat(quadA(x + .3, y + .3, 1.4, 2.4, .6), 'none', 'stroke="#fff" stroke-width="3" opacity=".7"') + flat(quadA(x + .55, y + .6, .9, 1.8, .6), shade(c, 14)) },
+    { id: 'rondkleed', name: 'Rond kleed', cat: 'kleed', rug: 1, price: 30, w: 2, d: 2, h: 10, colors: kl('geel', 'turkoois', 'roze', 'paars', 'oranje'),
+      draw: (x, y, c) => ell(x + 1, y + 1, .5, .9, c) + ell(x + 1, y + 1, .6, .66, shade(c, 16), 'stroke="#fff" stroke-width="2.5"') + ell(x + 1, y + 1, .7, .34, c, 'stroke="#fff" stroke-width="2"') },
+    { id: 'streepkleed', name: 'Streepkleed', cat: 'kleed', rug: 1, price: 35, w: 3, d: 2, h: 10, colors: kl('blauw', 'rood', 'groen', 'paars'),
+      draw: (x, y, c) => { let s = quad(x + .1, y + .1, 2.8, 1.8, .5, '#fff'); for (let i = 0; i < 7; i += 2) s += flat(quadA(x + .1 + i * .4, y + .1, .4, 1.8, .6), c); return s + poly(quadA(x + .1, y + .1, 2.8, 1.8, .6), 'none'); } },
+    { id: 'damkleed', name: 'Damkleed', cat: 'kleed', rug: 1, price: 35, w: 2, d: 2, h: 10, dag: 1, colors: kl('zwart', 'rood', 'blauw'),
+      draw: (x, y, c) => { let s = quad(x + .1, y + .1, 1.8, 1.8, .5, '#fff'); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) s += flat(quadA(x + .1 + i * .45, y + .1 + j * .45, .45, .45, .6), c); return s + poly(quadA(x + .1, y + .1, 1.8, 1.8, .6), 'none'); } },
+    { id: 'hartkleed', name: 'Hartjeskleed', cat: 'kleed', rug: 1, price: 40, w: 2, d: 2, h: 10, dag: 1, colors: kl('roze', 'rood', 'paars'),
+      draw: (x, y, c) => quad(x + .1, y + .1, 1.8, 1.8, .5, shade(c, 30)) + [[.6, .6], [1.4, .6], [1, 1], [.6, 1.4], [1.4, 1.4]].map(([a, b]) => at(x + a, y + b, 1, `<path d="M0 4 C-10 -2 -8 -10 -3 -9 Q0 -8 0 -5 Q0 -8 3 -9 C8 -10 10 -2 0 4Z" fill="${c}" transform="scale(1 .55)"/>`)).join('') },
+    /* ---- aan de muur ---- */
+    { id: 'schilderij', name: 'Schilderij', cat: 'muur', wall: 1, price: 30, h: 70, colors: kl('geel', 'zwart', 'wit', 'rood'),
+      draw: c => `<rect x="-24" y="-20" width="48" height="38" rx="3" fill="${c}" ${OL}/><rect x="-18" y="-14" width="36" height="26" fill="#bfe9ff"/><circle cx="8" cy="-6" r="4.5" fill="#ffd32a"/><path d="M-18 12 L-6 -2 L4 8 L10 2 L18 12Z" fill="#2ecc71" ${OL1}/>` },
+    { id: 'poster', name: 'Sterrenposter', cat: 'muur', wall: 1, price: 20, h: 70, colors: kl('paars', 'blauw', 'roze'),
+      draw: c => `<rect x="-17" y="-26" width="34" height="46" rx="2" fill="${c}" ${OL}/><g transform="translate(0 -6)">${star(11, '#ffd32a')}</g><rect x="-10" y="10" width="20" height="4" rx="2" fill="#fff"/><circle cx="-12" cy="-22" r="1.6" fill="#fff"/><circle cx="12" cy="-22" r="1.6" fill="#fff"/>` },
+    { id: 'raketposter', name: 'Raketposter', cat: 'muur', wall: 1, price: 25, h: 70, draw: () => `<rect x="-17" y="-26" width="34" height="46" rx="2" fill="#2a3566" ${OL}/><circle cx="-9" cy="-18" r="1.5" fill="#fff"/><circle cx="10" cy="-2" r="1.5" fill="#fff"/><path d="M0 -20 C6 -12 6 0 4 6 H-4 C-6 0 -6 -12 0 -20Z" fill="#fff" ${OL1}/><circle cy="-8" r="2.5" fill="#5cc8ff"/><path d="M-4 6 L-8 12 L-3 9 Z M4 6 L8 12 L3 9Z" fill="#ff6b6b"/><path class="sh-fire" d="M-2 9 C-3 14 0 18 0 18 C0 18 3 14 2 9Z" fill="#ff9f43"/>` },
+    { id: 'klok', name: 'Klok', cat: 'muur', wall: 1, price: 20, h: 60, colors: kl('rood', 'blauw', 'wit'),
+      draw: c => `<circle r="15" fill="${c}" ${OL}/><circle r="11" fill="#fff"/><path d="M0 0 V-8 M0 0 L6 2" stroke="#2d2550" stroke-width="2" stroke-linecap="round"/><circle r="1.5" fill="#2d2550"/>` },
+    { id: 'plank', name: 'Wandplank', cat: 'muur', wall: 1, price: 25, h: 60, colors: kl('wit', 'geel'),
+      draw: c => `<rect x="-26" y="2" width="52" height="6" rx="2" fill="${c === '#f4f1ff' ? '#b07a4c' : '#ffb020'}" ${OL}/><rect x="-20" y="-14" width="10" height="16" rx="2" fill="#ff6b6b" ${OL1}/><rect x="-8" y="-18" width="8" height="20" rx="2" fill="#4c9aff" ${OL1}/><path d="M6 2 V-8 C6 -14 18 -14 18 -8 V2Z" fill="#2ecc71" ${OL1}/><path d="M12 -12 q-6 -8 -2 -12 M12 -12 q6 -8 2 -12" stroke="#2e9e4f" stroke-width="2" fill="none"/>` },
+    { id: 'spiegel', name: 'Spiegel', cat: 'muur', wall: 1, price: 35, h: 80, colors: kl('geel', 'roze', 'wit'),
+      draw: c => `<ellipse rx="16" ry="24" fill="${c}" ${OL}/><ellipse rx="11" ry="19" fill="#d8f2ff"/><path d="M-6 -10 L2 -16 M-6 -2 L6 -12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>` },
+    { id: 'neonhart', name: 'Neon hartje', cat: 'muur', wall: 1, price: 45, h: 60, dag: 1, colors: kl('roze', 'rood', 'turkoois'),
+      draw: c => `<path d="M0 14 C-22 0 -18 -18 -8 -16 Q-2 -15 0 -8 Q2 -15 8 -16 C18 -18 22 0 0 14Z" fill="none" stroke="${c}" stroke-width="9" opacity=".3"/><path class="sh-neon" d="M0 14 C-22 0 -18 -18 -8 -16 Q-2 -15 0 -8 Q2 -15 8 -16 C18 -18 22 0 0 14Z" fill="none" stroke="${c}" stroke-width="4"/>` },
+    { id: 'neonster', name: 'Neon ster', cat: 'muur', wall: 1, price: 45, h: 60, dag: 1, colors: kl('geel', 'blauw', 'groen'),
+      draw: c => `<g opacity=".3">${star(19, 'none').replace(OL1, `stroke="${c}" stroke-width="9" stroke-linejoin="round"`)}</g><g class="sh-neon">${star(19, 'none').replace(OL1, `stroke="${c}" stroke-width="4" stroke-linejoin="round"`)}</g>` },
+    { id: 'slinger', name: 'Vlaggenlijn', cat: 'muur', wall: 1, price: 15, h: 50, draw: () => `<path d="M-30 -14 Q0 0 30 -14" fill="none" stroke="#2d2550" stroke-width="2"/>${[-22, -8, 8, 22].map((a, i) => `<path d="M${a - 5} ${-12 + Math.abs(a) * -.12 + 6} h10 l-5 11z" fill="${DISCO[i]}" ${OL1}/>`).join('')}` },
+    { id: 'dartbord', name: 'Dartbord', cat: 'muur', wall: 1, price: 30, h: 60, dag: 1, draw: () => `<circle r="17" fill="#2d2550"/><circle r="15" fill="#ff6b6b"/><circle r="11" fill="#fff"/><circle r="7" fill="#2ecc71"/><circle r="3" fill="#ff6b6b"/><path d="M4 -4 L14 -14" stroke="#ffd32a" stroke-width="2.5"/>` },
+    { id: 'wandlamp', name: 'Wandlamp', cat: 'muur', wall: 1, price: 25, h: 60, colors: kl('geel', 'turkoois'),
+      draw: c => `<circle class="sh-glow" r="22" fill="#fff3a0" opacity=".35"/><rect x="-3" y="-2" width="6" height="14" rx="2" fill="#8a84b0" ${OL1}/><path d="M-12 -2 L12 -2 L7 -18 L-7 -18Z" fill="${c}" ${OL}/>` },
+    { id: 'schild', name: 'Ridderschild', cat: 'muur', wall: 1, price: 40, h: 70, dag: 1, colors: kl('rood', 'blauw'),
+      draw: c => `<path d="M-16 -20 H16 V2 C16 14 0 22 0 22 C0 22 -16 14 -16 2Z" fill="${c}" ${OL}/><path d="M0 -20 V20 M-16 -4 H16" stroke="#ffd32a" stroke-width="4"/><path d="M-16 -20 H16 V2 C16 14 0 22 0 22 C0 22 -16 14 -16 2Z" fill="none" ${OL}/>` },
+    { id: 'regenboog', name: 'Regenboog', cat: 'muur', wall: 1, price: 35, h: 60, dag: 1, draw: () => ['#ff6b6b', '#ff9f43', '#ffd32a', '#2ecc71', '#4c9aff', '#a259ff'].map((k, i) => `<path d="M${-26 + i * 3.5} 10 A${26 - i * 3.5} ${24 - i * 3.5} 0 0 1 ${26 - i * 3.5} 10" fill="none" stroke="${k}" stroke-width="4"/>`).join('') + `<path d="M-30 10 q4 -6 10 -2 q6 -4 8 2Z M30 10 q-4 -6 -10 -2 q-6 -4 -8 2Z" fill="#fff" ${OL1}/>` }
+  ];
+  /* alle varianten (basis + kleur) */
+  const FURNI = {};
+  FB.forEach(b => {
+    b.w = b.w || 1; b.d = b.d || 1;
+    const cs = b.colors || [[null, null]];
+    cs.forEach(([kn, c], i) => {
+      const id = b.colors ? `${b.id}-${kn}` : b.id;
+      FURNI[id] = { id, base: b, name: b.colors ? `${b.name} ${kn}` : b.name, c, price: b.price + (i >= 2 ? 5 : 0), vast: !b.dag && (i < 2 || b.vast), w: b.w, d: b.d, wall: !!b.wall, rug: !!b.rug, flat: !!(b.flat || b.rug), cat: b.cat };
+    });
+  });
+  const FCATS = [['zit', 'Zitten'], ['tafel', 'Tafels en kasten'], ['slaap', 'Slapen'], ['licht', 'Lampen'], ['plant', 'Planten'], ['spel', 'Spelen'], ['eten', 'Eten en snoep'], ['dier', 'Dieren'], ['kleed', 'Vloerkleden'], ['muur', 'Aan de muur'], ['extra', 'Bijzonder']];
+  const fDraw = (f, x, y) => { const F = FURNI[f]; return F.wall ? F.base.draw(F.c) : (F.rug ? '' : shadowF(x, y, F.w, F.d)) + F.base.draw(x, y, F.c); };
+  /* de dagwinkel: elke dag 20 andere meubels (die niet altijd in de winkel liggen) */
+  function dayFurni() {
+    const d = dayId(), r = seeded(+d.slice(3) % 233280), pool = Object.values(FURNI).filter(F => !F.vast).map(F => F.id);
+    const out = []; while (out.length < 20 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+    return out;
+  }
+  const inv = p => H(p).inv || (H(p).inv = {});
+  const places = p => H(p).place || (H(p).place = {});
+  /* een plaatje van één meubel (voor de winkel en je opslag) */
+  function furniPic(f) {
+    const F = FURNI[f]; if (!F) return '';
+    if (F.wall) return `<svg viewBox="-34 -34 68 68" aria-hidden="true"><g transform="matrix(1 .5 0 1 0 -4)">${F.base.draw(F.c)}</g></svg>`;
+    const x = 4, y = 4, h = F.base.h || 80, x0 = OX - F.d * TW - 10, x1 = OX + F.w * TW + 10, yb = OY + (8 + F.w + F.d) * TH + 8, yt = OY + 8 * TH - h - 6;
+    const W = x1 - x0, Hh = yb - yt, S = Math.max(W, Hh);
+    return `<svg viewBox="${r1(x0 - (S - W) / 2)} ${r1(yt - (S - Hh) / 2)} ${r1(S)} ${r1(S)}" aria-hidden="true">${fDraw(f, x, y)}</svg>`;
+  }
+  /* geplaatste meubels omzetten naar dingen in de kamer */
+  const okPlace = e => e && FURNI[e.f] && (FURNI[e.f].wall ? (e.side === 'l' || e.side === 'r') && Number.isInteger(e.at) && e.at >= 0 && e.at < N : Number.isInteger(e.x) && Number.isInteger(e.y) && e.x >= 0 && e.y >= 0 && e.x + FURNI[e.f].w <= N && e.y + FURNI[e.f].d <= N);
+  const cleanPlaces = o => { const out = {}; if (!o || typeof o !== 'object') return out; Object.keys(o).slice(0, 40).forEach(id => { if (room(id) && Array.isArray(o[id])) out[id] = o[id].filter(okPlace).slice(0, 60).map(e => FURNI[e.f].wall ? { f: e.f, side: e.side, at: e.at } : { f: e.f, x: e.x, y: e.y }); }); return out; };
+  function toItem(e, pi) {
+    const F = FURNI[e.f], use = F.base.use ? F.base.use(e.x, e.y) : {};
+    return { k: '_f', f: e.f, x: e.x, y: e.y, w: F.w, d: F.d, pi, ...(F.flat ? { flat: 1 } : {}), ...use };
+  }
+  DRAW._f = it => fDraw(it.f, it.x, it.y);
+  const LIVE = new Map();
+  /* de kamer zoals hij nu is: de vaste dingen plus wat er is neergezet */
+  function live(id, own) {
+    const R = room(id), list = own || (G && G.furni && G.furni[id]) || [];
+    if (!list.length) return R;
+    const key = id + '#' + (own ? 'p' + JSON.stringify(own).length + ':' + list.length : G.fver); if (!own && LIVE.has(key)) return LIVE.get(key);
+    const floor = [], wall = [];
+    list.forEach((e, pi) => { if (!okPlace(e)) return; (FURNI[e.f].wall ? wall : floor).push([e, pi]); });
+    const L = Object.create(R);
+    L._g = null;
+    L.items = [...R.items, ...floor.map(([e, pi]) => toItem(e, pi))];
+    L.deco = () => R.deco() + wall.map(([e, pi]) => { const F = FURNI[e.f]; return `<g class="sh-wi" data-p="${pi}">${onWall(e.side, e.side === 'l' ? 0 : e.at + .5, e.side === 'l' ? e.at + .5 : 0, F.base.h > 70 ? 92 : 88, F.base.draw(F.c))}</g>`; }).join('');
+    if (!own) { LIVE.clear(); LIVE.set(key, L); }
+    return L;
+  }
   const ACT = ['zit', 'kijk', 'lees', 'dans', 'spring', 'schommel', 'ijs', 'zwem', 'bal', 'glij', 'game', 'dj', 'hobbel', 'draai', 'snoep', 'popcorn', 'juich'];
   const EMO = ['zwaai', 'ster', 'check', 'cadeau', 'vuur', 'trofee'];
   const doorTile = d => d.side === 'l' ? [0, d.at] : [d.at, 0];
@@ -445,10 +651,10 @@ const Speelhuis = (() => {
     s += R.deco() + R.doors.map((d, i) => doorSvg(R, d, i)).join('');
     return s;
   }
-  const itemSvg = (it, i, live) => `<g ${live && (it.spots || it.area) ? `class="sh-it" data-i="${i}"` : ''}>${DRAW[it.k](it)}</g>`;
+  const itemSvg = (it, i, live) => { const c = [live && (it.spots || it.area) ? 'sh-it' : '', it.pi != null ? 'sh-pi' : ''].filter(Boolean).join(' '); return `<g ${c ? `class="${c}" data-i="${i}"` : ''}${it.pi != null ? ` data-p="${it.pi}"` : ''}>${DRAW[it.k](it)}</g>`; };
   /* een plaatje van de hele kamer (voor het startscherm en de kamerlijst) */
-  function roomPic(id, vb = '56 4 688 504') {
-    const R = room(id), items = R.items.map((it, i) => [zOf(it), itemSvg(it, i)]).sort((a, b) => a[0] - b[0]).map(a => a[1]).join('');
+  function roomPic(id, vb = '56 4 688 504', own) {
+    const R = own ? live(id, own) : room(id), items = R.items.map((it, i) => [zOf(it), itemSvg(it, i)]).sort((a, b) => a[0] - b[0]).map(a => a[1]).join('');
     return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${roomBg(R)}${items}</svg>`;
   }
   /* de kamer om in te spelen: elk meubel een eigen laag, zodat je er voor of achter kunt lopen */
@@ -535,7 +741,8 @@ const Speelhuis = (() => {
     const fail = setTimeout(() => { if (!ok) { try { peer.destroy(); } catch (e) { } done(false); } }, 15000);
     peer.on('open', () => {
       ok = true; clearTimeout(fail);
-      G = { host: true, peer, code, conns: new Map(), players: new Map(), chat: [], banned: new Set(), rooms: houseRooms(Store.profile) };
+      H(Store.profile).place = cleanPlaces(places(Store.profile));
+      G = { host: true, peer, code, conns: new Map(), players: new Map(), chat: [], banned: new Set(), rooms: houseRooms(Store.profile), furni: places(Store.profile), fver: 0 };
       G.players.set(me().pid, { ...me(), room: 'kamer', x: 5, y: 6, act: '', use: '' });
       peer.on('connection', c => { c.on('data', d => fromGuest(c, d)); c.on('close', () => gone(c)); c.on('error', () => { }); });
       peer.on('disconnected', () => { if (G && G.peer === peer && !peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) { } }, 1500); });
@@ -558,7 +765,7 @@ const Speelhuis = (() => {
       G.players.set(pid, x);
       const old = G.conns.get(pid); if (old && old !== c) try { old.close(); } catch (e) { }
       G.conns.set(pid, c); c._pid = pid;
-      send(c, { t: 'welcome', code: G.code, rooms: G.rooms, players: [...G.players.values()].map(pubP), chat: G.chat.slice(-12) });
+      send(c, { t: 'welcome', code: G.code, rooms: G.rooms, furni: G.furni, players: [...G.players.values()].map(pubP), chat: G.chat.slice(-12) });
       const m = { t: 'p', p: pubP(x) }; bc(m); hostSee(m);
       sys(`${x.name} komt binnen`); return;
     }
@@ -610,7 +817,7 @@ const Speelhuis = (() => {
       c.on('open', () => { ok = true; clearTimeout(fail); G = { host: false, peer, conn: c, code, players: new Map(), chat: [] }; send(c, { t: 'hello', ...me() }); });
       c.on('data', d => {
         if (!G) return;
-        if (d && d.t === 'welcome' && !G.ready) { G.ready = true; G.rooms = (Array.isArray(d.rooms) ? d.rooms : BASE).filter(id => typeof id === 'string' && room(id)).slice(0, 40); G.players = new Map(d.players.map(x => [x.pid, x])); G.chat = d.chat || []; pushStatus(); done(null); return; }
+        if (d && d.t === 'welcome' && !G.ready) { G.ready = true; G.rooms = (Array.isArray(d.rooms) ? d.rooms : BASE).filter(id => typeof id === 'string' && room(id)).slice(0, 40); G.furni = cleanPlaces(d.furni); G.fver = 0; G.players = new Map(d.players.map(x => [x.pid, x])); G.chat = d.chat || []; pushStatus(); done(null); return; }
         if (d && d.t === 'nope') { const why = d.why === 'vol' ? 'Dit huis is vol.' : 'Je mag nu niet naar binnen.'; leave(true); done(why); return; }
         see(d);
       });
@@ -627,6 +834,7 @@ const Speelhuis = (() => {
     else if (d.t === 'emo') emote(d.pid, d.e);
     else if (d.t === 'say') { if (!G.host) G.chat.push(d); G.chat = G.chat.slice(-30); if (d.pid) chatBubble(d); log(); if (d.pid && d.pid !== me().pid && V && V.avs.has(d.pid)) Sound.click(); }
     else if (d.t === 'kick') selfBan();
+    else if (d.t === 'furni' && !G.host && typeof d.room === 'string' && room(d.room)) { G.furni[d.room] = cleanPlaces({ [d.room]: d.list })[d.room] || []; G.fver++; if (V && V.room === d.room) showRoom(V.room, null, true); }
   }
   function log() {
     const L = G && G.el && G.el.querySelector('#shlog'); if (!L) return;
@@ -637,7 +845,7 @@ const Speelhuis = (() => {
 
   /* ---------- de kamer in beeld: poppetjes lopen van vakje naar vakje ---------- */
   let V = null;
-  const R_ = () => room(V.room);
+  const R_ = () => live(V.room);
   function draw(a) {
     const [X, Y] = P(a.x + .5, a.y + .5);
     a.sx = X; a.sy = Y;
@@ -815,10 +1023,11 @@ const Speelhuis = (() => {
     doAct({ t: 'move', room: to, x: ix, y: iy, use: '', act: '' });
     Sound.click();
   }
-  function showRoom(id, myStart) {
+  function showRoom(id, myStart, quiet) {
     V.room = id; V.avs.clear();
-    V.world.innerHTML = roomLive(room(id));
-    V.world.classList.remove('enter'); void V.world.offsetWidth; V.world.classList.add('enter');
+    V.world.innerHTML = roomLive(live(id)) + `<svg class="sh-ghost" viewBox="0 0 ${WW} ${WH}" width="${WW}" height="${WH}"></svg>`;
+    if (!quiet) { V.world.classList.remove('enter'); void V.world.offsetWidth; V.world.classList.add('enter'); }
+    if (V.build) buildPanel();
     const nm = G.el.querySelector('#shrname'); if (nm) nm.textContent = room(id).name;
     G.players.forEach(p => {
       if (p.room !== id) return;
@@ -826,7 +1035,7 @@ const Speelhuis = (() => {
       a.use = p.use || ''; a.act = p.act || ''; a.dest = [p.x, p.y, a.use, a.act].join();
       if (mine && myStart) route(a, p.x, p.y); else arrive(a);
     });
-    fit(); log();
+    fit(quiet); log();
   }
   function chatBubble(d) {
     const a = V && V.avs.get(d.pid); if (!a) return;
@@ -854,10 +1063,117 @@ const Speelhuis = (() => {
   function navModal() {
     const box = document.createElement('div'); box.className = 'kl-modal';
     const by = {}; G.players.forEach(p => (by[p.room] = by[p.room] || []).push(p));
-    box.innerHTML = `<div class="kl-modal-in panel pop-in sh-nav"><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button><h2>Waar wil je heen?</h2><div class="sh-navl">${G.rooms.map(id => [id, room(id)]).map(([id, R]) => `<button class="sh-navc ${V && id === V.room ? 'on' : ''}" data-r="${id}"><span class="sh-navi">${roomPic(id)}</span><b>${R.name}</b><span class="sh-navp">${(by[id] || []).slice(0, 5).map(p => Art.kidHead(p.look, 26)).join('')}<small>${(by[id] || []).length ? (by[id].length === 1 ? '1 kind' : by[id].length + ' kinderen') : 'leeg'}</small></span></button>`).join('')}</div></div>`;
+    box.innerHTML = `<div class="kl-modal-in panel pop-in sh-nav"><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button><h2>Waar wil je heen?</h2><div class="sh-navl">${G.rooms.map(id => [id, room(id)]).map(([id, R]) => `<button class="sh-navc ${V && id === V.room ? 'on' : ''}" data-r="${id}"><span class="sh-navi">${roomPic(id, undefined, G.furni && G.furni[id])}</span><b>${R.name}</b><span class="sh-navp">${(by[id] || []).slice(0, 5).map(p => Art.kidHead(p.look, 26)).join('')}<small>${(by[id] || []).length ? (by[id].length === 1 ? '1 kind' : by[id].length + ' kinderen') : 'leeg'}</small></span></button>`).join('')}</div></div>`;
     document.body.appendChild(box);
     const close = () => box.remove(); $('.kl-x', box).onclick = close; box.onclick = e => { if (e.target === box) close(); };
     $$('.sh-navc', box).forEach(b => b.onclick = () => { close(); goRoom(b.dataset.r); });
+  }
+
+
+  /* ---------- inrichten: meubels neerzetten en oppakken (alleen in je eigen huis) ---------- */
+  function placeCheck(f, x, y) {
+    const F = FURNI[f], R = room(V.room), L = live(V.room), list = G.furni[V.room] || [];
+    if (list.length >= 60) return { why: 'Er staan al 60 meubels in deze kamer.' };
+    if (F.wall) {
+      const side = x <= y ? 'l' : 'r', at = side === 'l' ? y : x;
+      if (at < 0 || at >= N) return { why: 'Tik dicht bij een muur.' };
+      if (R.garden && (side === 'l' || R.right === 'zee' || R.right === 'hedge')) return { why: 'Hier is geen muur.', side, at };
+      if (R.doors.some(d => d.side === side && d.at === at)) return { why: 'Daar zit een deur.', side, at };
+      if (list.some(e => e.side === side && e.at === at)) return { why: 'Daar hangt al iets.', side, at };
+      return { ok: 1, e: { f, side, at } };
+    }
+    x = Math.max(0, Math.min(x, N - F.w)); y = Math.max(0, Math.min(y, N - F.d));
+    const tiles = []; for (let a = 0; a < F.w; a++) for (let b = 0; b < F.d; b++) tiles.push([x + a, y + b]);
+    const K = t => t.join(), doorT = new Set(R.doors.flatMap(d => [K(doorTile(d)), K(doorIn(d))]));
+    const g = grid(L), flatHit = t => L.items.some(it => it.flat && !it.top && t[0] >= it.x && t[1] >= it.y && t[0] < it.x + it.w && t[1] < it.y + it.d && !(it.k === '_f' && FURNI[it.f].rug && !F.rug));
+    for (const t of tiles) {
+      if (doorT.has(K(t))) return { why: 'Laat de deur vrij.', x, y };
+      if (F.rug ? flatHit(t) : (g.block.has(K(t)) || flatHit(t))) return { why: 'Daar staat al iets.', x, y };
+    }
+    return { ok: 1, e: { f, x, y }, x, y };
+  }
+  function ghost(f, x, y) {
+    const gs = V && V.world.querySelector('.sh-ghost'); if (!gs) return;
+    if (!f || x < 0 || y < 0 || x >= N || y >= N) { gs.innerHTML = ''; return; }
+    const c = placeCheck(f, x, y), F = FURNI[f], col = c.ok ? '#2ecc71' : '#ff6b6b';
+    if (F.wall) { if (!c.side) { gs.innerHTML = ''; return; } gs.innerHTML = `<g opacity=".75">${onWall(c.side, c.side === 'l' ? 0 : c.at + .5, c.side === 'l' ? c.at + .5 : 0, 88, `<rect x="-30" y="-30" width="60" height="60" rx="8" fill="${col}" opacity=".35"/>` + F.base.draw(F.c))}</g>`; return; }
+    gs.innerHTML = flat(quadA(c.x, c.y, F.w, F.d, 0), col, `opacity=".45" stroke="${col}" stroke-width="2"`) + `<g opacity=".72">${fDraw(f, c.x, c.y)}</g>`;
+  }
+  function furniChanged() {
+    G.fver++; LIVE.clear(); Store.save();
+    bc({ t: 'furni', room: V.room, list: G.furni[V.room] || [] });
+    showRoom(V.room, null, true);
+  }
+  function placeAt(x, y) {
+    const p = Store.profile, f = V.pick, I = inv(p); if (!f || !(I[f] > 0)) return;
+    const c = placeCheck(f, x, y);
+    if (!c.ok) { Sound.bad(); toast(c.why || 'Hier past het niet.'); return; }
+    (G.furni[V.room] = G.furni[V.room] || []).push(c.e);
+    I[f]--; if (I[f] <= 0) { delete I[f]; V.pick = null; }
+    Sound.good(); furniChanged();
+  }
+  function pickUp(pi) {
+    const list = G.furni[V.room] || [], e = list[pi]; if (!e) return;
+    list.splice(pi, 1); const I = inv(Store.profile); I[e.f] = (I[e.f] || 0) + 1; V.pick = e.f;
+    Sound.click(); furniChanged();
+    toast(`${FURNI[e.f].name} opgepakt. Tik waar het moet komen.`);
+  }
+  function buildPanel() {
+    const box = G.el && G.el.querySelector('.sh-buildp'); if (!box || !V) return;
+    const p = Store.profile, I = inv(p), ids = Object.keys(I).filter(f => FURNI[f] && I[f] > 0);
+    if (V.pick && !I[V.pick]) V.pick = null;
+    box.innerHTML = `<div class="sh-bhead"><b>${Ico.mini('meubel')}Inrichten: ${esc(room(V.room).name)}</b><span><button class="btn small" id="shshop">${Art.icons.munt}Winkel</button><button class="btn small play" id="shbdone">Klaar</button></span></div>
+      <p class="sh-bhint">${V.pick ? `Tik in de kamer waar <b>${esc(FURNI[V.pick].name)}</b> moet komen.` : ids.length ? 'Kies een meubel uit je opslag. Tik op een meubel in de kamer om het op te pakken.' : 'Je opslag is leeg. Koop meubels in de winkel!'}</p>
+      <div class="sh-inv">${ids.map(f => `<button class="sh-invc ${V.pick === f ? 'on' : ''}" data-f="${f}"><span>${furniPic(f)}</span><small>${esc(FURNI[f].name)}</small><em>${I[f]}</em></button>`).join('')}</div>`;
+    $$('.sh-invc', box).forEach(b => b.onclick = () => { Sound.click(); V.pick = V.pick === b.dataset.f ? null : b.dataset.f; ghost(null); buildPanel(); });
+    $('#shbdone', box).onclick = () => { Sound.click(); setBuild(false); };
+    $('#shshop', box).onclick = () => { Sound.click(); shopModal(() => buildPanel()); };
+  }
+  function setBuild(onOff) {
+    if (!V || !G || !G.host) return;
+    V.build = onOff; V.pick = null;
+    const m = G.el; m.querySelector('.sh-room').classList.toggle('building', onOff);
+    V.world.classList.toggle('build', onOff); ghost(null);
+    m.querySelector('.sh-buildp').hidden = !onOff; m.querySelector('.sh-bottom').hidden = onOff;
+    if (onOff) buildPanel();
+    fit(true);
+  }
+  function buildClick(e) {
+    const pi = e.target.closest('.sh-pi, .sh-wi');
+    if (pi && !V.pick) return pickUp(+pi.dataset.p);
+    if (!V.pick) { Sound.bad(); toast('Kies eerst een meubel uit je opslag, of tik op een meubel om het op te pakken.'); return; }
+    const [x, y] = tileAt(e); placeAt(x, y);
+  }
+
+  /* ---------- de meubelwinkel ---------- */
+  function shopModal(after) {
+    const p = Store.profile, left = (() => { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.ceil((e - n) / 36e5); return h <= 1 ? 'nog maar even' : `nog ${h} uur`; })();
+    const box = modal(`<div class="sh-shophd"><h2>${Ico.mini('meubel')}Meubelwinkel</h2><span class="sh-coins"><i>${Art.icons.munt}</i><b id="shcoins">${p.coins}</b></span></div>
+      <div class="sh-tabs"><button class="on" data-t="dag">Nieuw vandaag</button>${FCATS.map(([k, t]) => `<button data-t="${k}">${t}</button>`).join('')}</div>
+      <p class="muted sh-shopsub" id="shsub"></p><div class="sh-grid" id="shgrid"></div>`, 'sh-shop');
+    let tab = 'dag';
+    const paint = () => {
+      const I = inv(p), ids = tab === 'dag' ? dayFurni() : Object.values(FURNI).filter(F => F.vast && F.cat === tab).map(F => F.id);
+      $('#shsub', box).textContent = tab === 'dag' ? `Elke dag 20 nieuwe meubels. Deze zijn alleen vandaag te koop, ${left}.` : 'Deze meubels liggen altijd in de winkel. Kijk ook elke dag bij Nieuw vandaag!';
+      $('#shgrid', box).innerHTML = ids.map(f => { const F = FURNI[f]; return `<div class="sh-fc ${tab === 'dag' ? 'day' : ''}"><span class="sh-fpic">${furniPic(f)}</span>${I[f] ? `<em class="sh-have">${I[f]}x</em>` : ''}<b>${esc(F.name)}</b><small>${F.wall ? 'Aan de muur' : F.rug ? 'Vloerkleed' : `${F.w} bij ${F.d}`}${F.base.use ? ' · je kunt het gebruiken' : ''}</small><button class="sh-fbuy ${p.coins < F.price ? 'cant' : ''}" data-f="${f}"><i>${Art.icons.munt}</i>${F.price}</button></div>`; }).join('');
+      $$('.sh-fbuy', box).forEach(b => b.onclick = async () => {
+        const F = FURNI[b.dataset.f]; if (!F) return;
+        if (p.coins < F.price) { Sound.bad(); toast(`Je hebt ${F.price} munten nodig. Oefen nog even, dan verdien je ze!`); return; }
+        if (!await ask(`${esc(F.name)} kopen voor ${F.price} munten?`, 'Kopen', 'Nee')) return;
+        p.coins -= F.price; const I2 = inv(p); I2[F.id] = (I2[F.id] || 0) + 1; Store.save(); Sound.good(); try { App.updateTop(); } catch (e) { }
+        $('#shcoins', box).textContent = p.coins; toast(`${F.name} staat in je opslag. Zet het neer met Inrichten in je huis!`, 3200);
+        paint(); if (after) after();
+      });
+    };
+    $$('.sh-tabs button', box).forEach(b => b.onclick = () => { Sound.click(); tab = b.dataset.t; $$('.sh-tabs button', box).forEach(x => x.classList.toggle('on', x === b)); paint(); });
+    paint();
+  }
+  function furniPanel(p) {
+    const n = Object.values(inv(p)).reduce((a, b) => a + b, 0), day = dayFurni();
+    return `<div class="panel sh-fshop"><div class="sh-fhd"><h3>${Ico.mini('meubel')}Meubels voor je kamers</h3>${n ? `<span class="sh-own">${n} in je opslag</span>` : ''}</div>
+      <p class="muted">Koop meubels met je munten en richt je kamers in. Elke dag liggen er 20 nieuwe meubels in de winkel! Zet ze neer in je huis met de knop <b>Inrichten</b>.</p>
+      <div class="sh-fprev">${day.slice(0, 8).map(f => `<span>${furniPic(f)}</span>`).join('')}</div>
+      <button class="btn play block" id="shfshop">Naar de meubelwinkel</button></div>`;
   }
 
   function selfBan() {
@@ -1107,7 +1423,7 @@ const Speelhuis = (() => {
   function heroArt(p) {
     const friend = { ...Art.defaultLook(), hair: 'staart', hairColor: Art.HAIRC[3], shirt: '#ff6b6b', skin: Art.SKIN[3] };
     const fig = (L, x, y, actv, flip) => { const [X, Y] = P(x + .5, y + .5); return avHtml({ pid: 'x', name: '', look: L }, false).replace('class="sh-av ', `data-act="${actv}" style="transform:translate(${r1(X - 22)}px,${r1(Y - 74)}px);z-index:${10 * (x + y) + 5}" class="sh-av ${flip ? 'flip ' : ''}`); };
-    return `<div class="sh-hero-art"><div class="sh-hworld">${roomPic('kamer', `0 0 ${WW} ${WH}`)}${fig(p.look, 4, 4, 'dans')}${fig(friend, 6, 3, 'dans', 1)}</div></div>`;
+    return `<div class="sh-hero-art"><div class="sh-hworld">${roomPic('kamer', `0 0 ${WW} ${WH}`, places(p).kamer)}${fig(p.look, 4, 4, 'dans')}${fig(friend, 6, 3, 'dans', 1)}</div></div>`;
   }
   function fitHero(m) {
     const box = $('.sh-hero-art', m), w = box && $('.sh-hworld', box); if (!w) return;
@@ -1118,7 +1434,7 @@ const Speelhuis = (() => {
     const mine = houseRooms(p), dId = dayId(), dR = room(dId), have = id => mine.includes(id);
     const left = (() => { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.ceil((e - n) / 36e5); return h <= 1 ? 'nog maar even' : `nog ${h} uur`; })();
     const card = (id, cost, extra = '') => { const R = room(id); return `<div class="sh-rc ${extra}">${extra ? `<span class="sh-new">Nieuw vandaag</span>` : ''}<span class="sh-navi">${roomPic(id)}</span><b>${R.name}</b>${have(id) ? `<span class="sh-own">${Ico.mini('check')}Van jou</span>` : `<button class="sh-roombuy ${p.coins < cost ? 'cant' : ''}" data-id="${id}" data-cost="${cost}"><i>${Art.icons.munt}</i>${cost}</button>`}${extra ? `<small>${have(id) ? 'Je hebt de kamer van vandaag!' : `Alleen vandaag te koop, ${left}`}</small>` : ''}</div>`; };
-    return `<div class="panel sh-rooms"><h3>Jouw kamers <small>${mine.length}</small></h3><p class="muted">Als je een huis maakt, kunnen je vrienden in al jouw kamers komen.</p><div class="sh-rl">${mine.map(id => `<div class="sh-rc"><span class="sh-navi">${roomPic(id)}</span><b>${room(id).name}</b></div>`).join('')}</div></div>
+    return `<div class="panel sh-rooms"><h3>Jouw kamers <small>${mine.length}</small></h3><p class="muted">Als je een huis maakt, kunnen je vrienden in al jouw kamers komen.</p><div class="sh-rl">${mine.map(id => `<div class="sh-rc"><span class="sh-navi">${roomPic(id, undefined, places(p)[id])}</span><b>${room(id).name}</b></div>`).join('')}</div></div>
       <div class="panel sh-rooms sh-shop"><h3>${Ico.mini('huis')}Kamers kopen</h3><p class="muted">Koop nieuwe kamers met je munten. Elke dag is er een nieuwe kamer te koop, maar alleen die dag!</p><div class="sh-rl">${card(dId, DAYPRICE, 'day')}${SHOP.map(([id, c]) => card(id, c)).join('')}</div></div>`;
   }
   /* het huis vervangt de pagina in de geschiedenis: terug (vegen) gaat dan niet weer het huis in */
@@ -1143,9 +1459,11 @@ const Speelhuis = (() => {
       <div class="panel sh-friends"><div class="sh-fhd"><h3>${Ico.mini('vrienden')}Vrienden <em class="sh-fcount" hidden></em></h3><span class="sh-mycode"><small>Jouw code</small><b>${myCode(p)}</b></span></div>
         <p class="muted">Geef je code aan een vriend. Met deze code kan je vriend je toevoegen en naar jouw huis komen. Hij blijft altijd hetzelfde.</p>
         <div class="sh-flist" data-fr="start">${friendRows('start')}</div>${addForm()}</div>
+      ${furniPanel(p)}
       ${roomsPanel(p)}
       <div class="panel sh-rules"><h3>${Ico.mini('slot')}Regels in het Speelhuis</h3><ul><li>Wees aardig. <b>Schelden mag niet</b>: dan word je eruit gezet en mag je <b>een dag</b> niet meer naar binnen.</li><li>Deel nooit je telefoonnummer, adres of andere gegevens.</li><li>Alleen wie jouw code heeft, kan binnenkomen. Geef je code alleen aan vrienden die je kent, en word alleen vrienden met kinderen die je echt kent.</li></ul></div></div>`;
     presence(); paintFriends(); pinAll(m);
+    $('#shfshop', m).onclick = () => { Sound.click(); shopModal(() => App.route()); };
     fitHero(m); requestAnimationFrame(() => fitHero(m));
     const onR = () => { if (!m.isConnected || !$('.sh-hero-art', m)) return removeEventListener('resize', onR); fitHero(m); }; addEventListener('resize', onR);
     $$('.sh-roombuy', m).forEach(b => b.onclick = async () => {
@@ -1195,7 +1513,9 @@ const Speelhuis = (() => {
         <span class="sh-clock" id="shclock">${fmt(H(p).left)}</span>
         <button class="sh-codebtn" id="shcode" aria-label="Vrienden uitnodigen"><i>${Ico.vrienden}</i><span><small>${G.host ? 'Mijn huis' : 'Huis'}</small><b>${G.code}</b></span><em class="sh-fcount" hidden></em></button></div>
       <div class="sh-view"><div class="sh-stage"><div class="sh-wrap"><div class="sh-world"></div></div></div>
-        <div class="sh-zoom"><button id="shzin" aria-label="Inzoomen">${Ico.zoomin}</button><button id="shzfit" aria-label="Normale grootte">${Ico.zoompas}</button><button id="shzout" aria-label="Uitzoomen">${Ico.zoomuit}</button></div></div>
+        <div class="sh-zoom"><button id="shzin" aria-label="Inzoomen">${Ico.zoomin}</button><button id="shzfit" aria-label="Normale grootte">${Ico.zoompas}</button><button id="shzout" aria-label="Uitzoomen">${Ico.zoomuit}</button></div>
+        ${G.host ? `<button class="sh-buildbtn" id="shbuild"><i>${Ico.meubel}</i><small>Inrichten</small></button>` : ''}</div>
+      <div class="sh-buildp" hidden></div>
       <div class="sh-bottom">
         <div class="sh-log" id="shlog" aria-live="polite"></div>
         <div class="sh-acts">${ACTS.map(([a, ic, t]) => `<button class="sh-act" data-a="${a}">${Ico[ic] || ''}<small>${t}</small></button>`).join('')}<span class="sh-sep"></span>${EMO.slice(1).map(e => `<button class="sh-emo" data-e="${e}" aria-label="${e}">${Ico[e] || ''}</button>`).join('')}</div>
@@ -1212,6 +1532,7 @@ const Speelhuis = (() => {
     const world = V.world;
     world.addEventListener('click', e => {
       if (!V || Date.now() - (V.noClick || 0) < 350) return;
+      if (V.build) return buildClick(e);
       const av = e.target.closest('.sh-av:not(.mine)'); if (av) { Sound.click(); return avatarCard(av.dataset.pid); }
       const dr = e.target.closest('.sh-door'), it = e.target.closest('.sh-it');
       if (dr) { const d = R_().doors[+dr.dataset.door], [x, y] = doorTile(d); Sound.click(); return go(x, y, '', '', d); }
@@ -1223,9 +1544,11 @@ const Speelhuis = (() => {
     world.addEventListener('pointermove', e => {
       if (!V || e.pointerType !== 'mouse') return;
       const [x, y] = tileAt(e), hv = world.querySelector('.sh-hov'); if (!hv) return;
+      if (V.build) { hv.setAttribute('points', ''); return ghost(V.pick, x, y); }
       hv.setAttribute('points', x >= 0 && y >= 0 && x < N && y < N ? pts(quadA(x, y, 1, 1, 0)) : '');
     });
     $('#shnav', m).onclick = () => { Sound.click(); navModal(); };
+    if ($('#shbuild', m)) $('#shbuild', m).onclick = () => { Sound.click(); setBuild(!V.build); };
     $$('.sh-act', m).forEach(b => b.onclick = () => {
       Sound.click(); const a = b.dataset.a, av = V && V.avs.get(me().pid); if (!av) return;
       if (a === 'zwaai') return doAct({ t: 'emo', e: 'zwaai' });
@@ -1278,5 +1601,5 @@ const Speelhuis = (() => {
     vStart.call(this, m, a); enter(bi || (from === 'speelhuis' ? 'enter-fade' : 'enter-fwd'));
   };
 
-  return { isBad, isPrivate, get room() { return G; }, get view() { return V; }, leave, ROOMS };
+  return { isBad, isPrivate, get room() { return G; }, get view() { return V; }, leave, ROOMS, FURNI, furniPic, dayFurni };
 })();
