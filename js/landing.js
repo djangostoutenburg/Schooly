@@ -238,7 +238,6 @@
           <div class="lg-card"><i>${Ico.kalender}</i><b>14 dagen gratis</b><p>Zonder betaalgegevens. Na de proefperiode stopt je account vanzelf en wordt er niets afgeschreven.</p></div>
           <div class="lg-card"><i>${Ico.check}</i><b>14 dagen bedenktijd</b><p>Na het afsluiten van een abonnement krijg je binnen 14 dagen je volledige betaling terug. Je hoeft geen reden te geven.</p></div>
           <div class="lg-card"><i>${Ico.klok}</i><b>Maandelijks opzegbaar</b><p>Opzeggen kan altijd, zonder opzegtermijn. Je houdt toegang tot het einde van de betaalde maand.</p></div></div>
-        <p class="ln-terms-links"><a href="#/welkom/bedenktijd">Bedenktijd en opzeggen</a><a href="#/welkom/voorwaarden">Algemene voorwaarden</a><a href="#/welkom/privacy">Privacyverklaring</a></p>
       </div></section>
 
       <div class="ln-deco" aria-hidden="true">${wave('w2', 'M0 50 C 300 0 520 10 760 45 C 1000 80 1220 80 1440 40 V90 H0Z')}
