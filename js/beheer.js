@@ -116,7 +116,7 @@ const Beheer = (() => {
       ${isMe(a) ? '<p class="bh-hint">Dit is een tweede account met het e-mailadres van beheer, waarschijnlijk van het oude beheeraccount. Je kunt het verwijderen (zet de blokkade dan uit).</p>' : ''}
       ${looptijd(a)}
       ${a.kids.length || a.seen ? `<div class="bh-foot">${a.kids.length ? `<div class="bh-kids">${a.kids.map(k => `<span>${esc(k.naam || '?')}<em>gr ${esc(String(k.groep || '?'))}</em></span>`).join('')}</div>` : '<span></span>'}${a.seen ? `<span class="bh-seen"><i></i>Actief ${dt(a.seen, 1)}</span>` : ''}</div>` : ''}
-      ${a.state === 'lifetime' ? '' : `<div class="bh-qa">${qa('proef', Ico.mini('klok'), '+14 dagen', 'proef')}${qa('maand', Ico.mini('kalender'), '+1 maand', 'betaald')}${qa('life', Ico.mini('diamant'), 'Lifetime', 'voor altijd', 'gold')}</div>`}
+      ${a.state === 'lifetime' ? '' : `<div class="bh-qa">${qa('proef', Ico.mini('klok'), 'Proef +14 d', '')}${qa('maand', Ico.mini('kalender'), 'Betaald +1 mnd', '')}${qa('life', Ico.mini('diamant'), 'Lifetime', '', 'gold')}</div>`}
       <div class="bh-dz">${a.state === 'lifetime' ? dz('lifeuit', STOP, 'Lifetime intrekken') : ''}${a.state === 'proef' ? dz('proefstop', STOP, 'Proef stoppen') : ''}${a.state !== 'lifetime' && a.paid > Date.now() ? dz('stop', STOP, 'Betaling stoppen') : ''}${dz('wis', BAK, 'Verwijderen')}</div></div>`;
   }
   function accounts() {

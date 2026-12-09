@@ -3815,3 +3815,43 @@ body[data-view="beheer"] #main { max-width: none; padding: 0 !important; view-tr
   .bh-main .bh-body { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 560px) { .bh-tabs button { font-size: 1rem; } .bh-mpick select { font-size: 1.1rem; } }
+
+/* beheer: accountkaarten zakelijker (geen kleurstreep, rustige kleuren) */
+.bh-acc { border: 1px solid #e6e3ef; box-shadow: 0 1px 2px rgba(45, 37, 80, .04); border-radius: 14px; padding: 14px 16px; }
+.bh-acc::before { display: none; }
+.bh-acc .bh-av { width: 40px; height: 40px; border-radius: 50%; background: #eeedf3; color: #3d3760; font-size: 1rem; font-weight: 800; box-shadow: none; }
+.bh-acc .bh-mail { font-size: .98rem; }
+.bh-acc .bh-badge { font-size: .72rem; padding: 3px 9px; border-radius: 6px; }
+.bh-time { background: none; padding: 0; margin-top: 12px; }
+.bh-tl { font-size: .82rem; } .bh-tl b { font-weight: 700; }
+.bh-track { height: 4px; margin-top: 6px; background: #eeedf3; }
+.bh-track span { background: #3d3760; opacity: .75; }
+.bh-time.bijna .bh-track span { background: #c0262c; }
+.bh-life { background: none; padding: 0; margin-top: 12px; }
+.bh-life .bh-tic { display: none; }
+.bh-life b { color: #2d2550; font-size: .9rem; } .bh-life small { color: #7a7398; }
+.bh-kids span { background: #f4f3f8; font-size: .8rem; border-radius: 6px; padding: 3px 3px 3px 8px; }
+.bh-kids em { border-radius: 4px; color: #5d5680; }
+.bh-seen i { background: #9a94b5; box-shadow: none; width: 6px; height: 6px; }
+.bh-qa { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.bh-qa button, .bh-qa .gold { display: inline-flex; flex-direction: row !important; align-items: baseline !important; gap: 4px !important; background: #fff; border: 1px solid #d9d6e5; color: #2d2550; border-radius: 8px; padding: 7px 12px !important; font-size: .84rem; font-weight: 700; }
+.bh-qa button:hover { background: #f7f6fb; filter: none; }
+.bh-qa i { display: none; }
+.bh-qa small, .bh-qa .gold small { display: inline; margin: 0; font-size: .84rem; font-weight: 600; color: #7a7398; }
+.bh-dz { border-top: 1px solid #f0eef5; margin-top: 12px; padding-top: 8px; gap: 4px 16px; }
+.bh-dz button { color: #9b2c2c; font-size: .8rem; font-weight: 600; }
+.bh-dz button i { width: 14px; height: 14px; }
+.bh-me { background: #fff; color: #2d2550; border: 1px solid #e6e3ef; }
+.bh-me .bh-av { background: #2d2550; color: #fff; }
+.bh-me .bh-av .ico { width: 20px; height: 20px; }
+.bh-me .bh-who2 small { color: #7a7398; }
+.bh-me .bh-badge { background: #eeedf3; color: #3d3760; }
+.bh-me-t { color: #7a7398; opacity: 1; font-size: .82rem; }
+.bh-chips button { border-radius: 8px; box-shadow: none; border: 1px solid #e6e3ef; }
+.bh-chips button.on { border-color: #2d2550; }
+.bh-sbox { border-radius: 12px; box-shadow: none; border: 1px solid #e6e3ef; }
+@media (max-width: 560px) { .bh-qa button { flex: 1 1 auto; justify-content: center; } }
+.bh-qa { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; }
+.bh-qa small { display: none !important; }
+.bh-qa button { justify-content: center; white-space: nowrap; }
+@media (max-width: 560px) { .bh-qa { grid-template-columns: repeat(3, 1fr); } .bh-qa button { padding: 8px 6px !important; font-size: .8rem; } }
