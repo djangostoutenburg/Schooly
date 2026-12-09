@@ -4,7 +4,9 @@
 const Beheer = (() => {
   const F = window.SlimzyFirebase, CFG = window.SLIMZY_CONFIG || {};
   const isAdmin = () => !!(typeof Cloud !== 'undefined' && Cloud.user && (CFG.beheer || []).includes(Cloud.user.uid));
-  const DAY = 864e5;
+  const DAY = 864e5, TD = () => (window.SLIMZY_CONFIG || {}).trialDays || 7;
+  /* proefaccounts die langer lopen dan de proefperiode (nog van de oude 14 dagen, of met de hand verlengd) */
+  const teLang = () => D.acc.filter(a => a.state === 'proef' && a.made && a.trial > a.made + TD() * DAY + 36e5);
   const ms = v => v && v.toDate ? v.toDate().getTime() : v ? new Date(v).getTime() : 0;
   const dt = (v, time) => { const t = ms(v); return t ? new Date(t).toLocaleString('nl-NL', time ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; };
   const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
@@ -99,12 +101,12 @@ const Beheer = (() => {
   const BAK = SVG('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>');
   const STOP = SVG('<circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/>');
   const isMe = a => Cloud.user && a.email && a.email.toLowerCase() === String(Cloud.user.email || '').toLowerCase();
-  /* hoe lang loopt het nog: balkje (proef van 7 dagen, betaald per maand) */
+  /* hoe lang loopt het nog: balkje (proefperiode, betaald per maand) */
   function looptijd(a) {
     const now = Date.now();
     if (a.state === 'lifetime') return `<div class="bh-life"><i class="bh-tic">${Ico.mini('diamant')}</i><span><b>Lifetime</b><small>sinds ${dt(a.lifetimeSince)}, hoeft nooit meer te betalen</small></span></div>`;
     if (a.state === 'verlopen') return `<div class="bh-time off"><div class="bh-tl"><span>Verlopen</span><b>${dt(Math.max(a.paid, a.trial))}</b></div><div class="bh-track"><span style="width:0"></span></div></div>`;
-    const end = a.state === 'betaald' ? a.paid : a.trial, span = a.state === 'betaald' ? 31 * DAY : 7 * DAY;
+    const end = a.state === 'betaald' ? a.paid : a.trial, span = a.state === 'betaald' ? 31 * DAY : TD() * DAY;
     const pct = Math.max(4, Math.min(100, (end - now) / span * 100)), d = Math.max(0, Math.ceil((end - now) / DAY));
     return `<div class="bh-time${d <= 3 ? ' bijna' : ''}"><div class="bh-tl"><span>${a.state === 'betaald' ? 'Betaald tot' : 'Proef tot'} ${dt(end)}</span><b>${d === 1 ? 'nog 1 dag' : d > 400 ? 'nog jaren' : `nog ${d} dagen`}</b></div><div class="bh-track"><span style="width:${pct}%"></span></div></div>`;
   }
@@ -118,7 +120,7 @@ const Beheer = (() => {
       ${isMe(a) ? '<p class="bh-hint">Dit is een tweede account met het e-mailadres van beheer, waarschijnlijk van het oude beheeraccount. Je kunt het verwijderen (zet de blokkade dan uit).</p>' : ''}
       ${looptijd(a)}
       ${a.kids.length || a.seen ? `<div class="bh-foot">${a.kids.length ? `<div class="bh-kids">${a.kids.map(k => `<span>${esc(k.naam || '?')}<em>gr ${esc(String(k.groep || '?'))}</em></span>`).join('')}</div>` : '<span></span>'}${a.seen ? `<span class="bh-seen"><i></i>Actief ${dt(a.seen, 1)}</span>` : ''}</div>` : ''}
-      ${a.state === 'lifetime' ? '' : `<div class="bh-qa">${qa('proef', Ico.mini('klok'), 'Proef +7 d', '')}${qa('maand', Ico.mini('kalender'), 'Betaald +1 mnd', '')}${qa('life', Ico.mini('diamant'), 'Lifetime', '', 'gold')}</div>`}
+      ${a.state === 'lifetime' ? '' : `<div class="bh-qa">${qa('proef', Ico.mini('klok'), `Proef +${TD()} d`, '')}${qa('maand', Ico.mini('kalender'), 'Betaald +1 mnd', '')}${qa('life', Ico.mini('diamant'), 'Lifetime', '', 'gold')}</div>`}
       <div class="bh-dz">${a.state === 'lifetime' ? dz('lifeuit', STOP, 'Lifetime intrekken') : ''}${a.state === 'proef' ? dz('proefstop', STOP, 'Proef stoppen') : ''}${a.state !== 'lifetime' && a.paid > Date.now() ? dz('stop', STOP, 'Betaling stoppen') : ''}${dz('wis', BAK, 'Verwijderen')}</div></div>`;
   }
   function accounts() {
@@ -126,6 +128,7 @@ const Beheer = (() => {
     const chips = [['alle', 'Alle', D.acc.length], ...['proef', 'betaald', 'lifetime', 'verlopen'].map(k => [k, SN[k], D.acc.filter(a => a.state === k).length])];
     return `<div class="bh-tools"><label class="bh-sbox">${LOEP}<input class="bh-search" id="bhq" placeholder="Zoek op e-mail of naam van een kind" value="${esc(q)}"></label>
       <div class="bh-chips">${chips.map(([k, t, n]) => `<button data-f="${k}" class="${filt === k ? 'on' : ''}" style="--c:${SC[k] || '#6c4cf5'}">${k === 'alle' ? '' : '<i></i>'}${t}<em>${n}</em></button>`).join('')}</div></div>
+      ${teLang().length ? `<div class="bh-panel bh-te"><div class="bh-ph"><div><h3>${teLang().length} ${teLang().length === 1 ? 'proefaccount loopt' : 'proefaccounts lopen'} langer dan ${TD()} dagen</h3><small>Nog van de oude proefperiode van 14 dagen, of met de hand verlengd</small></div><button class="bh-btn" id="bhte">Zet op ${TD()} dagen</button></div></div>` : ''}
       <p class="bh-count">${list.length} van ${D.acc.length} accounts</p>
       <div class="bh-list">${list.map(accRow).join('') || '<p class="bh-empty">Niets gevonden.</p>'}</div>
       ${D.weg.length ? `<h3>Verwijderde accounts (${D.weg.length})</h3>
@@ -450,7 +453,7 @@ const Beheer = (() => {
     const ts = F.Timestamp.fromMillis;
     if (card.dataset.acc) {
       const x = D.acc.find(z => z.id === card.dataset.acc), now = Date.now();
-      if (a === 'proef') await save('accounts', x.id, { trialEndsAt: ts(Math.max(now, x.trial) + 7 * DAY) });
+      if (a === 'proef') await save('accounts', x.id, { trialEndsAt: ts(Math.max(now, x.trial) + TD() * DAY) });
       if (a === 'life') { if (!await ask(`${esc(x.email || 'Dit account')} een lifetime-abonnement geven? Diegene hoeft dan nooit meer te betalen.`, 'Lifetime geven', 'Annuleren')) return false; await save('accounts', x.id, { lifetime: true, lifetimeSince: ts(now), paidUntil: ts(Date.parse('2099-12-31T00:00:00Z')) }); }
       if (a === 'lifeuit') { if (!await ask(`Lifetime van ${esc(x.email || 'dit account')} intrekken? Diegene heeft dan meteen geen toegang meer (tenzij de proefperiode nog loopt).`, 'Intrekken', 'Annuleren')) return false; await save('accounts', x.id, { lifetime: false, paidUntil: ts(now) }); }
       if (a === 'proefstop') { if (!await ask(`Proefperiode van ${esc(x.email || 'dit account')} nu stoppen? Diegene kan dan niet meer inloggen, maar de gegevens blijven bewaard.`, 'Stoppen', 'Annuleren')) return false; await save('accounts', x.id, { trialEndsAt: ts(now) }); }
@@ -563,6 +566,13 @@ const Beheer = (() => {
     $$('.bh-tabs [data-t]', m).forEach(b => b.onclick = () => { tab = b.dataset.t; Sound.click(); view(m); scrollTo(0, 0); });
     $$('[data-go]', m).forEach(b => b.onclick = () => { tab = b.dataset.go; Sound.click(); view(m); });
     $('#bhre', m).onclick = () => { D = null; view(m); };
+    const te = $('#bhte', m); if (te) te.onclick = async () => {
+      const L = teLang();
+      if (!await ask(`De proefperiode van ${L.length} ${L.length === 1 ? 'account' : 'accounts'} inkorten naar ${TD()} dagen vanaf het aanmaken? Wie al langer dan ${TD()} dagen een account heeft, kan daarna meteen niet meer inloggen.`, 'Inkorten', 'Annuleren')) return;
+      te.disabled = true;
+      try { for (const a of L) await save('accounts', a.id, { trialEndsAt: F.Timestamp.fromMillis(a.made + TD() * DAY) }); toast('Proefperiodes ingekort'); D = null; await view(m); }
+      catch (e) { te.disabled = false; toast('Dat lukte niet: ' + ((e && e.code) || 'onbekende fout'), 3500); }
+    };
     const r2 = $('#bhre2', m); if (r2) r2.onclick = () => { D = null; view(m); };
     const s = $('#bhq', m); if (s) s.oninput = () => { q = s.value; const p = s.selectionStart; view(m).then(() => { const n2 = $('#bhq', m); if (n2) { n2.focus(); n2.setSelectionRange(p, p); } }); };
     $$('.bh-card [data-a]', m).forEach(b => b.onclick = async () => {

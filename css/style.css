@@ -3964,3 +3964,4 @@ body[data-view="beheer"] #main { max-width: none; padding: 0 !important; view-tr
 .ps-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .15s; }
 .ps-sw:checked { background: #1e9e63; } .ps-sw:checked::after { transform: translateX(18px); }
 .ln-pcard .ln-pamt { margin-bottom: 4px; } .ln-pbtw { text-align: center; color: var(--mut); font-size: .9rem; font-weight: 600; margin-bottom: 16px; }
+.bh-te .bh-ph { gap: 12px; flex-wrap: wrap; } .bh-te .bh-btn { flex: none; }
