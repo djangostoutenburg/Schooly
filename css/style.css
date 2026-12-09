@@ -3751,3 +3751,33 @@ body[data-view="beheer"] #main { max-width: none; padding: 0 !important; view-tr
   .bh-qa { gap: 6px; }
   .bh-qa button { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; }
 }
+
+/* beheer: betalingen */
+.bh-tile b { overflow-wrap: anywhere; }
+.bh-p-betalingen .bh-tile b { font-size: 1.5rem; }
+.bh-paybar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-bottom: 8px; }
+.bh-seg2 { display: inline-flex; background: #f1eefc; border-radius: 12px; padding: 3px; gap: 2px; }
+.bh-seg2 button { background: none; color: #5d5680; font-weight: 700; font-size: .84rem; padding: 7px 12px; border-radius: 10px; white-space: nowrap; }
+.bh-seg2 button.on { background: #fff; color: #2d2550; box-shadow: 0 2px 6px rgba(45, 37, 80, .1); }
+.bh-month { margin-top: 14px; }
+.bh-mh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 2px 6px; border-bottom: 1px solid #f0eef7; }
+.bh-mh > b { text-transform: capitalize; font-size: 1rem; }
+.bh-mh span { color: #7a7398; font-size: .85rem; font-weight: 600; } .bh-mh span b { color: #2d2550; }
+.bh-pay { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid #f6f4fb; }
+.bh-pay:last-child { border-bottom: 0; }
+.bh-date { width: 46px; height: 50px; flex: none; border-radius: 13px; background: color-mix(in srgb, var(--c, #6c4cf5) 12%, #fff); display: grid; place-content: center; text-align: center; line-height: 1; }
+.bh-date b { font-size: 1.2rem; color: #2d2550; } .bh-date small { font-size: .7rem; font-weight: 800; color: var(--c, #6c4cf5); text-transform: uppercase; margin-top: 3px; filter: brightness(.85); }
+.bh-pay .bh-mail { font-size: .95rem; }
+.bh-pay .bh-who2 small { font-size: .8rem; }
+.bh-amt { text-align: right; flex: none; display: grid; }
+.bh-amt b { font-size: 1.05rem; } .bh-amt small { font-size: .72rem; color: #7a7398; font-weight: 700; }
+.bh-pay.zeker .bh-amt b { color: #146b42; }
+.bh-pay.misschien .bh-amt b { color: #7a7398; }
+.bh-pay.misschien .bh-date { background: repeating-linear-gradient(135deg, #eef3fd 0 6px, #fff 6px 10px); }
+.bh-pay.stopt { opacity: .7; } .bh-pay.stopt .bh-date { --c: #a8509a; }
+@media (max-width: 560px) {
+  .bh-paybar { flex-direction: column; } .bh-seg2 { display: flex; } .bh-seg2 button { flex: 1; padding: 8px 4px; }
+  .bh-p-betalingen .bh-tile b { font-size: 1.3rem; }
+  .bh-tabs button { font-size: .62rem; }
+}
+.bh-p-betalingen > .bh-tiles { margin-top: 0; }
