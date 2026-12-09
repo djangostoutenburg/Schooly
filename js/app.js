@@ -77,7 +77,7 @@ const App = {
     try { if (!sessionStorage.getItem('slimzy_bezoek')) { sessionStorage.setItem('slimzy_bezoek', '1'); Store.data.current = null; Store.save(); fresh = true;
       /* elk nieuw bezoek begint op de landingspagina (ook in de web-app op het beginscherm).
          Ben je nog ingelogd met je account? Dan gaat Slimzy hieronder meteen de app in. */
-      history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
+      if (!/^#\/welkom\/\w+$/.test(location.hash)) history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
     if (Cloud.on) {
       /* met accounts: de spelers komen uit het account; zonder inloggen is er niets */
       const cur = Store.data.current; Store.key = 'slimzy_gast'; Store.data = Store.empty();

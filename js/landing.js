@@ -142,6 +142,7 @@
       </div></section>
       <footer class="ln-foot"><div class="ln-in"><div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
         <nav><a href="#/welkom">Home</a><a href="${LOGIN}">Inloggen</a></nav>
+        ${typeof Legal !== 'undefined' ? Legal.foot() : ''}
         <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(g); });
     const opts = { loop: true, sound: false }, film = Intro.play($('#gpfilm', m), g, opts), sb = $('#gpsnd', m);
@@ -153,6 +154,7 @@
   App.vWelkom = function (m, sub) {
     const NEW = Cloud.on ? '#/aanmelden' : '#/profiles/nieuw', LOGIN = Cloud.on ? '#/inloggen' : '#/profiles';
     if (/^groep[357]$/.test(sub || '')) return groupPage.call(this, m, +sub.slice(5), NEW, LOGIN);
+    if (typeof Legal !== 'undefined' && Legal.has(sub)) return Legal.page(this, m, sub, NEW, LOGIN);
     const phone = `<div class="ln-phone"><div class="ln-screen">${World.scene('sky')}
         <div class="ghud">${World.hearts('x', 3)}${World.pill(World.IC.star, '', 12)}</div><div class="gsign">6 × 7 = ?</div>
         <span class="ln-bal a">${World.balloon('#ff5a5f', 36)}</span><span class="ln-bal b">${World.balloon('#4cc9ff', 42)}</span><span class="ln-bal c">${World.balloon('#ffd32a', 48)}</span>
@@ -230,11 +232,21 @@
       <section class="ln-blk ln-faqs"><div class="ln-in"><h2>Veelgestelde vragen</h2>
         <div class="ln-faq">${FAQ.map(([q, a]) => `<details><summary>${q}<i>${IC.plus}</i></summary><p>${a}</p></details>`).join('')}</div></div></section>
 
+      <section class="ln-blk ln-terms"><div class="ln-in"><h2>Nergens aan vast</h2>
+        <p>Eerlijk en duidelijk: zo werken de proefperiode, de bedenktijd en het opzeggen.</p>
+        <div class="lg-cards">
+          <div class="lg-card"><i>${Ico.kalender}</i><b>14 dagen gratis</b><p>Zonder betaalgegevens. Na de proefperiode stopt je account vanzelf en wordt er niets afgeschreven.</p></div>
+          <div class="lg-card"><i>${Ico.check}</i><b>14 dagen bedenktijd</b><p>Na het afsluiten van een abonnement krijg je binnen 14 dagen je volledige betaling terug. Je hoeft geen reden te geven.</p></div>
+          <div class="lg-card"><i>${Ico.klok}</i><b>Maandelijks opzegbaar</b><p>Opzeggen kan altijd, zonder opzegtermijn. Je houdt toegang tot het einde van de betaalde maand.</p></div></div>
+        <p class="ln-terms-links"><a href="#/welkom/bedenktijd">Bedenktijd en opzeggen</a><a href="#/welkom/voorwaarden">Algemene voorwaarden</a><a href="#/welkom/privacy">Privacyverklaring</a></p>
+      </div></section>
+
       <div class="ln-deco" aria-hidden="true">${wave('w2', 'M0 50 C 300 0 520 10 760 45 C 1000 80 1220 80 1440 40 V90 H0Z')}
         <span class="d1">${Art.obj.appel}</span><span class="d2">${Art.owl('happy', 110)}</span><span class="d3">${Art.obj.bal}</span><span class="d4">${Art.obj.bloem}</span></div>
       <footer class="ln-foot"><div class="ln-in">
         <div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
         <nav><a href="${LOGIN}">Inloggen</a><button data-price>Prijs</button><button data-faq>Veelgestelde vragen</button></nav>
+        ${typeof Legal !== 'undefined' ? Legal.foot() : ''}
         <small>Voor groep 3 t/m 8 · €4,99 per maand, de eerste 14 dagen gratis · Zonder reclame</small></div></footer></div>`;
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });

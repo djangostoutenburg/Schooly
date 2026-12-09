@@ -16,5 +16,15 @@ window.SLIMZY_CONFIG = {
   klas: true,
   /* het openbare adres van Slimzy: hier wijst de QR-code van de klas naartoe */
   publicUrl: 'https://djangostoutenburg.github.io/Schooly/',
-  price: '4,99'
+  price: '4,99',
+  /* bedrijfsgegevens voor de voorwaarden, privacyverklaring en contactpagina (#/welkom/voorwaarden enz.).
+     Vul ze in; zolang een veld leeg is staat er op de website [invullen]. */
+  bedrijf: {
+    naam: '',     /* bijv. de handelsnaam of je eigen naam met "h.o.d.n. Slimzy" */
+    kvk: '',      /* KvK-nummer */
+    btw: '',      /* btw-identificatienummer */
+    adres: '',    /* straat, huisnummer, postcode en plaats */
+    email: '',    /* e-mailadres voor vragen, opzeggen en privacyverzoeken */
+    betaal: ''    /* naam van de betaaldienst, bijv. Mollie of Stripe */
+  }
 };
