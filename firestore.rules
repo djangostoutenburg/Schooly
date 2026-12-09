@@ -65,6 +65,14 @@ service cloud.firestore {
       allow get, list: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
+    // push/<id>: de apparaten van de beheerder die pushberichten krijgen. geheim/: alleen voor de serverfunctie.
+    match /push/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /geheim/{id} {
+      allow read, write: if false;
+    }
+
     // opzeggingen/<uid>: het abonnement opzeggen vanuit het ouderportaal. De beheerder ziet dit in de console.
     match /opzeggingen/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;

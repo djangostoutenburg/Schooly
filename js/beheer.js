@@ -8,8 +8,8 @@ const Beheer = (() => {
   const ms = v => v && v.toDate ? v.toDate().getTime() : v ? new Date(v).getTime() : 0;
   const dt = (v, time) => { const t = ms(v); return t ? new Date(t).toLocaleString('nl-NL', time ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; };
   const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
-  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['facturen', 'Facturen', 'toets'], ['mollie', 'Mollie (demo)', 'slot'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster']];
-  let D = null, tab = 'overzicht', q = '', filt = 'alle', mon = 0, soort = 'alle';
+  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['facturen', 'Facturen', 'toets'], ['mollie', 'Mollie (demo)', 'slot'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster'], ['push', 'Pushberichten', 'bericht']];
+  let D = null, tab = (new URLSearchParams(location.search).get('tab') || 'overzicht'), q = '', filt = 'alle', mon = 0, soort = 'alle';
   const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const onBeheerPage = () => /beheer\.html$/.test(location.pathname);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -268,6 +268,81 @@ const Beheer = (() => {
           : '<p class="bh-empty bh-empty-s">Nog geen facturen. Ze komen hier vanzelf zodra je een betaling op Betaald +1 mnd zet.</p>'}</div>
       <p class="bh-note">Facturen blijven bewaard, ook als je een account verwijdert. Dat moet: de Belastingdienst wil ze 7 jaar kunnen zien. Btw-tarief: ${String(btwPct()).replace('.', ',')}%.</p>`;
   }
+  /* ---------- pushberichten ---------- */
+  /* Aanzetten per apparaat: de browser maakt een push-abonnement, dat komt in Firestore (push/<id>).
+     De serverfunctie (functions/index.js) stuurt een bericht bij een nieuwe betaling, account, melding, opzegging of review.
+     Op de iPhone werkt het alleen in de geïnstalleerde beheer-app (beginscherm), vanaf iOS 16.4. */
+  const PS = [['betaling', 'Betalingen', 'Een betaling of factuur'], ['account', 'Nieuwe accounts', 'Iemand maakt een account aan'], ['melding', 'Meldingen', 'Een kind meldt iets in het Speelhuis'], ['opzegging', 'Opzeggingen', 'Iemand zegt het abonnement op'], ['review', 'Reviews', 'Er staat een review klaar om te keuren']];
+  const PK = 'slimzy-push';
+  const pPref = () => { try { return Object.assign({ betaling: true, account: true, melding: true, opzegging: true, review: true }, JSON.parse(localStorage.getItem(PK) || '{}').soorten || {}); } catch (e) { return {}; } };
+  const pState = () => { try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch (e) { return {}; } };
+  const pSave = x => { try { localStorage.setItem(PK, JSON.stringify(Object.assign(pState(), x))); } catch (e) { } };
+  const kanPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const b64 = s2 => { const p2 = '='.repeat((4 - s2.length % 4) % 4), raw = atob((s2 + p2).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+  async function swReg() { const r = await navigator.serviceWorker.getRegistration(); return r || navigator.serviceWorker.register('sw.js'); }
+  /* de serverfunctie aanroepen (Firebase "callable") */
+  async function roep(naam, data) {
+    const pid = (CFG.firebase || {}).projectId, tok = await Cloud.user.getIdToken();
+    const r = await fetch(`https://europe-west1-${pid}.cloudfunctions.net/${naam}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: data || {} }) });
+    if (!r.ok) throw new Error('server ' + r.status);
+    return (await r.json()).result;
+  }
+  /* een bericht op dit apparaat laten zien (voor de test en de demo) */
+  async function lokaal(soort, title, body) {
+    if (!kanPush() || Notification.permission !== 'granted') return false;
+    if (soort && pPref()[soort] === false) return false;
+    const reg = await swReg();
+    await reg.showNotification(title, { body, icon: 'icons/beheer-192.png', badge: 'icons/beheer-192.png', tag: 'slimzy-' + (soort || 'test') + '-' + Date.now(), data: { tab: { betaling: 'betalingen', account: 'accounts', melding: 'meldingen', opzegging: 'opzeggingen', review: 'reviews' }[soort] || 'overzicht' } });
+    return true;
+  }
+  async function pushAan(m) {
+    const err = t => { pSave({ fout: t }); view(m); };
+    if (!kanPush()) return err('Dit apparaat of deze browser kan geen pushberichten ontvangen.');
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return err('Je hebt geen toestemming gegeven. Zet meldingen aan bij de instellingen van je telefoon voor Slimzy Beheer.');
+    pSave({ fout: '', toestemming: true });
+    let key;
+    try { key = (await roep('pushSleutel')).key; } catch (e) { pSave({ server: false }); toast('Toestemming gegeven. Berichten van de server komen zodra de serverfunctie is geïnstalleerd.', 4500); return view(m); }
+    try {
+      const reg = await swReg(); await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+      const j = sub.toJSON(), id = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(j.endpoint)))).slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join('');
+      await F.setDoc(F.doc(Cloud.db, 'push', id), { sub: j, uid: Cloud.user.uid, apparaat: isIOS() ? 'iPhone of iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer', soorten: pPref(), when: F.serverTimestamp() });
+      pSave({ id, server: true, aan: true }); toast('Pushberichten staan aan op dit apparaat'); view(m);
+    } catch (e) { console.warn(e); err('Aanzetten lukte niet: ' + ((e && e.message) || e)); }
+  }
+  async function pushUit(m) {
+    try { const reg = await swReg(), sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { }
+    const st = pState(); if (st.id) { try { await F.deleteDoc(F.doc(Cloud.db, 'push', st.id)); } catch (e) { } }
+    pSave({ aan: false, id: '', server: null }); toast('Pushberichten staan uit op dit apparaat'); view(m);
+  }
+  function pushTab() {
+    const st = pState(), pref = pPref(), perm = kanPush() ? Notification.permission : 'nee', ios = isIOS(), los = ios && !standalone();
+    const status = !kanPush() ? (los ? ['open', 'Installeer eerst de app'] : ['verlopen', 'Niet mogelijk op dit apparaat']) : perm === 'denied' ? ['open', 'Geblokkeerd'] : st.aan ? ['betaald', 'Aan op dit apparaat'] : perm === 'granted' ? ['proef', 'Toestemming gegeven'] : ['verlopen', 'Uit'];
+    return `<div class="bh-panel"><div class="bh-ph"><div><h3>Pushberichten op dit apparaat</h3><small>${ios ? 'iPhone of iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer'}</small></div><span class="bh-badge ${status[0]}">${status[1]}</span></div>
+        ${los ? `<div class="ps-ios"><b>Op de iPhone eerst de beheer-app installeren</b><ol><li>Open deze pagina in Safari.</li><li>Tik op de deelknop en kies <b>Zet op beginscherm</b>.</li><li>Open <b>Slimzy Beheer</b> vanaf je beginscherm en kom terug naar deze tab.</li></ol>${onBeheerPage() ? '' : '<button class="bh-btn" id="psinst">Naar de beheer-app</button>'}</div>` : ''}
+        ${st.fout ? `<p class="bh-warn">${esc(st.fout)}</p>` : ''}
+        ${perm === 'denied' ? '<p class="bh-warn">Meldingen zijn geblokkeerd. Zet ze aan bij de instellingen van je telefoon (Meldingen, Slimzy Beheer) en kom dan terug.</p>' : ''}
+        <div class="ps-knop">${kanPush() && perm !== 'denied' ? (st.aan ? '<button class="bh-btn" id="psuit">Uitzetten</button>' : '<button class="bh-btn fa-demob" id="psaan">Pushberichten aanzetten</button>') : ''}
+          ${kanPush() && perm === 'granted' ? '<button class="bh-btn" id="pstest">Testbericht</button>' : ''}${st.aan ? '<button class="bh-btn" id="psserver">Test via de server</button>' : ''}</div>
+        ${perm === 'granted' && !st.aan ? `<p class="bh-note">${st.server === false ? 'Toestemming staat aan, maar de serverfunctie is nog niet geïnstalleerd. Tot die tijd krijg je alleen de testberichten en die van de Mollie-demo.' : 'Tik op Pushberichten aanzetten om ook berichten van de server te krijgen.'}</p>` : ''}</div>
+      <div class="bh-panel"><div class="bh-ph"><div><h3>Waarvan wil je een bericht?</h3><small>Geldt voor dit apparaat</small></div></div>
+        <div class="ps-list">${PS.map(([k, t, u]) => `<label class="ps-row"><span><b>${t}</b><small>${u}</small></span><input type="checkbox" class="ps-sw" data-ps="${k}" ${pref[k] !== false ? 'checked' : ''}></label>`).join('')}</div></div>
+      <div class="bh-panel mo-stat"><div class="bh-ph"><div><h3>Berichten van de server</h3><small>Nodig voor berichten als de app dicht is</small></div><span class="bh-badge ${st.server ? 'betaald' : 'proef'}">${st.server ? 'Werkt' : 'Nog te installeren'}</span></div>
+        <p class="bh-note" style="margin-top:0">De serverfunctie stuurt het bericht zodra er iets binnenkomt, ook als de app dicht is. Die staat klaar in de map functions en installeer je samen met de rest (zie functions/LEESMIJ.md). Firebase moet daarvoor op het Blaze-abonnement.</p></div>`;
+  }
+  function bindPush(m) {
+    const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; };
+    on('#psaan', () => pushAan(m)); on('#psuit', () => pushUit(m)); on('#psinst', () => installBeheer());
+    on('#pstest', async () => { if (await lokaal('', 'Slimzy Beheer', 'Zo ziet een pushbericht eruit. Tik erop om het beheer te openen.')) toast('Testbericht verstuurd'); else toast('Geen toestemming voor meldingen', 3000); });
+    on('#psserver', async () => { try { await roep('pushSleutel', { test: true }); toast('De server stuurt een testbericht'); } catch (e) { pSave({ server: false }); toast('De serverfunctie is nog niet geïnstalleerd', 3500); view(m); } });
+    $$('[data-ps]', m).forEach(c => c.onchange = async () => {
+      const pref = pPref(); pref[c.dataset.ps] = c.checked; pSave({ soorten: pref });
+      const st = pState(); if (st.id) { try { await F.setDoc(F.doc(Cloud.db, 'push', st.id), { soorten: pref }, { merge: true }); } catch (e) { } }
+    });
+  }
   /* ---------- Mollie (demo) ---------- */
   /* Een proefversie van de Mollie-koppeling. Alles blijft op dit apparaat (localStorage): er gaat geen geld over
      en er verandert niets aan echte accounts. Zodra de serverfunctie draait, komen hier de echte betalingen. */
@@ -314,6 +389,7 @@ const Beheer = (() => {
     const p = mdBetaling(x, sub, 'first', method, status);
     if (status === 'paid') { sub.status = 'active'; sub.mandaat = METH[method]; if (nieuw) x.subs.unshift(sub); }
     mdSave(x);
+    if (status === 'paid') lokaal('betaling', `Betaling ontvangen: ${euro(p.amount)}`, `${a.email || 'Een ouder'} heeft betaald met ${METH[method]} (demo).`).catch(() => { });
     await kies(status === 'paid'
       ? `<span class="mo-tag">Dit ziet de ouder</span><div class="mo-klaar ok">${Art.owl('happy', 80)}<h3>Betaling gelukt!</h3><p>Bedankt! Je abonnement loopt nu tot ${dt(p.tot)}. Daarna wordt het elke maand automatisch afgeschreven.</p></div>`
       : `<span class="mo-tag">Dit ziet de ouder</span><div class="mo-klaar">${Art.owl('sad', 80)}<h3>Betaling ${status === 'failed' ? 'mislukt' : status === 'canceled' ? 'geannuleerd' : 'verlopen'}</h3><p>Er is niets afgeschreven. Je kunt het opnieuw proberen.</p></div>`,
@@ -355,7 +431,7 @@ const Beheer = (() => {
         if (a === 'stop') { if (!await ask(`Abonnement van ${esc(z.email)} stoppen? Er wordt daarna niets meer afgeschreven.`, 'Stoppen', 'Annuleren')) return; z.status = 'canceled'; z.stopped = Date.now(); }
         if (a === 'incasso') {
           const st = await kies(`<span class="mo-tag">Testmodus</span><h3>Maandelijkse incasso</h3><p class="mo-p">${euro(prijs())} van ${esc(z.email)}. Wat gebeurt er?</p>`, [['paid', 'Gelukt', 'mo-ok'], ['failed', 'Mislukt (te weinig saldo)', 'mo-nee']]);
-          if (!st) return; mdBetaling(x, z, 'recurring', 'directdebit', st); toast(st === 'paid' ? 'Incasso gelukt' : 'Incasso mislukt: de ouder krijgt een mail om opnieuw te betalen', 3500);
+          if (!st) return; mdBetaling(x, z, 'recurring', 'directdebit', st); lokaal('betaling', st === 'paid' ? `Incasso gelukt: ${euro(prijs())}` : 'Incasso mislukt', `${z.email} (demo)`).catch(() => { }); toast(st === 'paid' ? 'Incasso gelukt' : 'Incasso mislukt: de ouder krijgt een mail om opnieuw te betalen', 3500);
         }
       } else {
         const pp = x.pay.find(q => q.id === rij.dataset.pay); if (!pp) return;
@@ -365,7 +441,7 @@ const Beheer = (() => {
       mdSave(x); view(m);
     });
   }
-  const PARTS = { overzicht, accounts, betalingen, facturen, mollie, meldingen, opzeggingen, reviews };
+  const PARTS = { push: pushTab, overzicht, accounts, betalingen, facturen, mollie, meldingen, opzeggingen, reviews };
 
   /* ---------- acties ---------- */
   async function save(col, id, data) { await F.setDoc(F.doc(Cloud.db, col, id), data, { merge: true }); }
@@ -423,8 +499,8 @@ const Beheer = (() => {
   }
 
   /* ---------- de pagina ---------- */
-  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', facturen: 'Facturen', mollie: 'Mollie (demo)', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews' };
-  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', facturen: 'Facturen maken, bekijken en als PDF bewaren', mollie: 'Zo werkt betalen straks, om uit te proberen', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website' };
+  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', facturen: 'Facturen', mollie: 'Mollie (demo)', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews', push: 'Pushberichten' };
+  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', facturen: 'Facturen maken, bekijken en als PDF bewaren', mollie: 'Zo werkt betalen straks, om uit te proberen', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website', push: 'Een melding op je telefoon als er iets gebeurt' };
   function shell(m, inner, nav) {
     const user = Cloud.user ? `<div class="bh-user"><span class="bh-av" style="--c:#ffd32a">${esc(((Cloud.user.email || '?')[0] || '?').toUpperCase())}</span><span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button></div>` : '';
     const dl = standalone() ? '' : `<button class="bh-dl" id="bhdl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>`;
@@ -474,7 +550,7 @@ const Beheer = (() => {
     const n = { meldingen: D.meldingen.filter(x => !x.handled).length, opzeggingen: D.opzeggingen.filter(x => !x.verwerkt).length, reviews: D.reviews.filter(x => !x.approved).length };
     shell(m, `${D.failed.length ? `<p class="bh-warn">Kon niet laden: ${D.failed.join(', ')}. Net nieuwe regels gepubliceerd? Wacht een minuut en tik op Vernieuwen. Blijft dit staan, publiceer dan de nieuwste regels uit firestore.rules. <button class="bh-btn" id="bhre2">Vernieuwen</button></p>` : ''}
       <section class="bh-part bh-p-${tab}">${PARTS[tab]()}</section>`, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i><span>${t}</span>${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</nav>`);
-    bindMollie(m);
+    bindMollie(m); bindPush(m);
     const fd = $('#fademo', m); if (fd) fd.onclick = () => toonFactuur(demoFactuur(), true);
     $$('[data-fa]', m).forEach(b => b.onclick = () => { const f = D.facturen.find(z => z.id === b.dataset.fa); if (f) toonFactuur(f); });
     $$('[data-f]', m).forEach(b => b.onclick = () => { filt = b.dataset.f; Sound.click(); view(m); });

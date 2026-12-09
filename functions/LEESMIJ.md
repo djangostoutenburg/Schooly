@@ -21,3 +21,17 @@ Daarna staat bij verwijderde accounts in het beheer "Helemaal gewist".
 
 Dan wis je de login met de hand: Firebase-console > Authentication > Gebruikers > zoek het e-mailadres > drie puntjes > Account verwijderen.
 Tip: met `firebase deploy --only firestore:rules` zet je ook de regels online zonder te kopiëren en plakken.
+
+# Pushberichten voor de beheerder
+
+In dezelfde map staan ook de functies voor pushberichten (`pushSleutel`, `pushAccount`, `pushMelding`,
+`pushOpzegging`, `pushReview`, `pushBetaling`). Ze worden met dezelfde stap 5 hierboven mee geïnstalleerd.
+De sleutels voor de pushberichten maakt de functie zelf aan; je hoeft niets in te vullen.
+
+Daarna:
+1. Open op je iPhone **Slimzy Beheer** vanaf het beginscherm (in Safari zelf werkt het niet).
+2. Ga naar **Pushberichten** en tik op **Pushberichten aanzetten**. Geef toestemming.
+3. Tik op **Test via de server**. Je krijgt meteen een bericht.
+
+Je krijgt dan een bericht bij een nieuwe betaling (factuur), een nieuw account, een melding, een opzegging en een review.
+Per apparaat kies je zelf welke.

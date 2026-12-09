@@ -3951,3 +3951,15 @@ body[data-view="beheer"] #main { max-width: none; padding: 0 !important; view-tr
 .mo-klaar { text-align: center; padding: 8px 0 4px; } .mo-klaar p { color: #5d5680; font-size: .92rem; line-height: 1.5; margin: 6px 0 0; }
 .mo-klaar.ok h3 { color: #146b42; }
 .mo-end .mo-annul { display: none; }
+
+/* beheer: pushberichten */
+.ps-knop { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ps-ios { background: #f7f6fb; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; font-size: .9rem; }
+.ps-ios ol { margin: 6px 0 8px; padding-left: 20px; line-height: 1.6; color: #3d3760; }
+.ps-list { display: grid; }
+.ps-row { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid #f0eef5; cursor: pointer; }
+.ps-row:last-child { border-bottom: 0; }
+.ps-row span { flex: 1; display: grid; } .ps-row b { font-size: .95rem; } .ps-row small { color: #7a7398; font-size: .82rem; }
+.ps-sw { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; border-radius: 99px; background: #d9d6e5; position: relative; cursor: pointer; transition: background .15s; flex: none; margin: 0; }
+.ps-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform .15s; }
+.ps-sw:checked { background: #1e9e63; } .ps-sw:checked::after { transform: translateX(18px); }
