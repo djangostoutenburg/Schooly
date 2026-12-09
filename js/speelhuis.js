@@ -5,7 +5,10 @@
      en praat met de anderen in de chat. Door een deur ga je naar een andere kamer.
    - Schelden mag niet: wie scheldt, wordt eruit gezet en mag een dag (24 uur) niet meer in het Speelhuis.
      Telefoonnummers, e-mailadressen en links worden niet verstuurd.
-   - Een huis heeft een code (en QR-code): alleen wie de code krijgt (klasgenoten, vrienden) kan binnenkomen.
+   - Elk kind heeft een eigen huis met een vaste code (en QR-code) die altijd hetzelfde blijft. Je breidt je huis uit
+     door kamers te kopen. Dezelfde code is ook je vriendcode.
+   - Vrienden: voeg een vriend toe met zijn of haar code, of tik in het Speelhuis op iemand. De ander moet ja zeggen.
+     Je ziet welke vrienden online zijn en of ze in een huis zijn, en je kunt ze uitnodigen in het huis waar je bent.
    - Ouders kunnen het Speelhuis of de chat uitzetten in het ouderportaal.
    De apparaten praten rechtstreeks met elkaar (PeerJS), net als bij Samen spelen en de klas.
    Routes: #/speelhuis (tijd kopen, huis maken of naar een vriend)  ·  #/speelhuis/huis (in het huis)  ·  #/speelhuis/<code> */
@@ -521,13 +524,13 @@ const Speelhuis = (() => {
 
   /* ---------- verbinding ---------- */
   let G = null;
-  const me = () => { const p = Store.profile; return { pid: p.id, name: p.name, look: p.look }; };
+  const me = () => { const p = Store.profile; return { pid: p.id, name: p.name, look: p.look, code: H(p).code || '' }; };
   function send(c, m) { if (c && c.open) try { c.send(m); } catch (e) { } }
   function bc(m) { if (G && G.host) G.conns.forEach(c => send(c, m)); }
-  const pubP = x => ({ pid: x.pid, name: x.name, look: x.look, room: x.room, x: x.x, y: x.y, act: x.act || '', use: x.use || '' });
+  const pubP = x => ({ pid: x.pid, name: x.name, look: x.look, code: x.code || '', room: x.room, x: x.x, y: x.y, act: x.act || '', use: x.use || '' });
 
-  function open(done) {
-    const code = String(rnd(10000, 99999)), peer = new Peer(PREFIX + code, peerOpts());
+  function open(done, tries = 0) {
+    const code = myCode(Store.profile), peer = new Peer(PREFIX + code, peerOpts());
     let ok = false;
     const fail = setTimeout(() => { if (!ok) { try { peer.destroy(); } catch (e) { } done(false); } }, 15000);
     peer.on('open', () => {
@@ -536,9 +539,10 @@ const Speelhuis = (() => {
       G.players.set(me().pid, { ...me(), room: 'kamer', x: 5, y: 6, act: '', use: '' });
       peer.on('connection', c => { c.on('data', d => fromGuest(c, d)); c.on('close', () => gone(c)); c.on('error', () => { }); });
       peer.on('disconnected', () => { if (G && G.peer === peer && !peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) { } }, 1500); });
-      done(true);
+      pushStatus(); done(true);
     });
-    peer.on('error', e => { if (!ok) { clearTimeout(fail); try { peer.destroy(); } catch (x) { } if (e.type === 'unavailable-id') return open(done); done(false); } });
+    /* je huis is nog even bezet (net weggegaan, of open op een ander apparaat): een paar keer opnieuw proberen */
+    peer.on('error', e => { if (!ok) { clearTimeout(fail); try { peer.destroy(); } catch (x) { } if (e.type === 'unavailable-id' && tries < 6) return setTimeout(() => open(done, tries + 1), 2500); done(e.type === 'unavailable-id' ? 'bezet' : false); } });
   }
   function fromGuest(c, d) {
     if (!G || !G.host || !d || typeof d !== 'object') return;
@@ -549,6 +553,7 @@ const Speelhuis = (() => {
       const x = G.players.get(pid) || { pid, room: 'kamer', x: rnd(4, 6), y: rnd(6, 8), act: '', use: '' };
       x.name = String(d.name || 'Speler').replace(/[<>]/g, '').slice(0, 16).trim() || 'Speler';
       if (isBad(x.name)) x.name = 'Speler';
+      x.code = /^\d{5}$/.test(d.code || '') ? d.code : '';
       x.look = d.look && typeof d.look === 'object' ? d.look : null;
       G.players.set(pid, x);
       const old = G.conns.get(pid); if (old && old !== c) try { old.close(); } catch (e) { }
@@ -605,7 +610,7 @@ const Speelhuis = (() => {
       c.on('open', () => { ok = true; clearTimeout(fail); G = { host: false, peer, conn: c, code, players: new Map(), chat: [] }; send(c, { t: 'hello', ...me() }); });
       c.on('data', d => {
         if (!G) return;
-        if (d && d.t === 'welcome' && !G.ready) { G.ready = true; G.rooms = (Array.isArray(d.rooms) ? d.rooms : BASE).filter(id => typeof id === 'string' && room(id)).slice(0, 40); G.players = new Map(d.players.map(x => [x.pid, x])); G.chat = d.chat || []; done(null); return; }
+        if (d && d.t === 'welcome' && !G.ready) { G.ready = true; G.rooms = (Array.isArray(d.rooms) ? d.rooms : BASE).filter(id => typeof id === 'string' && room(id)).slice(0, 40); G.players = new Map(d.players.map(x => [x.pid, x])); G.chat = d.chat || []; pushStatus(); done(null); return; }
         if (d && d.t === 'nope') { const why = d.why === 'vol' ? 'Dit huis is vol.' : 'Je mag nu niet naar binnen.'; leave(true); done(why); return; }
         see(d);
       });
@@ -617,8 +622,8 @@ const Speelhuis = (() => {
   function hostSee(m) { see(m); }
   function see(d) {
     if (!G || !d) return;
-    if (d.t === 'p') { const old = G.players.get(d.p.pid), from = d.from || (old && old.room); G.players.set(d.p.pid, { ...(old || {}), ...d.p }); syncAv(d.p, from); navCount(); }
-    else if (d.t === 'gone') { G.players.delete(d.pid); const a = V && V.avs.get(d.pid); if (a) dropAv(a); navCount(); }
+    if (d.t === 'p') { const old = G.players.get(d.p.pid), from = d.from || (old && old.room); G.players.set(d.p.pid, { ...(old || {}), ...d.p }); syncAv(d.p, from); navCount(); if (!old) paintFriends(); }
+    else if (d.t === 'gone') { G.players.delete(d.pid); const a = V && V.avs.get(d.pid); if (a) dropAv(a); navCount(); paintFriends(); }
     else if (d.t === 'emo') emote(d.pid, d.e);
     else if (d.t === 'say') { if (!G.host) G.chat.push(d); G.chat = G.chat.slice(-30); if (d.pid) chatBubble(d); log(); if (d.pid && d.pid !== me().pid && V && V.avs.has(d.pid)) Sound.click(); }
     else if (d.t === 'kick') selfBan();
@@ -873,10 +878,212 @@ const Speelhuis = (() => {
     if (g.host) { g.conns.forEach(c => send(c, { t: 'bye' })); setTimeout(() => { try { g.peer.destroy(); } catch (e) { } }, 500); }
     else { try { g.conn.close(); } catch (e) { } try { g.peer.destroy(); } catch (e) { } }
     document.body.classList.remove('sh-in');
+    pushStatus();
   }
   function saveTime(g) { const p = Store.profile; if (p && g && g.endAt) { H(p).left = Math.max(0, Math.round((g.endAt - Date.now()) / 1000)); Store.save(); } }
   addEventListener('beforeunload', () => { if (G) leave(true); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G) saveTime(G); });
+
+
+  /* ---------- vrienden en wie er online is ----------
+     Iedereen die het Speelhuis heeft gebruikt, is online te zien zolang Slimzy open is (PeerJS, id slimzy-mij-<code>).
+     Vrienden houden een verbinding met elkaar open; zo zie je meteen wie er online is en in welk huis.
+     Berichten: hi (wie ben je + status), st (status), req/ja/nee (vriendverzoek), inv (uitnodiging). */
+  const ME = 'slimzy-mij-', CODE = /^\d{5}$/;
+  const myCode = p => { const h = H(p); if (!CODE.test(h.code || '')) { h.code = String(rnd(10000, 99999)); Store.save(); } return h.code; };
+  const friends = p => (p.vrienden = Array.isArray(p.vrienden) ? p.vrienden : []);
+  const friendOf = code => Store.profile && friends(Store.profile).find(f => f.code === code);
+  const cleanName = n => { n = String(n || '').replace(/[<>]/g, '').slice(0, 16).trim() || 'Speler'; return isBad(n) ? 'Speler' : n; };
+  const cleanLook = l => l && typeof l === 'object' && !Array.isArray(l) ? l : null;
+  let F = null, Fwait = 0, Fturn = 0;
+  const status = () => G ? (G.host ? { huis: G.code } : { bij: G.code }) : {};
+  const hiMsg = () => ({ t: 'hi', code: F.code, name: me().name, look: me().look, ...status() });
+  function presence() {
+    const p = Store.profile, ok = !!(p && on() && H(p).code);
+    if (F && (!ok || F.pid !== p.id || F.peer.destroyed)) stopPresence();
+    if (!ok) return;
+    if (F) { if (F.peer.disconnected && !F.peer.destroyed) try { F.peer.reconnect(); } catch (e) { } if (F.up && ++Fturn % 4 === 0) reach(); return; }
+    if (Date.now() < Fwait) return;
+    const f = F = { pid: p.id, code: H(p).code, conns: new Map(), st: new Map(), wait: new Map(), up: false };
+    const peer = f.peer = new Peer(ME + f.code, peerOpts());
+    peer.on('open', () => { if (F !== f) return; f.up = true; reach(); });
+    peer.on('connection', c => { if (F === f) wire(c, false); });
+    peer.on('disconnected', () => { if (F === f && !peer.destroyed) setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) { } }, 2000); });
+    peer.on('error', e => { if (F !== f || e.type === 'peer-unavailable') return; stopPresence(); Fwait = Date.now() + (e.type === 'unavailable-id' ? 30000 : 8000); });
+  }
+  function stopPresence() {
+    const f = F; F = null; if (!f) return;
+    f.conns.forEach(c => { try { c.close(); } catch (e) { } });
+    try { f.peer.destroy(); } catch (e) { }
+    paintFriends();
+  }
+  /* maak verbinding met alle vrienden die nog niet verbonden zijn */
+  function reach() { if (!F || !F.up) return; friends(Store.profile).forEach(fr => { const c = F.conns.get(fr.code); if (!c || !c.open) dial(fr.code); }); }
+  function dial(code, then) {
+    const f = F; if (!f || !f.up) return then && then(null);
+    if (f.dialing && f.dialing.has(code)) return then && then(null);
+    (f.dialing = f.dialing || new Set()).add(code);
+    let c, done = false;
+    try { c = f.peer.connect(ME + code, { reliable: true }); } catch (e) { f.dialing.delete(code); return then && then(null); }
+    c._code = code;
+    const t = setTimeout(() => { if (done) return; done = true; f.dialing.delete(code); try { c.close(); } catch (e) { } then && then(null); }, 9000);
+    c.on('open', () => { if (done) return; done = true; clearTimeout(t); f.dialing.delete(code); if (F !== f) return c.close(); wire(c, true); then && then(c); });
+  }
+  function wire(c, out) {
+    c.on('data', d => fromFriend(c, d));
+    c.on('close', () => { const f = F, code = c._code; if (f && code && f.conns.get(code) === c) { f.conns.delete(code); f.st.delete(code); paintFriends(); } });
+    c.on('error', () => { });
+    if (out) send(c, hiMsg()); else c.on('open', () => F && send(c, hiMsg()));
+  }
+  function fromFriend(c, d) {
+    const f = F, p = Store.profile; if (!f || !p || !d || typeof d !== 'object') return;
+    if (d.t === 'hi') {
+      if (!CODE.test(d.code || '') || d.code === f.code) { try { c.close(); } catch (e) { } return; }
+      if (c._code && c._code !== d.code) { try { c.close(); } catch (e) { } return; }
+      c._code = d.code;
+    }
+    const code = c._code; if (!code) return;
+    const fr = friendOf(code);
+    if (d.t === 'hi' || d.t === 'st') {
+      if (!fr) return;
+      const was = f.st.has(code);
+      if (d.t === 'hi') { f.conns.set(code, c); fr.name = cleanName(d.name); fr.look = cleanLook(d.look) || fr.look; Store.save(); }
+      else if (f.conns.get(code) !== c) return;
+      f.st.set(code, { huis: CODE.test(d.huis || '') ? d.huis : '', bij: CODE.test(d.bij || '') ? d.bij : '' });
+      if (!was && location.hash.startsWith('#/speelhuis')) toast(`${fr.name} is online`);
+      paintFriends(); return;
+    }
+    if (d.t === 'req') {
+      if (fr) { send(c, { t: 'ja', name: me().name, look: me().look }); return; }
+      if (f.asking || G && G.closed) { send(c, { t: 'nee', why: 'bezig' }); return; }
+      f.asking = true; const name = cleanName(d.name), look = cleanLook(d.look);
+      Sound.good();
+      choose(`<b>${esc(name)}</b> wil je vriend worden in het Speelhuis. Ken je ${esc(name)}?`, look, 'Ja, vrienden!', 'Nee').then(yes => {
+        f.asking = false; if (F !== f) return;
+        if (!yes) return send(c, { t: 'nee' });
+        addFriend(code, name, look); send(c, { t: 'ja', name: me().name, look: me().look }); send(c, hiMsg());
+        f.conns.set(code, c); toast(`${name} is nu je vriend!`, 3000);
+      });
+      return;
+    }
+    if (d.t === 'ja' || d.t === 'nee') { const cb = f.wait.get(code); if (cb) { f.wait.delete(code); cb(d, c); } return; }
+    if (d.t === 'inv' && fr && CODE.test(d.huis || '')) {
+      if (G && G.code === d.huis) return;
+      if (f.inviting) return; f.inviting = true;
+      Sound.good();
+      choose(`<b>${esc(fr.name)}</b> nodigt je uit in ${d.huis === code ? 'zijn of haar huis' : 'een huis'} in het Speelhuis!`, fr.look, 'Ga erheen', 'Nu niet').then(yes => {
+        f.inviting = false; if (!yes) return;
+        if (G) leave(); App.go('#/speelhuis/' + d.huis);
+      });
+    }
+  }
+  function addFriend(code, name, look) {
+    const p = Store.profile, list = friends(p); if (!CODE.test(code) || list.some(f => f.code === code)) return;
+    list.push({ code, name: cleanName(name), look: cleanLook(look), sinds: Date.now() }); Store.save(); paintFriends();
+  }
+  function pushStatus() { if (F) F.conns.forEach(c => send(c, { t: 'st', ...status() })); }
+  /* vriendverzoek sturen; done(fout) of done(null) als het gelukt is */
+  function askFriend(code, done) {
+    const p = Store.profile;
+    if (!F || !F.up) { presence(); return done('Je bent nog niet online. Probeer het zo nog eens.'); }
+    if (code === F.code) return done('Dat is je eigen code.');
+    if (friendOf(code)) return done('Jullie zijn al vrienden.');
+    if (friends(p).length >= 50) return done('Je hebt al 50 vrienden.');
+    const go = c => {
+      if (!c) return done('Die vriend is nu niet online. Probeer het als hij of zij Slimzy open heeft.');
+      const t = setTimeout(() => { if (F && F.wait.has(code)) { F.wait.delete(code); done('Je vriend heeft nog geen antwoord gegeven. Probeer het later nog eens.'); } }, 60000);
+      F.wait.set(code, (d, c2) => {
+        clearTimeout(t);
+        if (d.t !== 'ja') return done(d.why === 'bezig' ? 'Je vriend is even bezig. Probeer het zo nog eens.' : 'Je vriend wil nu geen vrienden worden.');
+        addFriend(code, d.name, d.look); F.conns.set(code, c2); send(c2, hiMsg()); done(null);
+      });
+      send(c, { t: 'req', name: me().name, look: me().look });
+    };
+    const c = F.conns.get(code); if (c && c.open) go(c); else dial(code, go);
+  }
+  function invite(code) {
+    const c = F && F.conns.get(code), fr = friendOf(code); if (!G || !fr) return;
+    if (!c || !c.open) { toast(`${fr.name} is niet meer online.`); return; }
+    send(c, { t: 'inv', huis: G.code }); Sound.good(); toast(`Je hebt ${fr.name} uitgenodigd!`);
+  }
+  const headOf = (look, w = 56) => `<span class="sh-fhead" style="--w:${w}px">${headFront(look || {})}</span>`;
+  function friendRows(mode) {
+    const list = friends(Store.profile), st = c => F && F.st.get(c);
+    if (!list.length) return `<p class="muted sh-fempty">Je hebt nog geen vrienden. Vraag de code van een vriend en typ hem hieronder, of tik in het Speelhuis op iemand.</p>`;
+    const here = c => G && G.players && [...G.players.values()].some(x => x.code === c);
+    return list.slice().sort((a, b) => (!!st(b.code) - !!st(a.code)) || a.name.localeCompare(b.name)).map(f => {
+      const s = st(f.code), h = s && here(f.code);
+      const txt = !s ? 'Niet online' : h ? 'Is hier bij jou' : s.huis ? 'Online, in zijn of haar huis' : s.bij ? 'Online, op bezoek in een huis' : 'Online';
+      let btn = '';
+      if (s && !h && mode === 'huis') btn = `<button class="btn small play sh-finv" data-c="${f.code}">${Ico.mini('bericht')}Uitnodigen</button>`;
+      else if (s && mode === 'start' && (s.huis || s.bij)) btn = `<button class="btn small play sh-fgo" data-h="${s.huis || s.bij}">${Ico.mini('huis')}Ga erheen</button>`;
+      return `<div class="sh-fr ${s ? 'on' : ''}">${headOf(f.look, 44)}<i class="sh-dot"></i><span class="sh-ft"><b>${esc(f.name)}</b><small>${txt}</small></span>${btn}${mode === 'start' ? `<button class="sh-fdel" data-c="${f.code}" aria-label="${esc(f.name)} weghalen als vriend">${Art.icons.kruis}</button>` : ''}</div>`;
+    }).join('');
+  }
+  function paintFriends() {
+    $$('.sh-flist').forEach(el => { el.innerHTML = friendRows(el.dataset.fr); });
+    const n = F ? F.st.size : 0;
+    $$('.sh-fcount').forEach(el => { el.textContent = n; el.hidden = !n; });
+  }
+  function modal(html, cls = '') {
+    const box = document.createElement('div'); box.className = 'kl-modal sh-modal';
+    box.innerHTML = `<div class="kl-modal-in panel pop-in ${cls}"><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button>${html}</div>`;
+    document.body.appendChild(box);
+    const close = () => box.remove(); $('.kl-x', box).onclick = close; box.onclick = e => { if (e.target === box) close(); };
+    return box;
+  }
+  function choose(text, look, yes, no) {
+    return new Promise(res => {
+      const b = modal(`<div class="sh-ask">${headOf(look, 84)}<p>${text}</p><div class="sh-askb"><button class="btn" data-n>${no}</button><button class="btn play" data-y>${yes}</button></div></div>`, 'sh-askbox');
+      let done = false; const fin = v => { if (done) return; done = true; b.remove(); res(v); };
+      $('[data-y]', b).onclick = () => fin(true); $('[data-n]', b).onclick = () => fin(false); $('.kl-x', b).onclick = () => fin(false);
+      b.onclick = e => { if (e.target === b) fin(false); };
+      setTimeout(() => fin(false), 60000);
+    });
+  }
+  /* het formulier om een vriend toe te voegen met een code */
+  const addForm = () => `<form class="sh-fadd" autocomplete="off"><input class="field kl-codein" inputmode="numeric" maxlength="5" placeholder="Vriendcode"><button class="btn play">Vriend toevoegen</button><small class="kl-err"></small></form>`;
+  document.addEventListener('submit', e => {
+    const f = e.target.closest && e.target.closest('.sh-fadd'); if (!f) return;
+    e.preventDefault();
+    const inp = $('input', f), err = $('.kl-err', f), v = inp.value.trim();
+    if (!CODE.test(v)) { err.textContent = 'Een code heeft 5 cijfers.'; Sound.bad(); return; }
+    err.textContent = 'Verzoek sturen... Je vriend moet nu ja zeggen.'; $('button', f).disabled = true;
+    askFriend(v, why => { $('button', f).disabled = false; if (why) { err.textContent = why; Sound.bad(); return; } inp.value = ''; err.textContent = ''; Sound.good(); toast('Jullie zijn nu vrienden!', 3000); });
+  });
+  document.addEventListener('click', async e => {
+    const t = e.target.closest && e.target.closest('.sh-flist button'); if (!t) return;
+    if (t.classList.contains('sh-finv')) return invite(t.dataset.c);
+    if (t.classList.contains('sh-fgo')) { Sound.click(); if (!G) App.go('#/speelhuis/' + t.dataset.h); return; }
+    if (t.classList.contains('sh-fdel')) {
+      const fr = friendOf(t.dataset.c); if (!fr) return;
+      if (!await ask(`${esc(fr.name)} weghalen als vriend?`, 'Weghalen', 'Nee')) return;
+      const p = Store.profile; p.vrienden = friends(p).filter(f => f.code !== fr.code); Store.save();
+      if (F) { const c = F.conns.get(fr.code); F.conns.delete(fr.code); F.st.delete(fr.code); try { c && c.close(); } catch (x) { } }
+      paintFriends();
+    }
+  });
+  /* tik in het huis op iemand: vriend worden */
+  function avatarCard(pid) {
+    const x = G && G.players.get(pid); if (!x || pid === me().pid) return;
+    const fr = x.code && friendOf(x.code);
+    const b = modal(`<div class="sh-ask">${headOf(x.look, 84)}<h2>${esc(x.name)}</h2>${!x.code ? `<p class="muted">Deze speler kan nog geen vrienden maken.</p>` : fr ? `<p class="sh-isfr">${Ico.mini('check')}Jullie zijn vrienden</p>` : `<p class="muted">Ken je ${esc(x.name)}? Dan kun je vrienden worden. ${esc(x.name)} moet wel ja zeggen.</p><button class="btn play" id="shbefr">${Ico.mini('vrienden')}Vriend worden</button><small class="kl-err"></small>`}</div>`, 'sh-askbox');
+    const bt = $('#shbefr', b); if (!bt) return;
+    bt.onclick = () => {
+      bt.disabled = true; $('.kl-err', b).textContent = 'Verzoek sturen...';
+      askFriend(x.code, why => { if (!b.isConnected) return; if (why) { bt.disabled = false; $('.kl-err', b).textContent = why; Sound.bad(); return; } Sound.good(); b.remove(); toast(`${x.name} is nu je vriend!`, 3000); });
+    };
+  }
+  function friendsModal() {
+    const own = G.host;
+    modal(`<h2>${Ico.mini('vrienden')}Vrienden uitnodigen</h2><div class="sh-flist" data-fr="huis">${friendRows('huis')}</div>
+      ${addForm()}
+      <div class="sh-qrbox"><p class="muted">${own ? 'Dit is de code van jouw huis. Hij blijft altijd hetzelfde.' : 'De code van dit huis:'}</p><b class="sm-code">${G.code}</b><div class="sh-qr">${Klas.api.qrSvg(link(G.code))}</div><p class="muted">Wie geen vriend is, kan in Slimzy naar <b>Het Speelhuis</b> gaan en deze code typen of de QR-code scannen. Geef de code alleen aan kinderen die je kent.</p></div>`, 'sh-codemodal');
+    presence(); reach();
+  }
+  setInterval(presence, 7000);
+  addEventListener('online', () => { Fwait = 0; presence(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { Fwait = 0; presence(); } });
 
   /* ---------- schermen ---------- */
   function heroArt(p) {
@@ -909,11 +1116,15 @@ const Speelhuis = (() => {
         <div class="sh-buy">${BUY.map(([min, cost]) => `<button class="sh-buyb ${p.coins < cost ? 'cant' : ''}" data-min="${min}" data-cost="${cost}"><b>${min} min</b><span><i>${Art.icons.munt}</i>${cost}</span></button>`).join('')}</div>
         <p class="sh-hint muted" id="shhint">${p.coins < BUY[0][1] ? `Je hebt ${p.coins} munten. Oefen nog even om munten te verdienen!` : `Je hebt ${p.coins} munten.`}</p></div>
       <div class="sh-go ${left > 0 ? '' : 'locked'}">
-        <button class="panel sh-card make" id="shmake"><i>${Ico.huis}</i><b>Maak een huis</b><small>Je krijgt een code voor je vrienden</small></button>
+        <button class="panel sh-card make" id="shmake"><i>${Ico.huis}</i><b>Naar mijn huis</b><small>Jouw code: <em>${myCode(p)}</em></small></button>
         <form class="panel sh-card join" id="shjf" autocomplete="off"><b>Naar het huis van een vriend</b><input class="field kl-codein" id="shc" inputmode="numeric" maxlength="5" placeholder="5 cijfers" value="${c}"><button class="btn play block">Naar binnen</button><button type="button" class="btn block kl-scanbtn" id="shscan">${Ico.mini('camera')}Scan de code</button><small class="kl-err" id="sherr" aria-live="polite"></small></form>
       </div>
+      <div class="panel sh-friends"><div class="sh-fhd"><h3>${Ico.mini('vrienden')}Vrienden <em class="sh-fcount" hidden></em></h3><span class="sh-mycode"><small>Jouw code</small><b>${myCode(p)}</b></span></div>
+        <p class="muted">Geef je code aan een vriend. Met deze code kan je vriend je toevoegen en naar jouw huis komen. Hij blijft altijd hetzelfde.</p>
+        <div class="sh-flist" data-fr="start">${friendRows('start')}</div>${addForm()}</div>
       ${roomsPanel(p)}
-      <div class="panel sh-rules"><h3>${Ico.mini('slot')}Regels in het Speelhuis</h3><ul><li>Wees aardig. <b>Schelden mag niet</b>: dan word je eruit gezet en mag je <b>een dag</b> niet meer naar binnen.</li><li>Deel nooit je telefoonnummer, adres of andere gegevens.</li><li>Alleen wie de code van het huis heeft, kan binnenkomen. Geef de code alleen aan vrienden die je kent.</li></ul></div></div>`;
+      <div class="panel sh-rules"><h3>${Ico.mini('slot')}Regels in het Speelhuis</h3><ul><li>Wees aardig. <b>Schelden mag niet</b>: dan word je eruit gezet en mag je <b>een dag</b> niet meer naar binnen.</li><li>Deel nooit je telefoonnummer, adres of andere gegevens.</li><li>Alleen wie jouw code heeft, kan binnenkomen. Geef je code alleen aan vrienden die je kent, en word alleen vrienden met kinderen die je echt kent.</li></ul></div></div>`;
+    presence(); paintFriends();
     fitHero(m); requestAnimationFrame(() => fitHero(m));
     const onR = () => { if (!m.isConnected || !$('.sh-hero-art', m)) return removeEventListener('resize', onR); fitHero(m); }; addEventListener('resize', onR);
     $$('.sh-roombuy', m).forEach(b => b.onclick = async () => {
@@ -936,14 +1147,15 @@ const Speelhuis = (() => {
     $('#shmake', m).onclick = () => {
       if (!need()) return;
       const b = $('#shmake', m); b.disabled = true; $('#sherr', m).textContent = '';
-      b.querySelector('small').textContent = 'Huis openen...';
-      open(ok => { if (!ok) { b.disabled = false; b.querySelector('small').textContent = 'Dat lukt nu niet. Heb je internet?'; Sound.bad(); return; } Sound.good(); App.go('#/speelhuis/huis'); });
+      b.querySelector('small').textContent = 'Je huis gaat open...';
+      open(ok => { if (ok !== true) { b.disabled = false; b.querySelector('small').textContent = ok === 'bezet' ? 'Je huis is nog open op een ander apparaat.' : 'Dat lukt nu niet. Heb je internet?'; Sound.bad(); return; } Sound.good(); App.go('#/speelhuis/huis'); });
     };
     $('#shscan', m).onclick = () => { Sound.click(); Klas.api.scanModal('speelhuis'); };
     $('#shjf', m).onsubmit = e => {
       e.preventDefault(); if (!need()) return;
       const v = $('#shc', m).value.trim(), err = $('#sherr', m);
       if (!/^\d{5}$/.test(v)) { err.textContent = 'De code heeft 5 cijfers.'; Sound.bad(); return; }
+      if (v === myCode(p)) { $('#shmake', m).click(); return; }
       err.textContent = 'Naar binnen...';
       join(v, why => { if (why) { err.textContent = why; Sound.bad(); return; } Sound.good(); App.go('#/speelhuis/huis'); });
     };
@@ -960,7 +1172,7 @@ const Speelhuis = (() => {
       <div class="sh-top"><button class="round-btn" id="shout" aria-label="Weggaan">${Art.icons.terug}</button>
         <button class="sh-roombtn" id="shnav"><i>${Ico.huis}</i><span><small>Kamer</small><b id="shrname">${room(mine.room).name}</b></span><em id="shnavn">1</em></button>
         <span class="sh-clock" id="shclock">${fmt(H(p).left)}</span>
-        ${G.host ? `<button class="sh-codebtn" id="shcode"><small>Code</small><b>${G.code}</b></button>` : `<span class="sh-codebtn"><small>Huis</small><b>${G.code}</b></span>`}</div>
+        <button class="sh-codebtn" id="shcode" aria-label="Vrienden uitnodigen"><i>${Ico.vrienden}</i><span><small>${G.host ? 'Mijn huis' : 'Huis'}</small><b>${G.code}</b></span><em class="sh-fcount" hidden></em></button></div>
       <div class="sh-view"><div class="sh-stage"><div class="sh-wrap"><div class="sh-world"></div></div></div>
         <div class="sh-zoom"><button id="shzin" aria-label="Inzoomen">${Ico.zoomin}</button><button id="shzfit" aria-label="Normale grootte">${Ico.zoompas}</button><button id="shzout" aria-label="Uitzoomen">${Ico.zoomuit}</button></div></div>
       <div class="sh-bottom">
@@ -979,6 +1191,7 @@ const Speelhuis = (() => {
     const world = V.world;
     world.addEventListener('click', e => {
       if (!V || Date.now() - (V.noClick || 0) < 350) return;
+      const av = e.target.closest('.sh-av:not(.mine)'); if (av) { Sound.click(); return avatarCard(av.dataset.pid); }
       const dr = e.target.closest('.sh-door'), it = e.target.closest('.sh-it');
       if (dr) { const d = R_().doors[+dr.dataset.door], [x, y] = doorTile(d); Sound.click(); return go(x, y, '', '', d); }
       if (it) return useItem(+it.dataset.i, e);
@@ -1009,11 +1222,8 @@ const Speelhuis = (() => {
       inp.value = ''; doAct({ t: 'say', text: t });
     };
     $('#shout', m).onclick = () => { leave(); App.go('#/speelhuis'); };
-    if ($('#shcode', m)) $('#shcode', m).onclick = () => {
-      const box = document.createElement('div'); box.className = 'kl-modal';
-      box.innerHTML = `<div class="kl-modal-in panel pop-in sh-codemodal"><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button><h2>Vrienden uitnodigen</h2><div class="sh-qr">${Klas.api.qrSvg(link(G.code))}</div><b class="sm-code">${G.code}</b><p class="muted">Laat je vrienden in Slimzy naar <b>Het Speelhuis</b> gaan en deze code typen of de QR-code scannen. Geef de code alleen aan vrienden die je kent.</p></div>`;
-      document.body.appendChild(box); const close = () => box.remove(); $('.kl-x', box).onclick = close; box.onclick = e => { if (e.target === box) close(); };
-    };
+    $('#shcode', m).onclick = () => { Sound.click(); friendsModal(); };
+    paintFriends();
     /* de klok: als de tijd op is, ga je terug naar de app */
     clearInterval(G.tick);
     G.tick = setInterval(() => {
