@@ -3703,3 +3703,51 @@ body[data-view="beheer"] #main { max-width: none; padding: 0 !important; view-tr
 }
 .bh-chips button { flex: none; }
 .bh-list { align-items: start; }
+
+/* beheer: accountkaarten, versie 2 */
+.bh-acc { border-top: 0; position: relative; overflow: hidden; padding: 16px; }
+.bh-acc::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c, #6c4cf5); }
+.bh-acc .bh-av { width: 46px; height: 46px; border-radius: 15px; font-size: 1.2rem; }
+.bh-acc .bh-row { align-items: flex-start; }
+.bh-acc .bh-who2 small { font-size: .82rem; }
+.bh-me { background: linear-gradient(120deg, #3b2a8c, #6c4cf5); color: #fff; border: 0; }
+.bh-me::before { display: none; }
+.bh-me .bh-av { background: #ffd32a; }
+.bh-me .bh-who2 small { color: #ffd32a; font-weight: 800; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+.bh-me .bh-badge { background: rgba(255, 255, 255, .18); color: #fff; }
+.bh-me-t { margin: 10px 0 0; font-size: .86rem; opacity: .85; }
+.bh-hint { margin: 10px 0 0; background: #fff4d6; color: #7a5a00; border-radius: 12px; padding: 8px 12px; font-size: .82rem; font-weight: 600; }
+.bh-time { margin-top: 14px; background: #f7f6fc; border-radius: 14px; padding: 10px 12px; }
+.bh-tl { display: flex; justify-content: space-between; gap: 10px; font-size: .84rem; color: #5d5680; font-weight: 600; }
+.bh-tl b { color: #2d2550; white-space: nowrap; }
+.bh-track { height: 8px; border-radius: 99px; background: #e6e2f3; margin-top: 8px; overflow: hidden; }
+.bh-track span { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+.bh-time.bijna .bh-tl b { color: #c0262c; }
+.bh-time.off { opacity: .8; }
+.bh-life { margin-top: 14px; display: flex; align-items: center; gap: 12px; background: linear-gradient(120deg, #fff6dd, #fdebc4); border-radius: 14px; padding: 10px 12px; }
+.bh-life .bh-tic { --c: #c97200; background: #fff; }
+.bh-life b { display: block; color: #8a4f00; } .bh-life small { color: #8a6a3a; font-size: .8rem; font-weight: 600; }
+.bh-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.bh-foot .bh-kids { margin-top: 0; }
+.bh-seen { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: #7a7398; font-weight: 600; white-space: nowrap; }
+.bh-seen i { width: 8px; height: 8px; border-radius: 50%; background: #1e9e63; box-shadow: 0 0 0 3px #dcf3e7; }
+.bh-qa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.bh-qa button { display: flex; align-items: center; gap: 8px; background: #f1eefc; color: #2d2550; border-radius: 14px; padding: 10px; text-align: left; font-weight: 800; font-size: .9rem; line-height: 1.1; transition: transform .1s, filter .15s; }
+.bh-qa button:active { transform: scale(.96); }
+.bh-qa button:hover { filter: brightness(.97); }
+.bh-qa i { width: 26px; height: 26px; flex: none; display: grid; }
+.bh .bh-qa i .ico, .bh .bh-qa i svg { width: 100%; height: 100%; margin: 0; }
+.bh-qa small { display: block; font-size: .72rem; font-weight: 700; color: #7a7398; margin-top: 2px; }
+.bh-qa .gold { background: #ffd32a; } .bh-qa .gold small { color: #6b5000; }
+.bh-qa button:disabled, .bh-dz button:disabled { opacity: .5; }
+.bh-dz { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #f0eef7; }
+.bh-dz button { display: inline-flex; align-items: center; gap: 5px; background: none; color: #b3262b; font-weight: 700; font-size: .84rem; padding: 4px 0; }
+.bh-dz button i { width: 16px; height: 16px; display: grid; } .bh-dz svg { width: 100%; height: 100%; }
+.bh-dz button:hover { text-decoration: underline; }
+.bh-sbox svg { width: 22px; height: 22px; flex: none; color: #6c4cf5; }
+.bh-chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 24px; }
+@media (max-width: 560px) {
+  .bh-chips button { padding: 8px 12px; font-size: .84rem; }
+  .bh-qa { gap: 6px; }
+  .bh-qa button { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; }
+}

@@ -92,19 +92,37 @@ const Beheer = (() => {
   const badge = s => `<span class="bh-badge ${s}">${SN[s]}</span>`;
   const initial = a => { const s = (a.email || '?').replace(/[^a-z0-9]/gi, ''); return esc((s[0] || '?').toUpperCase()); };
   const left = t => { const d = Math.ceil((t - Date.now()) / DAY); return d <= 0 ? 'vandaag' : d === 1 ? 'nog 1 dag' : `nog ${d} dagen`; };
+  const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const LOEP = SVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/>');
+  const BAK = SVG('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>');
+  const STOP = SVG('<circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/>');
+  const isMe = a => Cloud.user && a.email && a.email.toLowerCase() === String(Cloud.user.email || '').toLowerCase();
+  /* hoe lang loopt het nog: balkje (proef van 14 dagen, betaald per maand) */
+  function looptijd(a) {
+    const now = Date.now();
+    if (a.state === 'lifetime') return `<div class="bh-life"><i class="bh-tic">${Ico.mini('diamant')}</i><span><b>Lifetime</b><small>sinds ${dt(a.lifetimeSince)}, hoeft nooit meer te betalen</small></span></div>`;
+    if (a.state === 'verlopen') return `<div class="bh-time off"><div class="bh-tl"><span>Verlopen</span><b>${dt(Math.max(a.paid, a.trial))}</b></div><div class="bh-track"><span style="width:0"></span></div></div>`;
+    const end = a.state === 'betaald' ? a.paid : a.trial, span = a.state === 'betaald' ? 31 * DAY : 14 * DAY;
+    const pct = Math.max(4, Math.min(100, (end - now) / span * 100)), d = Math.max(0, Math.ceil((end - now) / DAY));
+    return `<div class="bh-time${d <= 3 ? ' bijna' : ''}"><div class="bh-tl"><span>${a.state === 'betaald' ? 'Betaald tot' : 'Proef tot'} ${dt(end)}</span><b>${d === 1 ? 'nog 1 dag' : d > 400 ? 'nog jaren' : `nog ${d} dagen`}</b></div><div class="bh-track"><span style="width:${pct}%"></span></div></div>`;
+  }
   function accRow(a) {
     const av = `<span class="bh-av" style="--c:${SC[a.state]}">${a.state === 'beheer' ? Ico.mini('slot') : initial(a)}</span>`;
-    if (a.state === 'beheer') return `<div class="bh-card bh-acc" data-acc="${esc(a.id)}"><div class="bh-row">${av}<div class="bh-who2"><b class="bh-mail">${esc(a.email || (Cloud.user && Cloud.user.uid === a.id ? Cloud.user.email : '') || 'Beheeraccount')}</b><small>Hoeft nooit te betalen en telt niet mee in het overzicht.</small></div>${badge('beheer')}</div></div>`;
-    const when = a.state === 'lifetime' ? `Lifetime sinds ${dt(a.lifetimeSince)}` : a.state === 'betaald' ? `Betaald tot ${dt(a.paid)}` : a.state === 'proef' ? `Proef tot ${dt(a.trial)} (${left(a.trial)})` : `Verlopen op ${dt(Math.max(a.paid, a.trial))}`;
-    return `<div class="bh-card bh-acc" data-acc="${esc(a.id)}" style="--c:${SC[a.state]}"><div class="bh-row">${av}<div class="bh-who2"><b class="bh-mail">${esc(a.email || '(nog geen gegevens)')}</b><small>${when}</small></div>${badge(a.state)}</div>
-      ${a.kids.length ? `<div class="bh-kids">${a.kids.map(k => `<span>${esc(k.naam || '?')}<em>gr ${esc(String(k.groep || '?'))}</em></span>`).join('')}</div>` : ''}
-      <div class="bh-meta"><span>${Ico.mini('kalender')}Aangemaakt ${dt(a.made)}</span>${a.seen ? `<span>${Ico.mini('klok')}Actief ${dt(a.seen, 1)}</span>` : ''}${a.kids.length ? '' : '<span>Nog geen kinderen</span>'}</div>
-      <div class="bh-acts">${a.state === 'lifetime' ? '<button data-a="lifeuit" class="warn">Lifetime intrekken</button>' : `<button data-a="proef">Proef +14 dagen</button>${a.state === 'proef' ? '<button data-a="proefstop" class="warn">Proef stoppen</button>' : ''}<button data-a="maand">Betaald +1 maand</button><button data-a="life" class="gold">Lifetime</button>${a.paid > Date.now() ? '<button data-a="stop" class="warn">Betaling stoppen</button>' : ''}`}<button data-a="wis" class="warn ghost">Verwijderen</button></div></div>`;
+    if (a.state === 'beheer') return `<div class="bh-card bh-acc bh-me" data-acc="${esc(a.id)}"><div class="bh-row">${av}<div class="bh-who2"><small>Jouw beheeraccount</small><b class="bh-mail">${esc(a.email || (Cloud.user && Cloud.user.uid === a.id ? Cloud.user.email : '') || 'Beheeraccount')}</b></div>${badge('beheer')}</div><p class="bh-me-t">Gratis voor altijd. Telt niet mee in het overzicht.</p></div>`;
+    const qa = (k, ic, t, sub, cls) => `<button data-a="${k}" class="${cls || ''}"><i>${ic}</i><span>${t}<small>${sub}</small></span></button>`;
+    const dz = (k, ic, t) => `<button data-a="${k}"><i>${ic}</i>${t}</button>`;
+    return `<div class="bh-card bh-acc" data-acc="${esc(a.id)}" style="--c:${SC[a.state]}">
+      <div class="bh-row">${av}<div class="bh-who2"><b class="bh-mail">${esc(a.email || 'Nog geen gegevens')}</b><small>${a.kids.length ? `${a.kids.length} ${a.kids.length === 1 ? 'kind' : 'kinderen'}` : 'Nog geen kinderen'} · sinds ${dt(a.made)}</small></div>${badge(a.state)}</div>
+      ${isMe(a) ? '<p class="bh-hint">Dit is een tweede account met het e-mailadres van beheer, waarschijnlijk van het oude beheeraccount. Je kunt het verwijderen (zet de blokkade dan uit).</p>' : ''}
+      ${looptijd(a)}
+      ${a.kids.length || a.seen ? `<div class="bh-foot">${a.kids.length ? `<div class="bh-kids">${a.kids.map(k => `<span>${esc(k.naam || '?')}<em>gr ${esc(String(k.groep || '?'))}</em></span>`).join('')}</div>` : '<span></span>'}${a.seen ? `<span class="bh-seen"><i></i>Actief ${dt(a.seen, 1)}</span>` : ''}</div>` : ''}
+      ${a.state === 'lifetime' ? '' : `<div class="bh-qa">${qa('proef', Ico.mini('klok'), '+14 dagen', 'proef')}${qa('maand', Ico.mini('kalender'), '+1 maand', 'betaald')}${qa('life', Ico.mini('diamant'), 'Lifetime', 'voor altijd', 'gold')}</div>`}
+      <div class="bh-dz">${a.state === 'lifetime' ? dz('lifeuit', STOP, 'Lifetime intrekken') : ''}${a.state === 'proef' ? dz('proefstop', STOP, 'Proef stoppen') : ''}${a.state !== 'lifetime' && a.paid > Date.now() ? dz('stop', STOP, 'Betaling stoppen') : ''}${dz('wis', BAK, 'Verwijderen')}</div></div>`;
   }
   function accounts() {
     const s = q.toLowerCase(), list = D.acc.filter(a => (filt === 'alle' || a.state === filt) && (!s || a.email.toLowerCase().includes(s) || a.id.toLowerCase().includes(s) || a.kids.some(k => String(k.naam || '').toLowerCase().includes(s))));
     const chips = [['alle', 'Alle', D.acc.length], ...['proef', 'betaald', 'lifetime', 'verlopen'].map(k => [k, SN[k], D.acc.filter(a => a.state === k).length])];
-    return `<div class="bh-tools"><label class="bh-sbox">${Ico.mini('kompas')}<input class="bh-search" id="bhq" placeholder="Zoek op e-mail of naam van een kind" value="${esc(q)}"></label>
+    return `<div class="bh-tools"><label class="bh-sbox">${LOEP}<input class="bh-search" id="bhq" placeholder="Zoek op e-mail of naam van een kind" value="${esc(q)}"></label>
       <div class="bh-chips">${chips.map(([k, t, n]) => `<button data-f="${k}" class="${filt === k ? 'on' : ''}" style="--c:${SC[k] || '#6c4cf5'}">${k === 'alle' ? '' : '<i></i>'}${t}<em>${n}</em></button>`).join('')}</div></div>
       <p class="bh-count">${list.length} van ${D.acc.length} accounts</p>
       <div class="bh-list">${list.map(accRow).join('') || '<p class="bh-empty">Niets gevonden.</p>'}</div>
@@ -181,7 +199,7 @@ const Beheer = (() => {
     return new Promise(res => {
       const ov = h(`<div class="code-ov lg-ov"><div class="panel center pop-in narrow lg-sheet">${Art.owl('sad', 80)}<h2>Account verwijderen?</h2>
         <p class="muted"><b>${esc(x.email || x.id)}</b>${x.kids.length ? ` met ${x.kids.length === 1 ? '1 kind' : x.kids.length + ' kinderen'}` : ''}. Alle gegevens worden gewist: voortgang, review en opzegging. Inloggen kan daarna niet meer. Dit kun je niet ongedaan maken.</p>
-        <label class="toggle bh-blok"><input type="checkbox" id="bhblok" checked> E-mailadres blokkeren (geen nieuwe proefperiode)</label>
+        <label class="toggle bh-blok"><input type="checkbox" id="bhblok" ${isMe(x) ? '' : 'checked'}> E-mailadres blokkeren (geen nieuwe proefperiode)</label>
         <div class="btn-grid"><button class="btn" data-n>Annuleren</button><button class="btn danger" data-y>Verwijderen</button></div></div></div>`);
       document.body.appendChild(ov);
       const done = v => { ov.remove(); res(v); };
