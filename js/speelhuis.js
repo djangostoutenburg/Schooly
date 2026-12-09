@@ -1072,7 +1072,7 @@ const Speelhuis = (() => {
   document.addEventListener('click', async e => {
     const t = e.target.closest && e.target.closest('.sh-flist button'); if (!t) return;
     if (t.classList.contains('sh-finv')) return invite(t.dataset.c);
-    if (t.classList.contains('sh-fgo')) { Sound.click(); if (!G) App.go('#/speelhuis/' + t.dataset.h); return; }
+    if (t.classList.contains('sh-fgo')) { Sound.click(); if (!G) location.replace('#/speelhuis/' + t.dataset.h); return; }
     if (t.classList.contains('sh-fdel')) {
       const fr = friendOf(t.dataset.c); if (!fr) return;
       if (!await ask(`${esc(fr.name)} weghalen als vriend?`, 'Weghalen', 'Nee')) return;
@@ -1121,14 +1121,17 @@ const Speelhuis = (() => {
     return `<div class="panel sh-rooms"><h3>Jouw kamers <small>${mine.length}</small></h3><p class="muted">Als je een huis maakt, kunnen je vrienden in al jouw kamers komen.</p><div class="sh-rl">${mine.map(id => `<div class="sh-rc"><span class="sh-navi">${roomPic(id)}</span><b>${room(id).name}</b></div>`).join('')}</div></div>
       <div class="panel sh-rooms sh-shop"><h3>${Ico.mini('huis')}Kamers kopen</h3><p class="muted">Koop nieuwe kamers met je munten. Elke dag is er een nieuwe kamer te koop, maar alleen die dag!</p><div class="sh-rl">${card(dId, DAYPRICE, 'day')}${SHOP.map(([id, c]) => card(id, c)).join('')}</div></div>`;
   }
+  /* het huis vervangt de pagina in de geschiedenis: terug (vegen) gaat dan niet weer het huis in */
+  const toHuis = () => location.replace('#/speelhuis/huis');
+  const SWIPE = '<a class="sh-swipe" data-swipe-back href="#/home" hidden></a>';
   function vStart(m, code) {
-    if (G) return App.go('#/speelhuis/huis');
+    if (G) leave(); /* terug uit het huis: je gaat het huis uit */
     const p = Store.profile, h = H(p);
     if (!on()) { m.innerHTML = `<div class="sh-page"><div class="panel sh-msg">${Art.owl('think', 90)}<h2>Het Speelhuis staat uit</h2><p class="muted">Je ouders hebben het Speelhuis uitgezet in het ouderportaal.</p><a class="btn" href="#/home">Terug</a></div></div>`; return; }
     if (banned(p)) { m.innerHTML = `<div class="sh-page"><div class="panel sh-msg">${Art.owl('sad', 100)}<h2>Je mag nog even niet naar binnen</h2><p class="muted">Er werd gescholden in de chat. Over <b>${banLeft(p)}</b> mag je weer in het Speelhuis. Tot die tijd kun je gewoon oefenen en munten sparen.</p><a class="btn play" href="#/home">Naar de kaart</a></div></div>`; return; }
     const c = /^\d{5}$/.test(code || '') ? code : '';
     const left = h.left;
-    m.innerHTML = `<div class="sh-page"><div class="panel sh-hero pop-in">${heroArt(p)}
+    m.innerHTML = `${SWIPE}<div class="sh-page"><div class="panel sh-hero pop-in">${heroArt(p)}
         <div class="sh-hero-t"><h1>Het Speelhuis</h1><p class="muted">Even ontspannen met je vrienden! Loop door de woonkamer, de speelkamer, de disco en de tuin, en koop er nieuwe kamers bij. Spring op de trampoline, ga van de glijbaan, dans en klets gezellig. Speeltijd koop je met de munten die je verdient door te oefenen.</p></div></div>
       <div class="panel sh-time"><div class="sh-tleft"><small>Jouw speeltijd</small><b id="shleft">${left > 0 ? fmt(left) : '0:00'}</b><span class="muted">minuten</span></div>
         <div class="sh-buy">${BUY.map(([min, cost]) => `<button class="sh-buyb ${p.coins < cost ? 'cant' : ''}" data-min="${min}" data-cost="${cost}"><b>${min} min</b><span><i>${Art.icons.munt}</i>${cost}</span></button>`).join('')}</div>
@@ -1166,7 +1169,7 @@ const Speelhuis = (() => {
       if (!need()) return;
       const b = $('#shmake', m); b.disabled = true; $('#sherr', m).textContent = '';
       b.querySelector('small').textContent = 'Je huis gaat open...';
-      open(ok => { if (ok !== true) { b.disabled = false; b.querySelector('small').textContent = ok === 'bezet' ? 'Je huis is nog open op een ander apparaat.' : 'Dat lukt nu niet. Heb je internet?'; Sound.bad(); return; } Sound.good(); App.go('#/speelhuis/huis'); });
+      open(ok => { if (ok !== true) { b.disabled = false; b.querySelector('small').textContent = ok === 'bezet' ? 'Je huis is nog open op een ander apparaat.' : 'Dat lukt nu niet. Heb je internet?'; Sound.bad(); return; } Sound.good(); toHuis(); });
     };
     $('#shscan', m).onclick = () => { Sound.click(); Klas.api.scanModal('speelhuis'); };
     $('#shjf', m).onsubmit = e => {
@@ -1175,7 +1178,7 @@ const Speelhuis = (() => {
       if (!/^\d{5}$/.test(v)) { err.textContent = 'De code heeft 5 cijfers.'; Sound.bad(); return; }
       if (v === myCode(p)) { $('#shmake', m).click(); return; }
       err.textContent = 'Naar binnen...';
-      join(v, why => { if (why) { err.textContent = why; Sound.bad(); return; } Sound.good(); App.go('#/speelhuis/huis'); });
+      join(v, why => { if (why) { err.textContent = why; Sound.bad(); return; } Sound.good(); toHuis(); });
     };
     if (c && left > 0) $('#shjf button', m).click();
   }
@@ -1186,7 +1189,7 @@ const Speelhuis = (() => {
     document.body.classList.add('sh-in');
     G.endAt = Date.now() + H(p).left * 1000;
     const mine = G.players.get(me().pid) || { room: 'kamer' };
-    m.innerHTML = `<div class="sh-room">
+    m.innerHTML = `${SWIPE}<div class="sh-room">
       <div class="sh-top"><button class="round-btn" id="shout" aria-label="Weggaan">${Art.icons.terug}</button>
         <button class="sh-roombtn" id="shnav"><i>${Ico.huis}</i><span><small>Kamer</small><b id="shrname">${room(mine.room).name}</b></span><em id="shnavn">1</em></button>
         <span class="sh-clock" id="shclock">${fmt(H(p).left)}</span>
@@ -1239,7 +1242,7 @@ const Speelhuis = (() => {
       if (Date.now() - (G.lastSay || 0) < 1500) return; G.lastSay = Date.now();
       inp.value = ''; doAct({ t: 'say', text: t });
     };
-    $('#shout', m).onclick = () => { leave(); App.go('#/speelhuis'); };
+    $('#shout', m).onclick = () => { leave(); location.replace('#/speelhuis'); };
     $('#shcode', m).onclick = () => { Sound.click(); friendsModal(); };
     paintFriends();
     /* de klok: als de tijd op is, ga je terug naar de app */
@@ -1268,7 +1271,7 @@ const Speelhuis = (() => {
     if (a !== 'huis') { $('#hudwrap').innerHTML = this.hud(Store.profile); this.bindHud(); document.body.classList.remove('sh-in'); stopView(); }
     try { this.scene('spellen'); } catch (e) { }
     const m = $('#main'); m.innerHTML = ''; m.style.transform = ''; m.style.opacity = ''; Scroller.to(0);
-    if (a === 'huis') return G ? vHuis.call(this, m) : this.go('#/speelhuis');
+    if (a === 'huis') return G ? vHuis.call(this, m) : location.replace('#/speelhuis');
     return vStart.call(this, m, a);
   };
 

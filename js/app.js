@@ -115,7 +115,7 @@ const App = {
     let sx = null, sy = 0, dx = 0, back = null;
     const main = () => $('#main');
     addEventListener('touchstart', e => {
-      const t = e.touches[0]; back = $('.band-head .back');
+      const t = e.touches[0]; back = $('.band-head .back') || $('[data-swipe-back]');
       if (t.clientX < 30 && back && e.touches.length === 1) { sx = t.clientX; sy = t.clientY; dx = 0; } else sx = null;
     }, { passive: true });
     addEventListener('touchmove', e => {
