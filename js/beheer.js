@@ -9,7 +9,7 @@ const Beheer = (() => {
   const dt = (v, time) => { const t = ms(v); return t ? new Date(t).toLocaleString('nl-NL', time ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; };
   const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
   const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster']];
-  let D = null, tab = 'overzicht', q = '', filt = 'alle', per = 90, soort = 'alle';
+  let D = null, tab = 'overzicht', q = '', filt = 'alle', mon = 0, soort = 'alle';
   const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const onBeheerPage = () => /beheer\.html$/.test(location.pathname);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -163,12 +163,15 @@ const Beheer = (() => {
   /* ---------- betalingen die eraan komen ---------- */
   /* Er is (nog) geen betaaldienst gekoppeld: dit is een verwachting op basis van "betaald tot" (verlenging, elke maand)
      en het einde van de proefperiode (mogelijke eerste betaling). Opgezegde accounts betalen niet meer. */
-  function plan() {
-    const now = Date.now(), end = now + per * DAY, pr = prijs(), opz = new Set(D.opzeggingen.map(o => o.id)), out = [], stopt = [];
-    const reeks = (a, from, kind) => { const d = new Date(from); let i = 0; while (d.getTime() <= end) { if (d.getTime() >= now - DAY) out.push({ t: d.getTime(), a, kind, n: pr, first: i === 0 }); d.setMonth(d.getMonth() + 1); i++; } };
+  const PIJL = d => SVG(`<path d="${d}"/>`);
+  const maandStart = k => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(1); d.setMonth(d.getMonth() + k); return d.getTime(); };
+  const maandNaam = k => new Date(maandStart(k)).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
+  function plan(start, end) {
+    const pr = prijs(), opz = new Set(D.opzeggingen.map(o => o.id)), out = [], stopt = [];
+    const reeks = (a, from, kind) => { const d = new Date(from); let i = 0; while (d.getTime() < end) { if (d.getTime() >= start) out.push({ t: d.getTime(), a, kind, n: pr, first: i === 0 }); d.setMonth(d.getMonth() + 1); i++; } };
     D.acc.forEach(a => {
       if (a.state === 'beheer' || a.state === 'lifetime' || a.state === 'verlopen') return;
-      if (opz.has(a.id)) { const t = a.state === 'betaald' ? a.paid : a.trial; if (t <= end) stopt.push({ t, a }); return; }
+      if (opz.has(a.id)) { const t = a.state === 'betaald' ? a.paid : a.trial; if (t >= start && t < end) stopt.push({ t, a }); return; }
       if (a.state === 'betaald') reeks(a, a.paid, 'zeker');
       if (a.state === 'proef') reeks(a, a.trial, 'misschien');
     });
@@ -176,28 +179,29 @@ const Beheer = (() => {
     return { out, stopt, pr };
   }
   function betalingen() {
-    const now = Date.now(), { out, stopt, pr } = plan(), A = D.acc.filter(a => a.state !== 'beheer');
+    const now = Date.now(), A = D.acc.filter(a => a.state !== 'beheer'), opz = new Set(D.opzeggingen.map(o => o.id));
+    const { out, stopt, pr } = plan(maandStart(mon), maandStart(mon + 1));
     const som = l => l.reduce((s, x) => s + x.n, 0), zeker = out.filter(x => x.kind === 'zeker'), misschien = out.filter(x => x.kind === 'misschien');
-    const in30 = zeker.filter(x => x.t <= now + 30 * DAY), opz = new Set(D.opzeggingen.map(o => o.id)), nBet = A.filter(a => a.state === 'betaald' && !opz.has(a.id)).length, nLife = A.filter(a => a.state === 'lifetime').length;
-    const list = out.filter(x => soort === 'alle' || x.kind === soort);
-    const maanden = []; list.forEach(x => { const k = new Date(x.t).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' }); let g = maanden.find(m => m.k === k); if (!g) maanden.push(g = { k, l: [] }); g.l.push(x); });
+    const nBet = A.filter(a => a.state === 'betaald' && !opz.has(a.id)).length, nLife = A.filter(a => a.state === 'lifetime').length;
+    const list = out.filter(x => soort === 'alle' || x.kind === soort), naam = maandNaam(mon);
     const rij = x => { const d = new Date(x.t), dd = Math.ceil((x.t - now) / DAY);
       return `<div class="bh-pay ${x.kind}" style="--c:${SC[x.a.state]}"><span class="bh-date"><b>${d.getDate()}</b><small>${d.toLocaleDateString('nl-NL', { month: 'short' }).replace('.', '')}</small></span>
         <div class="bh-who2"><b class="bh-mail">${esc(x.a.email || 'Nog geen gegevens')}</b><small>${x.kind === 'zeker' ? 'Verlenging abonnement' : x.first ? 'Eerste betaling als de proef doorgaat' : 'Maandbetaling na de proef'} · ${dd <= 0 ? 'vandaag' : dd === 1 ? 'morgen' : `over ${dd} dagen`}</small></div>
         <span class="bh-amt"><b>${euro(x.n)}</b><small>${x.kind === 'zeker' ? 'verwacht' : 'misschien'}</small></span></div>`; };
     const chip = (k, t, v, cur) => `<button data-${k}="${v}" class="${cur == v ? 'on' : ''}">${t}</button>`;
-    return `<div class="bh-tiles">
-        ${tile('geldzak', euro(som(in30)), 'komende 30 dagen', `${in30.length} ${in30.length === 1 ? 'betaling' : 'betalingen'}`, SC.betaald)}
-        ${tile('kalender', euro(nBet * pr), 'per maand', `${nBet} betalend`, '#6c4cf5')}
-        ${tile('trofee', euro(nBet * pr * 12), 'per jaar', 'als niemand opzegt', '#d1467a')}
-        ${tile('klok', euro(A.filter(a => a.state === 'proef' && !opz.has(a.id)).length * pr), 'mogelijk extra per maand', 'als alle proeven doorgaan', SC.proef)}</div>
-      <div class="bh-panel"><div class="bh-ph"><div><h3>Komende betalingen</h3><small>${euro(som(zeker))} verwacht${misschien.length ? `, plus ${euro(som(misschien))} uit proefperiodes` : ''}</small></div></div>
-        <div class="bh-paybar"><div class="bh-seg2">${chip('per', '30 dagen', 30, per)}${chip('per', '3 maanden', 90, per)}${chip('per', '12 maanden', 365, per)}</div>
-        <div class="bh-seg2">${chip('soort', 'Alles', 'alle', soort)}${chip('soort', 'Verwacht', 'zeker', soort)}${chip('soort', 'Uit proef', 'misschien', soort)}</div></div>
-        ${maanden.length ? maanden.map(m => `<div class="bh-month"><div class="bh-mh"><b>${m.k}</b><span>${m.l.length} ${m.l.length === 1 ? 'betaling' : 'betalingen'} · <b>${euro(som(m.l))}</b></span></div>${m.l.map(rij).join('')}</div>`).join('')
-          : `<p class="bh-empty">Geen betalingen in deze periode.</p>`}</div>
-      ${stopt.length ? `<div class="bh-panel"><div class="bh-ph"><div><h3>Stopt (opgezegd)</h3><small>Hier komt geen betaling meer van</small></div></div>${stopt.map(x => `<div class="bh-pay stopt"><span class="bh-date"><b>${new Date(x.t).getDate()}</b><small>${new Date(x.t).toLocaleDateString('nl-NL', { month: 'short' }).replace('.', '')}</small></span><div class="bh-who2"><b class="bh-mail">${esc(x.a.email || 'Nog geen gegevens')}</b><small>Loopt af op ${dt(x.t)}</small></div><span class="bh-amt"><b>${euro(0)}</b><small>opgezegd</small></span></div>`).join('')}</div>` : ''}
-      <p class="bh-note">${nLife ? `${nLife} lifetime-${nLife === 1 ? 'account betaalt' : 'accounts betalen'} niet meer en ${nLife === 1 ? 'staat' : 'staan'} hier dus niet tussen. ` : ''}Er is nog geen betaaldienst gekoppeld. Dit overzicht is een verwachting op basis van "betaald tot" en het einde van de proefperiode, met ${euro(pr)} per maand.</p>`;
+    return `<div class="bh-mpick"><button data-mon="${mon - 1}" ${mon <= 0 ? 'disabled' : ''} aria-label="Vorige maand">${PIJL('M15 5l-7 7 7 7')}</button>
+        <label><small>Kies een maand</small><select id="bhmon">${Array.from({ length: 24 }, (_, k) => `<option value="${k}" ${k === mon ? 'selected' : ''}>${maandNaam(k)}</option>`).join('')}</select></label>
+        <button data-mon="${mon + 1}" ${mon >= 23 ? 'disabled' : ''} aria-label="Volgende maand">${PIJL('M9 5l7 7-7 7')}</button></div>
+      <div class="bh-tiles">
+        ${tile('geldzak', euro(som(zeker)), `verwacht in ${naam.split(' ')[0]}`, `${zeker.length} ${zeker.length === 1 ? 'betaling' : 'betalingen'}`, SC.betaald)}
+        ${tile('klok', euro(som(misschien)), 'mogelijk uit proef', `${misschien.length} ${misschien.length === 1 ? 'betaling' : 'betalingen'}`, SC.proef)}
+        ${tile('kalender', euro(nBet * pr), 'per maand nu', `${nBet} betalend`, '#6c4cf5')}
+        ${tile('trofee', euro(nBet * pr * 12), 'per jaar', 'als niemand opzegt', '#d1467a')}</div>
+      <div class="bh-panel"><div class="bh-ph"><div><h3>Betalingen in ${naam}</h3><small>${list.length ? `${list.length} ${list.length === 1 ? 'betaling' : 'betalingen'}, samen ${euro(som(list))}` : 'Geen betalingen'}</small></div></div>
+        <div class="bh-paybar"><div class="bh-seg2">${chip('soort', 'Alles', 'alle', soort)}${chip('soort', 'Verwacht', 'zeker', soort)}${chip('soort', 'Uit proef', 'misschien', soort)}</div></div>
+        ${list.length ? list.map(rij).join('') : `<p class="bh-empty bh-empty-s">In ${naam} ${soort === 'alle' ? 'komen geen betalingen binnen' : 'zijn er geen betalingen van deze soort'}.</p>`}</div>
+      ${stopt.length ? `<div class="bh-panel"><div class="bh-ph"><div><h3>Stopt in ${naam} (opgezegd)</h3><small>Hier komt geen betaling meer van</small></div></div>${stopt.map(x => `<div class="bh-pay stopt"><span class="bh-date"><b>${new Date(x.t).getDate()}</b><small>${new Date(x.t).toLocaleDateString('nl-NL', { month: 'short' }).replace('.', '')}</small></span><div class="bh-who2"><b class="bh-mail">${esc(x.a.email || 'Nog geen gegevens')}</b><small>Loopt af op ${dt(x.t)}</small></div><span class="bh-amt"><b>${euro(0)}</b><small>opgezegd</small></span></div>`).join('')}</div>` : ''}
+      <p class="bh-note">${nLife ? `${nLife} lifetime-${nLife === 1 ? 'account betaalt' : 'accounts betalen'} niet meer en ${nLife === 1 ? 'staat' : 'staan'} hier dus niet tussen. ` : ''}Er is nog geen betaaldienst gekoppeld. Dit is een verwachting op basis van "betaald tot" en het einde van de proefperiode, met ${euro(pr)} per maand.</p>`;
   }
   const PARTS = { overzicht, accounts, betalingen, meldingen, opzeggingen, reviews };
 
@@ -262,8 +266,9 @@ const Beheer = (() => {
     const user = Cloud.user ? `<div class="bh-user"><span class="bh-av" style="--c:#ffd32a">${esc(((Cloud.user.email || '?')[0] || '?').toUpperCase())}</span><span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button></div>` : '';
     const dl = standalone() ? '' : `<button class="bh-dl" id="bhdl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>`;
     const brand = `<span class="bh-brand">${Art.owl('happy', 40)}<b>Slimzy<small>Beheer</small></b></span>`;
+    const tot = nav ? (nav.match(/<em>(\d+)<\/em>/g) || []).reduce((t, x) => t + parseInt(x.slice(4)), 0) : 0;
     m.innerHTML = nav ? `<div class="bh bh-app"><aside class="bh-side">${brand}${nav}<span class="bh-sp"></span>${dl}${user}</aside>
-        <main class="bh-main"><header class="bh-head"><span class="bh-mbrand">${Art.owl('happy', 34)}</span><div><h1>${TITLE[tab]}</h1><small>${SUB[tab]}</small></div><span class="bh-sp"></span>
+        <main class="bh-main"><header class="bh-head"><button class="bh-menu" id="bhmenu" aria-label="Menu" aria-expanded="false">${SVG('<path d="M4 7h16M4 12h16M4 17h16"/>')}${tot ? `<em>${tot}</em>` : ''}</button><div><h1>${TITLE[tab]}</h1><small>${SUB[tab]}</small></div><span class="bh-sp"></span>
           <button class="bh-reload" id="bhre" aria-label="Vernieuwen">${Ico.mini('herhaal')}<span>Vernieuwen</span></button>${standalone() ? '' : `<button class="bh-dl bh-mdl" aria-label="App downloaden"><i>${DL}</i></button>`}${Cloud.user ? '<button class="bh-out bh-mout" aria-label="Uitloggen">Uit</button>' : ''}</header>
         <div class="bh-body">${inner}</div></main></div>`
       : `<div class="bh bh-solo"><header class="bh-top"><div class="bh-in">${brand}<span class="bh-sp"></span>${dl}${user}</div></header><div class="bh-in bh-body">${inner}</div></div>`;
@@ -307,7 +312,10 @@ const Beheer = (() => {
     shell(m, `${D.failed.length ? `<p class="bh-warn">Kon niet laden: ${D.failed.join(', ')}. Net nieuwe regels gepubliceerd? Wacht een minuut en tik op Vernieuwen. Blijft dit staan, publiceer dan de nieuwste regels uit firestore.rules. <button class="bh-btn" id="bhre2">Vernieuwen</button></p>` : ''}
       <section class="bh-part bh-p-${tab}">${PARTS[tab]()}</section>`, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i><span>${t}</span>${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</nav>`);
     $$('[data-f]', m).forEach(b => b.onclick = () => { filt = b.dataset.f; Sound.click(); view(m); });
-    $$('[data-per]', m).forEach(b => b.onclick = () => { per = +b.dataset.per; Sound.click(); view(m); });
+    $$('[data-mon]', m).forEach(b => b.onclick = () => { mon = +b.dataset.mon; Sound.click(); view(m); });
+    const mk = $('#bhmon', m); if (mk) mk.onchange = () => { mon = +mk.value; view(m); };
+    const mb = $('#bhmenu', m); if (mb) mb.onclick = e => { e.stopPropagation(); const ap = $('.bh-app', m), o = ap.classList.toggle('open'); mb.setAttribute('aria-expanded', o); };
+    const ap = $('.bh-app', m); if (ap) ap.onclick = e => { if (ap.classList.contains('open') && !e.target.closest('.bh-side, #bhmenu')) ap.classList.remove('open'); };
     $$('[data-soort]', m).forEach(b => b.onclick = () => { soort = b.dataset.soort; Sound.click(); view(m); });
     $$('.bh-tabs [data-t]', m).forEach(b => b.onclick = () => { tab = b.dataset.t; Sound.click(); view(m); scrollTo(0, 0); });
     $$('[data-go]', m).forEach(b => b.onclick = () => { tab = b.dataset.go; Sound.click(); view(m); });
