@@ -10,6 +10,14 @@ const Beheer = (() => {
   const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
   const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster']];
   let D = null, tab = 'overzicht', q = '';
+  const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
+  const onBeheerPage = () => /beheer\.html$/.test(location.pathname);
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  /* de beheer-app installeren: kan alleen vanaf beheer.html (die heeft het manifest van de beheer-app) */
+  function installBeheer() {
+    if (!onBeheerPage()) { location.href = 'beheer.html#/beheer'; return; }
+    App.installApp();
+  }
 
   async function all(name) {
     const snap = await F.getDocs(F.collection(Cloud.db, name));
@@ -115,8 +123,10 @@ const Beheer = (() => {
   function shell(m, inner) {
     m.innerHTML = `<div class="bh"><header class="bh-top"><div class="bh-in">
         <span class="bh-brand">${Art.owl('happy', 38)}<b>Slimzy<small>Beheer</small></b></span>
+        <span class="bh-sp"></span>${standalone() ? '' : `<button class="bh-dl" id="bhdl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>`}
         ${Cloud.user ? `<span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button>` : ''}</div></header>
       <div class="bh-in bh-body">${inner}</div></div>`;
+    const dl = $('#bhdl', m); if (dl) dl.onclick = () => installBeheer();
     const o = $('#bhout', m); if (o) o.onclick = async () => { await Cloud.signOut(true); D = null; App.route(); };
   }
   function login(m, msg) {
@@ -124,7 +134,7 @@ const Beheer = (() => {
       <form id="bhf"><input class="field" id="bhe" type="email" autocomplete="username" placeholder="E-mailadres" required>
       <input class="field" id="bhp" type="password" autocomplete="current-password" placeholder="Wachtwoord" required>
       <p class="kl-err" id="bherr">${msg || ''}</p><button class="btn primary block">Inloggen</button></form>
-      <a class="bh-back" href="#/welkom">Naar de website</a></div>`);
+      <a class="bh-back" href="${onBeheerPage() ? 'index.html#/welkom' : '#/welkom'}">Naar de website</a></div>`);
     $('#bhf', m).onsubmit = async e => {
       e.preventDefault(); const err = $('#bherr', m); err.textContent = 'Inloggen...';
       try {

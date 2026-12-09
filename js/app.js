@@ -78,6 +78,8 @@ const App = {
       /* elk nieuw bezoek begint op de landingspagina (ook in de web-app op het beginscherm).
          Ben je nog ingelogd met je account? Dan gaat Slimzy hieronder meteen de app in. */
       if (!/^#\/(welkom\/\w+|beheer)$/.test(location.hash)) history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
+    /* beheer.html (de beheer-app): altijd meteen het beheer */
+    if (/beheer\.html$/.test(location.pathname)) history.replaceState(null, '', '#/beheer');
     if (Cloud.on) {
       /* met accounts: de spelers komen uit het account; zonder inloggen is er niets */
       const cur = Store.data.current; Store.key = 'slimzy_gast'; Store.data = Store.empty();

@@ -368,16 +368,17 @@
   /* knop "App downloaden": installeren als web-app (of uitleg per toestel) */
   App.installApp = async function () {
     if (this.installEvt) { const e = this.installEvt; this.installEvt = null; e.prompt(); try { await e.userChoice; } catch (x) { } return; }
+    const NM = /beheer\.html$/.test(location.pathname) ? 'Slimzy Beheer' : 'Slimzy';
     const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const android = /android/i.test(ua), framed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
     const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
-    const steps = framed ? [`Open Slimzy op de eigen website. In dit voorbeeld kan de browser de app niet installeren.`, `Daar tik je op <b>App downloaden</b> en staat Slimzy met één tik op je beginscherm.`]
+    const steps = framed ? [`Open ${NM} op de eigen website. In dit voorbeeld kan de browser de app niet installeren.`, `Daar tik je op <b>App downloaden</b> en staat ${NM} met één tik op je beginscherm.`]
       : ios ? [`Tik onderin Safari op het deel-icoon <span class="ins-ic">${SHARE}</span>`, `Scrol en kies <b>Zet op beginscherm</b>`, `Tik rechtsboven op <b>Voeg toe</b>`]
       : android ? [`Tik rechtsboven op het menu <b>⋮</b>`, `Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>`, `Tik op <b>Installeren</b>`]
-      : [`Klik in de adresbalk op het installatie-icoon <span class="ins-ic">⊕</span>, of open het menu van je browser`, `Kies <b>Slimzy installeren</b>`, `Slimzy opent voortaan als eigen app`];
+      : [`Klik in de adresbalk op het installatie-icoon <span class="ins-ic">⊕</span>, of open het menu van je browser`, `Kies <b>${NM} installeren</b>`, `${NM} opent voortaan als eigen app`];
     const ov = h(`<div class="ins-ov"><div class="ins-sheet pop-in" role="dialog" aria-label="App downloaden">
       <button class="ins-x" aria-label="Sluiten">×</button>
-      <div class="ins-head"><span class="ins-app">${Art.owl('happy', 54)}</span><div><b>Slimzy als app</b><small>Gratis · werkt ook offline · geen app store nodig</small></div></div>
+      <div class="ins-head"><span class="ins-app">${NM === 'Slimzy' ? Art.owl('happy', 54) : '<img src="icons/beheer-192.png" alt="" class="ins-bh">'}</span><div><b>${NM} als app</b><small>${NM === 'Slimzy' ? 'Gratis · werkt ook offline · geen app store nodig' : 'Alleen voor beheerders · geen app store nodig'}</small></div></div>
       <ol>${steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
       <button class="auth-btn ins-ok">Begrepen</button></div></div>`);
     document.body.appendChild(ov);

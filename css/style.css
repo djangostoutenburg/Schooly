@@ -3537,3 +3537,9 @@ body[data-view="beheer"] #scene, body[data-view="beheer"] #topbar { display: non
 body[data-view="beheer"] #main { max-width: none; padding: 0 !important; view-transition-name: none; }
 .bh-steps { text-align: left; margin: 12px 0; padding-left: 22px; line-height: 1.55; }
 .bh-steps li { margin-bottom: 6px; }
+.bh-sp { flex: 1; }
+.bh-who { margin-left: 0; }
+.bh-dl { display: inline-flex; align-items: center; gap: 6px; background: #ffd32a; color: #2d2550; border-radius: 12px; padding: 8px 12px; font-weight: 800; box-shadow: 0 3px 0 #d9a900; }
+.bh-dl i { width: 18px; height: 18px; display: grid; } .bh-dl svg { width: 100%; height: 100%; }
+@media (max-width: 600px) { .bh-dl span { display: none; } .bh-out { margin-left: 0; } }
+.ins-app img.ins-bh { width: 100%; height: 100%; border-radius: 22%; display: block; }
