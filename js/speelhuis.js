@@ -241,30 +241,196 @@ const Speelhuis = (() => {
       ]
     }
   };
+  /* ---------- extra kamers: te koop met munten, en elke dag een nieuwe ---------- */
+  const W1 = '#ffffff';
+  Object.assign(DRAW, {
+    snoepauto: ({ x, y }) => cyl(x + .5, y + .5, 0, .26, 30, '#ff6b6b') + at(x + .5, y + .5, 30, `<circle cy="-20" r="21" fill="#e8f7ff" ${OL}/>${[[-8, -12], [2, -9], [10, -14], [-12, -22], [-2, -20], [8, -24], [-6, -30], [4, -31], [13, -23]].map(([a, b], i) => `<circle cx="${a}" cy="${b}" r="4.5" fill="${DISCO[i % 6]}" ${OL1}/>`).join('')}<path d="M-12 -30 q5 -8 13 -8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cy="-40" rx="11" ry="5" fill="#ff6b6b" ${OL}/><circle cy="-46" r="4" fill="#ffd32a" ${OL1}/>`) + at(x + .5, y + .76, 14, `<rect x="-5" y="-5" width="10" height="9" rx="2" fill="#ffd32a" ${OL1}/>`),
+    lolly: ({ x, y, c = '#ff5fa2' }) => rail([x + .5, y + .5, 0], [x + .5, y + .5, 78], W1, 4) + at(x + .5, y + .5, 92, `<g class="sh-sway"><circle r="21" fill="${c}" ${OL}/><circle r="15" fill="#fff"/><circle r="10" fill="${c}"/><circle r="5" fill="#fff"/><path d="M-8 -14 q6 -4 12 -2" stroke="#fff" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/></g>`),
+    taart: it => { const { x, y, w } = it, L = (a, b) => box(a, b, .1, .1, 0, 22, '#8d5a2b'); return L(x + .15, y + .15) + L(x + w - .25, y + .15) + L(x + .15, y + .75) + L(x + w - .25, y + .75) + box(x + .06, y + .06, w - .12, .88, 22, 6, '#ffe7f1') + cyl(x + w / 2, y + .5, 28, .42, 16, '#ff9ec4') + cyl(x + w / 2, y + .5, 44, .28, 12, '#fff6fa') + at(x + w / 2, y + .5, 56, `<rect x="-9" y="-12" width="4" height="12" fill="#4c9aff"/><rect x="-2" y="-14" width="4" height="14" fill="#ffd32a"/><rect x="5" y="-12" width="4" height="12" fill="#2ecc71"/><path class="sh-fire" d="M-7 -12 c-3 -4 0 -8 0 -9 c2 3 3 6 0 9Z M0 -14 c-3 -4 0 -8 0 -9 c2 3 3 6 0 9Z M7 -12 c-3 -4 0 -8 0 -9 c2 3 3 6 0 9Z" fill="#ff9f43"/>`) + at(x + w / 2 + .2, y + .9, 34, `<circle r="4" fill="#ff6b6b" ${OL1}/>`); },
+    stuur: ({ x, y, w }) => { let s = poly(faceY(x + .2, x + w - .2, 0, 60, 128), '#0f1530') + onWall('r', x + w / 2, 0, 94, `<circle cx="-30" cy="-14" r="2" fill="#fff"/><circle cx="24" cy="-24" r="1.5" fill="#fff"/><circle cx="34" cy="8" r="2" fill="#fff"/><circle cx="-12" cy="16" r="1.5" fill="#fff"/><circle cx="6" cy="0" r="14" fill="#ff9f43" ${OL}/><ellipse cx="6" cy="0" rx="24" ry="5" fill="none" stroke="#ffd32a" stroke-width="3"/>`); s += box(x, y, w, .7, 0, 40, '#5a6a9a'); [['#2ecc71', 'sh-arc'], ['#4c9aff', 'sh-tv'], ['#ff6b6b', 'sh-arc']].forEach(([c, k], i) => s += flat(faceY(x + .2 + i, x + .85 + i, y + .7, 14, 32), c, `class="${k}" style="animation-delay:-${i * .5}s"`)); for (let i = 0; i < 6; i++) s += ell(x + .3 + i * (w - .6) / 5, y + .35, 40, .06, DISCO[i], `class="sh-neon" style="animation-delay:-${i * .3}s" ${OL1}`); return s; },
+    teleport: ({ x, y }) => cyl(x + .5, y + .5, 0, .44, 6, '#8a84b0') + ell(x + .5, y + .5, 6, .34, '#7fd3ff', 'class="sh-glow"') + at(x + .5, y + .5, 6, `<path class="sh-beamv" d="M-15 0 L-10 -80 L10 -80 L15 0Z" fill="#7fd3ff" opacity=".35"/><g class="sh-spark">${star(4, '#fff')}</g>`),
+    robot: ({ x, y }) => at(x + .5, y + .5, 0, `<rect x="-10" y="-14" width="7" height="14" rx="3" fill="#8a93b8" ${OL1}/><rect x="3" y="-14" width="7" height="14" rx="3" fill="#8a93b8" ${OL1}/><rect x="-14" y="-38" width="28" height="26" rx="7" fill="#b8c0e0" ${OL}/><circle cy="-25" r="5" fill="#ff5fa2" class="sh-neon"/><rect x="-12" y="-60" width="24" height="20" rx="6" fill="#d6dbf2" ${OL}/><circle cx="-5" cy="-50" r="3.5" fill="#4c9aff" class="sh-neon"/><circle cx="5" cy="-50" r="3.5" fill="#4c9aff" class="sh-neon"/><path d="M0 -60 V-68" stroke="#2d2550" stroke-width="2"/><circle cy="-70" r="3.5" fill="#ff6b6b" ${OL1} class="sh-neon"/>`),
+    palm: ({ x, y }) => at(x + .5, y + .5, 0, `<path d="M0 0 C4 -30 2 -60 12 -92" fill="none" stroke="#2d2550" stroke-width="11" stroke-linecap="round"/><path d="M0 0 C4 -30 2 -60 12 -92" fill="none" stroke="#b07a4c" stroke-width="7" stroke-linecap="round"/><g class="sh-sway slow">${[-165, -125, -60, -15, 25, 160].map(a => { const r = a * Math.PI / 180, cx = r1(12 + Math.cos(r) * 24), cy = r1(-86 + Math.sin(r) * 12); return `<ellipse cx="${cx}" cy="${cy}" rx="26" ry="7" fill="${a % 2 ? '#2ecc71' : '#48c96a'}" ${OL} transform="rotate(${a < -90 || a > 90 ? a + 180 + 20 : a + 20} ${cx} ${cy})"/>`; }).join('')}<circle cx="8" cy="-86" r="5" fill="#8d5a2b" ${OL1}/><circle cx="16" cy="-85" r="5" fill="#8d5a2b" ${OL1}/></g>`),
+    parasol: ({ x, y }) => ln([x + .5, y + .5, 0], [x + .5, y + .5, 86], 'stroke="#2d2550" stroke-width="3"') + at(x + .5, y + .5, 86, `<path d="M-40 6 Q0 -40 40 6Z" fill="#ff6b6b"/><path d="M-14 -12 Q0 -36 14 -12 L8 8 L-8 8Z" fill="#fff"/><path d="M-40 6 Q0 -40 40 6Z" fill="none" ${OL}/><path d="M-40 6 Q-28 12 -16 6 Q-4 12 8 6 Q20 12 32 6 Q36 10 40 6" fill="#ff6b6b" ${OL}/>`),
+    handdoek: ({ x, y, d, c }) => quad(x + .12, y + .06, .76, d - .12, 1, c) + [.3, .55, .8].map(f => flat(quadA(x + .12, y + .06 + (d - .12) * f, .76, .08, 1.5), '#fff')).join(''),
+    zandkasteel: ({ x, y }) => { const S = '#f0c96a'; return box(x + .15, y + .15, .7, .7, 0, 18, S) + box(x + .15, y + .15, .22, .22, 18, 20, S) + box(x + .63, y + .15, .22, .22, 18, 20, S) + box(x + .15, y + .63, .22, .22, 18, 20, S) + box(x + .63, y + .63, .22, .22, 18, 20, S) + ln([x + .74, y + .74, 38], [x + .74, y + .74, 58], 'stroke="#2d2550" stroke-width="2"') + at(x + .74, y + .74, 58, `<path d="M0 0 L12 4 L0 8Z" fill="#ff6b6b" ${OL1}/>`); },
+    strandbal: ({ x, y }) => at(x + .5, y + .5, 14, `<circle r="14" fill="#fff" ${OL}/><path d="M0 -14 A14 14 0 0 1 12 7 L0 0Z" fill="#ff6b6b"/><path d="M0 0 L-12 7 A14 14 0 0 1 0 -14Z" fill="#4c9aff"/><path d="M0 0 L12 7 A14 14 0 0 1 -12 7Z" fill="#ffd32a"/><circle r="14" fill="none" ${OL}/><circle cx="-5" cy="-6" r="3" fill="#fff" opacity=".7"/>`),
+    tent: ({ x, y }) => { const c = '#ff9f43'; return poly([[x, y, 0], [x + 2, y, 0], [x + 2, y + 1, 64], [x, y + 1, 64]], shade(c, 10)) + poly([[x, y + 1, 64], [x + 2, y + 1, 64], [x + 2, y + 2, 0], [x, y + 2, 0]], c) + poly([[x + 2, y, 0], [x + 2, y + 2, 0], [x + 2, y + 1, 64]], shade(c, -18)) + flat([[x + 2, y + .6, 0], [x + 2, y + 1.4, 0], [x + 2, y + 1, 42]], '#2d2550') + ln([x + 2, y + 1, 64], [x + 2, y + 1, 76], 'stroke="#2d2550" stroke-width="2.5"') + at(x + 2, y + 1, 76, `<path d="M0 0 L12 4 L0 8Z" fill="#ffd32a" ${OL1}/>`); },
+    vuur: ({ x, y }) => { const [cx, cy] = P(x + .5, y + .5, 0); return `<circle class="sh-glow" cx="${r1(cx)}" cy="${r1(cy - 14)}" r="54" fill="#ffb020" opacity=".25"/>` + at(x + .5, y + .5, 0, `${Array.from({ length: 9 }, (_, i) => { const a = i / 9 * Math.PI * 2; return `<ellipse cx="${r1(Math.cos(a) * 20)}" cy="${r1(Math.sin(a) * 10)}" rx="7" ry="5" fill="#9aa3c7" ${OL1}/>`; }).join('')}<rect x="-16" y="-6" width="32" height="7" rx="3" fill="#8d5a2b" ${OL1} transform="rotate(14)"/><rect x="-16" y="-6" width="32" height="7" rx="3" fill="#a8734a" ${OL1} transform="rotate(-14)"/><path class="sh-fire" d="M-14 -2 C-18 -20 -6 -24 -4 -40 C4 -26 8 -32 8 -46 C20 -30 18 -14 14 -2Z" fill="#ff9f43" ${OL1}/><path class="sh-fire f2" d="M-7 -2 C-9 -14 -2 -16 0 -28 C5 -18 9 -12 7 -2Z" fill="#ffe066"/>`); },
+    boomstam: ({ x, y }) => box(x + .12, y + .3, .76, .4, 0, 16, '#8d5a2b') + at(x + .88, y + .5, 8, `<ellipse rx="5" ry="8" fill="#d9a05b" ${OL1} transform="skewY(30)"/>`),
+    troon: ({ x, y }) => box(x + .1, y, .8, .22, 0, 86, '#ffd32a') + at(x + .5, y + .22, 92, `<path d="M-14 0 L-14 -12 L-7 -5 L0 -16 L7 -5 L14 -12 L14 0Z" fill="#ffd32a" ${OL}/>`) + at(x + .5, y + .22, 64, `<circle r="6" fill="#4c9aff" ${OL1}/>`) + box(x + .05, y + .2, .15, .72, 0, 40, '#ffd32a') + box(x + .2, y + .22, .6, .7, 0, 24, '#c0392b') + box(x + .8, y + .2, .15, .72, 0, 40, '#ffd32a'),
+    harnas: ({ x, y }) => at(x + .5, y + .5, 0, `<ellipse rx="16" ry="6" fill="#5e6380" ${OL1}/><rect x="-9" y="-30" width="7" height="30" rx="3" fill="#b8c0e0" ${OL1}/><rect x="2" y="-30" width="7" height="30" rx="3" fill="#b8c0e0" ${OL1}/><rect x="-14" y="-60" width="28" height="34" rx="10" fill="#d6dbf2" ${OL}/><path d="M18 -70 V-10" stroke="#2d2550" stroke-width="3"/><path d="M14 -40 H22" stroke="#2d2550" stroke-width="3"/><circle cy="-72" r="13" fill="#d6dbf2" ${OL}/><path d="M-8 -73 H8 M-8 -69 H8" stroke="#2d2550" stroke-width="2"/><path d="M0 -85 C6 -96 16 -94 18 -86" fill="none" stroke="#ff6b6b" stroke-width="5" stroke-linecap="round"/>`),
+    schatkist: ({ x, y }) => poly([[x + .12, y + .2, 24], [x + .88, y + .2, 24], [x + .88, y + .04, 50], [x + .12, y + .04, 50]], '#8d5a2b') + box(x + .12, y + .2, .76, .62, 0, 24, '#a8734a') + flat(faceY(x + .12, x + .88, y + .82, 10, 15), '#ffd32a') + at(x + .5, y + .82, 14, `<rect x="-4" y="-4" width="8" height="8" rx="2" fill="#ffd32a" ${OL1}/>`) + at(x + .5, y + .5, 24, `${[[-10, -2], [-2, -4], [7, -2], [-6, -8], [3, -9], [0, -14]].map(([a, b]) => `<ellipse cx="${a}" cy="${b}" rx="5" ry="3" fill="#ffd32a" ${OL1}/>`).join('')}<g transform="translate(10 -18)"><g class="sh-spark">${star(5, '#fff')}</g></g><g transform="translate(-12 -16)"><g class="sh-spark" style="animation-delay:.6s">${star(4, '#fff')}</g></g>`),
+    stoel: ({ x, y, c = '#c0392b' }) => box(x + .1, y + .15, .14, .7, 0, 26, shade(c, -10)) + box(x + .24, y + .15, .52, .62, 0, 16, c) + box(x + .1, y + .72, .8, .16, 0, 34, shade(c, -6)) + box(x + .76, y + .15, .14, .7, 0, 26, shade(c, -10)),
+    popcorn: ({ x, y }) => box(x + .15, y + .15, .7, .7, 0, 30, '#c0392b') + flat(faceY(x + .15, x + .85, y + .85, 30, 68), '#fff8d6', 'opacity=".95"') + flat(faceX(x + .85, y + .15, y + .85, 30, 68), '#f3eab8', 'opacity=".95"') + at(x + .5, y + .85, 36, [[-12, -2], [-4, -3], [4, -2], [12, -3], [-8, -8], [0, -9], [8, -8], [-3, -14], [5, -15]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="4" fill="${b < -10 ? '#fff' : '#ffe066'}" ${OL1}/>`).join('')) + poly(faceY(x + .15, x + .85, y + .85, 30, 68), 'none') + poly(faceX(x + .85, y + .15, y + .85, 30, 68), 'none') + box(x + .1, y + .1, .8, .8, 68, 10, '#ff6b6b') + sign('r', x + .5, y + .9, 18, 'POPCORN'),
+    planeet: () => `<path d="M560 0 V60" stroke="#2d2550" stroke-width="2"/><g class="sh-sway slow"><circle cx="560" cy="82" r="20" fill="#ff9f43" ${OL}/><path d="M546 74 q8 -4 16 2" stroke="#fff" stroke-width="3" fill="none" opacity=".5"/><ellipse cx="560" cy="84" rx="34" ry="8" fill="none" stroke="#ffd32a" stroke-width="4"/></g><path d="M250 0 V40" stroke="#2d2550" stroke-width="2"/><circle cx="250" cy="52" r="12" fill="#4c9aff" ${OL}/>`,
+    kroon: () => `<path d="M400 0 V70" stroke="#2d2550" stroke-width="2"/><ellipse cx="400" cy="86" rx="40" ry="12" fill="none" stroke="#2d2550" stroke-width="7"/><ellipse cx="400" cy="86" rx="40" ry="12" fill="none" stroke="#ffd32a" stroke-width="4"/>${[-36, -18, 0, 18, 36].map((a, i) => `<rect x="${398 + a}" y="${i % 2 ? 72 : 82}" width="5" height="12" fill="#fff" ${OL1}/><path class="sh-fire" d="M${400 + a} ${i % 2 ? 72 : 82} c-3 -4 0 -8 0 -9 c2 3 3 6 0 9Z" fill="#ff9f43"/>`).join('')}`,
+    vuurvlieg: () => [['M200 250 C260 180 340 260 280 300 C220 340 160 300 200 250Z', 9], ['M520 180 C600 140 640 220 580 260 C520 300 470 220 520 180Z', 12], ['M380 300 C430 250 470 320 420 350 C370 380 340 330 380 300Z', 7]].map(([p, d]) => `<g><animateMotion dur="${d}s" repeatCount="indefinite" path="${p}"/><circle r="7" fill="#fff3a0" opacity=".35" class="sh-spark"/><circle r="2.5" fill="#ffe066"/></g>`).join(''),
+    dansvloer: ({ x, y, w, d }) => { let s = ''; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) s += flat(quadA(x + a, y + b, 1, 1, .5), DISCO[(a * 2 + b) % 4], `class="sh-dt" style="animation-delay:${-((a + b) % 4) * .6}s" stroke="rgba(45,37,80,.3)" stroke-width="1"`); return s; }
+  });
+  /* dingen op de muren */
+  const porthole = (side, x, y, z) => onWall(side, x, y, z, `<circle r="20" fill="#0f1530"/><circle cx="-8" cy="-6" r="1.6" fill="#fff"/><circle cx="7" cy="-10" r="1.2" fill="#fff"/><circle cx="9" cy="6" r="6" fill="#ff8fc7"/><circle cx="-5" cy="9" r="1.4" fill="#fff"/><circle r="20" fill="none" stroke="#b8c0e0" stroke-width="6"/><circle r="23" fill="none" stroke="#2d2550" stroke-width="2"/>`);
+  const banner = (side, x, y, z, c) => onWall(side, x, y, z, `<path d="M-14 -44 H14 V16 L0 6 L-14 16Z" fill="${c}" ${OL}/><path d="M-6 -22 L0 -32 L6 -22 L0 -12Z" fill="#ffd32a" ${OL1}/>`);
+  const torch = (side, x, y, z) => onWall(side, x, y, z, `<rect x="-3" y="-4" width="6" height="18" rx="2" fill="#8d5a2b" ${OL1}/>`) + at(side === 'l' ? 0 : x, side === 'l' ? y : 0, z + 4, `<path class="sh-fire" d="M-6 0 C-8 -10 -2 -12 0 -20 C3 -12 8 -10 6 0Z" fill="#ff9f43" ${OL1}/><circle class="sh-glow" r="22" cy="-8" fill="#ffb020" opacity=".25"/>`);
+  function wallPat(pat, c) {
+    let s = '';
+    if (pat === 'stripes') for (let i = 0; i < N; i++) s += flat(faceX(0, i + .25, i + .55, 10, WALL), c) + flat(faceY(i + .45, i + .75, 0, 10, WALL), c);
+    if (pat === 'dots') for (let i = 0; i < N; i++) for (let r = 0; r < 4; r++) { const g = i + .3 + (r % 2) * .45, z = 30 + r * 32; s += onWall('l', 0, g, z, `<circle r="4" fill="${c}"/>`) + onWall('r', g, 0, z, `<circle r="4" fill="${c}"/>`); }
+    if (pat === 'stars') { const rr = seeded(9); for (let i = 0; i < 9; i++) s += onWall('l', 0, .5 + i * 1.05, 50 + rr() * 85, star(6, c)) + onWall('r', .5 + i * 1.05, 0, 50 + rr() * 85, star(6, c)); }
+    if (pat === 'bricks') for (let z = 18, r = 0; z < WALL; z += 18, r++) { s += ln([0, 0, z], [0, N, z], `stroke="${c}" stroke-width="1.5"`) + ln([0, 0, z], [N, 0, z], `stroke="${c}" stroke-width="1.5"`); for (let i = (r % 2) * .5; i < N; i += 1) s += ln([0, i, z - 18], [0, i, z], `stroke="${c}" stroke-width="1.5"`) + ln([i, 0, z - 18], [i, 0, z], `stroke="${c}" stroke-width="1.5"`); }
+    return s;
+  }
+  /* kant-en-klare stukken voor een kamer: positie erin, plekken om iets te doen eruit */
+  const rng = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const T = {
+    bank: (x, y, w, c) => ({ k: 'bank', x, y, w, c, seat: 1, name: 'Op de bank zitten', spots: rng(w, i => ({ t: [x + i, y], act: 'zit', at: [x + i + .5, y + .62, 18] })) }),
+    lounge: (x, y, d, c) => ({ k: 'lounge', x, y, d, c, seat: 1, name: 'Even zitten', spots: rng(d, i => ({ t: [x, y + i], act: 'zit', at: [x + .66, y + i + .5, 18] })) }),
+    kast: (x, y, d) => ({ k: 'kast', x, y, d, name: 'Een boek lezen', spots: rng(d, i => ({ t: [x + 1, y + i], act: 'lees' })) }),
+    aquarium: (x, y, w) => ({ k: 'aquarium', x, y, w, name: 'Naar de vissen kijken', spots: rng(w, i => ({ t: [x + i, y + 1], act: 'kijk' })) }),
+    haard: (x, y) => ({ k: 'haard', x, y, w: 2 }),
+    dj: (x, y) => ({ k: 'dj', x, y, w: 3, name: 'DJ zijn', spots: [{ t: [x + 1, y + 1], act: 'dj' }] }),
+    stuur: (x, y) => ({ k: 'stuur', x, y, w: 3, name: 'Het ruimteschip besturen', spots: [{ t: [x, y + 1], act: 'game' }, { t: [x + 1, y + 1], act: 'game' }, { t: [x + 2, y + 1], act: 'game' }] }),
+    arcade: (x, y) => ({ k: 'arcade', x, y, name: 'Een spelletje spelen', spots: [{ t: [x + 1, y], act: 'game' }] }),
+    zitzak: (x, y, c) => ({ k: 'zitzak', x, y, c, seat: 1, name: 'Lekker zitten', spots: [{ t: [x, y], act: 'kijk', at: [x + .5, y + .5, 8] }] }),
+    paard: (x, y) => ({ k: 'paard', x, y, seat: 1, name: 'Hobbelen', spots: [{ t: [x, y], act: 'hobbel', at: [x + .5, y + .5, 18] }] }),
+    ballenbak: (x, y) => ({ k: 'ballenbak', x, y, w: 3, d: 3, flat: 1, area: 'bal', name: 'In de ballenbak' }),
+    dansvloer: (x, y, w = 3, d = 3) => ({ k: 'dansvloer', x, y, w, d, flat: 1, area: 'dans', name: 'Dansen' }),
+    tramp: (x, y) => ({ k: 'tramp', x, y, w: 2, d: 2, flat: 1, name: 'Trampolinespringen', spots: [{ t: [x, y], act: 'spring', at: [x + 1, y + 1, 16] }] }),
+    bad: (x, y) => ({ k: 'bad', x, y, w: 2, d: 2, flat: 1, area: 'zwem', name: 'Pootjebaden' }),
+    tafel: (x, y) => ({ k: 'tafel', x, y, w: 2 }),
+    taart: (x, y) => ({ k: 'taart', x, y, w: 2, name: 'Een stukje taart', spots: [{ t: [x, y + 1], act: 'snoep' }, { t: [x + 1, y + 1], act: 'snoep' }] }),
+    ijskar: (x, y) => ({ k: 'ijskar', x, y, w: 2, name: 'Een ijsje halen', spots: [{ t: [x, y + 1], act: 'ijs' }, { t: [x + 1, y + 1], act: 'ijs' }] }),
+    snoepauto: (x, y) => ({ k: 'snoepauto', x, y, name: 'Een kauwgombal halen', spots: [{ t: [x, y + 1], act: 'snoep' }] }),
+    popcorn: (x, y, t = [x, y + 1]) => ({ k: 'popcorn', x, y, name: 'Popcorn halen', spots: [{ t, act: 'popcorn' }] }),
+    teleport: (x, y) => ({ k: 'teleport', x, y, flat: 1, area: 'draai', name: 'Teleporteren' }),
+    schatkist: (x, y) => ({ k: 'schatkist', x, y, name: 'De schat bekijken', spots: [{ t: [x, y + 1], act: 'juich' }] }),
+    troon: (x, y) => ({ k: 'troon', x, y, seat: 1, name: 'Op de troon zitten', spots: [{ t: [x, y], act: 'zit', at: [x + .5, y + .58, 24] }] }),
+    boomstam: (x, y) => ({ k: 'boomstam', x, y, seat: 1, name: 'Bij het vuur zitten', spots: [{ t: [x, y], act: 'zit', at: [x + .5, y + .5, 16] }] }),
+    stoel: (x, y, c) => ({ k: 'stoel', x, y, c, seat: 1, name: 'Film kijken', spots: [{ t: [x, y], act: 'kijk', at: [x + .5, y + .45, 16], back: 1 }] }),
+    handdoek: (x, y, c) => ({ k: 'handdoek', x, y, d: 2, c, flat: 1, area: 'zit', name: 'Lekker liggen' }),
+    schommel: (x, y) => ({ k: 'schommel', x, y, seat: 1, name: 'Schommelen', spots: [{ t: [x, y], act: 'schommel', at: [x + .5, y + .5, 22] }] }),
+    deco: (k, x, y, more) => ({ k, x, y, ...more })
+  };
+  const back = [{ side: 'l', at: 7, to: 'kamer' }];
+  Object.assign(ROOMS, {
+    snoep: {
+      name: 'Snoepkamer', wl: '#ffd1e6', wr: '#ffc2dc', cap: '#fff0f7', edge: '#e07aa8', doors: back,
+      tile: (x, y) => (x + y) % 2 ? '#fff0f7' : '#ffc9e0',
+      deco: () => wallPat('stripes', '#ffe3f0') + windowR(1.2, 2.8, 92, 136) + rng(12, i => onWall(i % 2 ? 'l' : 'r', i % 2 ? 0 : .6 + i * .75, i % 2 ? .6 + i * .75 : 0, 134 - (i % 3) * 6, `<circle r="6" fill="${DISCO[i % 6]}" ${OL1}/>`)).join(''),
+      items: [T.deco('lolly', 0, 0), T.snoepauto(3, 0), T.snoepauto(4, 0), T.deco('lolly', 6, 0, { c: '#4c9aff' }), T.deco('lolly', 9, 0, { c: '#2ecc71' }), T.lounge(0, 2, 2, '#ff8fc7'), T.taart(3, 4), T.zitzak(7, 3, '#ff8fc7'), T.zitzak(8, 4, '#a259ff'), T.ballenbak(6, 6), T.deco('lolly', 0, 9, { c: '#ffd32a' })]
+    },
+    ruimte: {
+      name: 'Ruimteschip', wl: '#2a3566', wr: '#232d5a', cap: '#4a5a9a', edge: '#161d3d', dark: 1, doors: back,
+      tile: (x, y) => (x + y) % 2 ? '#9aa3c7' : '#8a93b8',
+      deco: () => ['#4c9aff', '#2ecc71'].map((c, i) => flat(faceX(0, 0, N, 30 + i * 8, 33 + i * 8), c, 'class="sh-neon"') + flat(faceY(0, N, 0, 30 + i * 8, 33 + i * 8), c, 'class="sh-neon"')).join('') + porthole('l', 0, 2, 96) + porthole('l', 0, 4.6, 96) + porthole('r', 7.2, 0, 96) + porthole('r', 9, 0, 96),
+      items: [T.lounge(0, 1, 2, '#4c9aff'), T.stuur(3, 0), T.deco('robot', 9, 0), T.arcade(0, 4), T.teleport(6, 4), T.teleport(3, 7), T.zitzak(7, 7, '#2ecc71'), T.deco('robot', 0, 9), T.deco('planeet', 0, 0, { top: 1 })]
+    },
+    strand: {
+      name: 'Strand', garden: 1, right: 'zee', hedge: '#f0d28a', edge: '#d9b25f', doors: back,
+      tile: (x, y) => (x + y) % 2 ? '#f6dc9c' : '#f0d28a',
+      deco: () => rng(6, i => at(1.5 + i * 1.4, 9.3 - (i % 2) * .4, 0, `<path d="M-6 0 q6 -4 12 0" fill="none" stroke="#d9b25f" stroke-width="2" stroke-linecap="round"/>`)).join('') + at(8.6, 8.4, 0, `<path d="M-6 0 L0 -6 L6 0 L0 3Z" fill="#ff8fc7" ${OL1}/>`),
+      items: [T.deco('palm', 1, 1), T.deco('palm', 8, 2), T.deco('parasol', 2, 3), T.handdoek(2, 4, '#ff6b6b'), T.handdoek(3, 4, '#4c9aff'), T.deco('zandkasteel', 6, 5), T.deco('strandbal', 5, 7), T.ijskar(8, 7)]
+    },
+    kamp: {
+      name: 'Kampvuur', garden: 1, night: 1, right: 'hedge', hedge: '#2e7d4f', edge: '#3d6e32', doors: back,
+      tile: (x, y) => (x + y) % 2 ? '#5fa64a' : '#57a043',
+      deco: () => at(2.4, 8.6, 0, `<path d="M0 0 V-10" stroke="#2e9e4f" stroke-width="2"/><circle cy="-12" r="4" fill="#fff" ${OL1}/>`) + at(8.6, 9.2, 0, `<path d="M0 0 V-10" stroke="#2e9e4f" stroke-width="2"/><circle cy="-12" r="4" fill="#ffd32a" ${OL1}/>`),
+      items: [T.deco('tent', 1, 1, { w: 2, d: 2 }), T.deco('tent', 6, 1, { w: 2, d: 2 }), T.boomstam(4, 3), T.boomstam(3, 4), T.deco('vuur', 4, 4), T.boomstam(5, 4), T.boomstam(4, 5), T.deco('boom', 9, 5), T.deco('boom', 0, 9), T.deco('vuurvlieg', 0, 0, { top: 1 })]
+    },
+    kasteel: {
+      name: 'Kasteel', wl: '#9a9fb8', wr: '#8b90aa', cap: '#c3c7da', edge: '#5e6380', doors: back,
+      tile: (x, y) => x === 4 || x === 5 ? ((y % 2) ? '#c0392b' : '#b03427') : ((x + y) % 2 ? '#6b7194' : '#5f6587'),
+      deco: () => wallPat('bricks', '#7f849e') + banner('r', 2.5, 0, 136, '#c0392b') + banner('r', 7.5, 0, 136, '#4c9aff') + banner('l', 0, 4, 136, '#2ecc71') + torch('r', 3.5, 0, 96) + torch('r', 6.5, 0, 96) + torch('l', 0, 6, 96),
+      items: [T.deco('harnas', 2, 0), T.troon(4, 0), T.troon(5, 0), T.deco('harnas', 7, 0), T.kast(0, 1, 2), T.schatkist(8, 3), T.tafel(6, 6), T.deco('plant', 0, 9), T.deco('kroon', 0, 0, { top: 1 })]
+    },
+    bios: {
+      name: 'Bioscoop', wl: '#5a1f2e', wr: '#4a1826', cap: '#7a2c40', edge: '#2d0f18', dark: 1, doors: back,
+      tile: (x, y) => (x + y) % 2 ? '#3b2f6b' : '#352a60',
+      deco: () => poly(faceY(.9, 1.8, 0, 26, 148), '#c0392b') + poly(faceY(8.2, 9.1, 0, 26, 148), '#c0392b') + poly(faceY(1.6, 8.4, 0, 44, 140), '#2d2550') + flat(faceY(1.8, 8.2, 0, 50, 134), '#7fd3ff') + onWall('r', 5, 0, 92, `<path d="M-100 40 C-60 0 -20 20 0 10 C30 -6 70 20 100 40Z" fill="#48c96a"/><g class="sh-cloud"><path d="M-60 -24 q6 -14 20 -8 q10 -12 22 -2 q14 0 12 12Z" fill="#fff"/></g><circle class="sh-hop" cx="10" cy="22" r="10" fill="#ff6b6b" stroke="#2d2550" stroke-width="2"/><circle cx="60" cy="-26" r="12" fill="#ffd32a"/>`),
+      items: [T.popcorn(0, 2, [1, 2]), ...rng(6, i => T.stoel(2 + i, 4, '#c0392b')), ...rng(6, i => T.stoel(2 + i, 6, '#a259ff')), T.popcorn(9, 8, [9, 9])]
+    }
+  });
+  const BASE = ['kamer', 'speel', 'disco', 'tuin'];
+  const SHOP = [['snoep', 60], ['ruimte', 90], ['strand', 80], ['kamp', 70], ['kasteel', 100], ['bios', 80]];
+  const DAYPRICE = 50;
+  const dayId = () => { const d = new Date(); return 'dag' + (d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()); };
+
+  /* de kamer van de dag: elke dag een andere kleur, naam en inrichting (hetzelfde voor iedereen) */
+  const THEMES = [
+    { adj: 'Roze', wl: '#ffd1e6', wr: '#ffc2dc', cap: '#fff0f7', edge: '#e07aa8', f: ['#fff0f7', '#ffc9e0'], pat: 'dots', pc: W1 },
+    { adj: 'Mintgroene', wl: '#c9f2e3', wr: '#b2e8d4', cap: '#effbf6', edge: '#4fae8a', f: ['#e9fbf3', '#c4eedc'], pat: 'stripes', pc: '#dcf8ec' },
+    { adj: 'Zonnige', wl: '#fff1b8', wr: '#ffe58a', cap: '#fffbe6', edge: '#d9a53a', f: ['#f3c27a', '#ebb76c'], pat: 'stars', pc: W1 },
+    { adj: 'Paarse', wl: '#d9c9ff', wr: '#c9b4ff', cap: '#f1ebff', edge: '#6c4ef2', f: ['#efe8ff', '#ddd0ff'], pat: 'dots', pc: W1 },
+    { adj: 'Blauwe', wl: '#bfe3ff', wr: '#a6d6ff', cap: '#eaf6ff', edge: '#3d7fd6', f: ['#e3f2ff', '#c6e4ff'], pat: 'stripes', pc: '#d6edff' },
+    { adj: 'Oranje', wl: '#ffd2b0', wr: '#ffc093', cap: '#fff1e6', edge: '#d9773a', f: ['#eab97c', '#e2ad6c'], pat: 'bricks', pc: '#f4b183' },
+    { adj: 'Knusse', wl: '#e9d8c4', wr: '#dfc8ae', cap: '#f8f0e6', edge: '#8d5a2b', f: ['#c98b4e', '#bf8146'], pat: 'stripes', pc: '#f2e6d8' },
+    { adj: 'Groene', wl: '#d4f0c0', wr: '#c2e8a8', cap: '#f0faea', edge: '#4f9a3a', f: ['#8fd46b', '#86cb62'], pat: 'dots', pc: W1 },
+    { adj: 'Nachtblauwe', wl: '#2a3566', wr: '#232d5a', cap: '#4a5a9a', edge: '#161d3d', f: ['#3a4580', '#33407a'], pat: 'stars', pc: '#ffd32a', dark: 1 },
+    { adj: 'Feestelijke', wl: '#fff4d6', wr: '#ffeab0', cap: '#fffaf0', edge: '#e07aa8', f: ['#ffc2da', '#b5e2ff'], pat: 'stars', pc: '#ff8fc7' }
+  ];
+  const NOUNS = ['kamer', 'zolder', 'hut', 'lounge', 'studio', 'club', 'speelhoek', 'zaal'];
+  function genRoom(id) {
+    const rr = seeded((+id.slice(3) % 233279) || 7); for (let i = 0; i < 5; i++) rr();
+    const pick = a => a[Math.floor(rr() * a.length)], C = () => pick(DISCO), t = pick(THEMES);
+    const items = [
+      pick([() => T.bank(1, 0, 2, C()), () => T.aquarium(1, 0, 2), () => T.haard(1, 0)])(),
+      pick([() => T.dj(4, 0), () => T.bank(4, 0, 3, C()), () => T.stuur(4, 0), () => T.snoepauto(5, 0)])(),
+      T.deco(pick(['plant', 'lamp', 'speaker', 'robot', 'lolly', 'harnas']), 8, 0, { c: C() }),
+      pick([() => T.kast(0, 1, 2), () => T.lounge(0, 1, 2, C())])(),
+      pick([() => T.kast(0, 4, 2), () => T.lounge(0, 4, 2, C()), () => T.arcade(0, 4)])(),
+      T.deco(pick(['beer', 'plant', 'lolly', 'robot']), 0, 9, { c: C() }),
+      pick([() => T.ballenbak(3, 3), () => T.dansvloer(3, 3), () => T.tramp(3, 3), () => T.bad(3, 3), () => T.taart(3, 4), () => T.teleport(4, 4)])(),
+      pick([() => T.tafel(6, 7), () => T.ijskar(6, 7), () => T.taart(6, 7), () => T.popcorn(7, 7)])(),
+      pick([() => T.paard(8, 4), () => T.zitzak(8, 4, C()), () => T.deco('kat', 8, 4), () => T.schatkist(8, 4), () => T.troon(8, 4)])(),
+      pick([() => T.zitzak(2, 8, C()), () => T.deco('plant', 2, 8), () => T.deco('lamp', 2, 8)])()
+    ];
+    if (rr() < .4) items.push(T.deco('discobal', 0, 0, { top: 1 }));
+    const d = new Date(+id.slice(3, 7), +id.slice(7, 9) - 1, +id.slice(9, 11));
+    return {
+      name: `${t.adj} ${pick(NOUNS)}`, day: d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }), wl: t.wl, wr: t.wr, cap: t.cap, edge: t.edge, dark: t.dark, doors: back,
+      tile: (x, y) => t.f[(x + y) % 2], deco: () => wallPat(t.pat, t.pc) + (t.dark ? '' : windowR(1.2, 2.8, 92, 136)), items
+    };
+  }
+  function room(id) {
+    if (ROOMS[id]) return ROOMS[id];
+    if (/^dag\d{8}$/.test(id || '')) { const R = genRoom(id); R.items.forEach(it => { it.w = it.w || 1; it.d = it.d || 1; }); return (ROOMS[id] = R); }
+    return null;
+  }
   Object.values(ROOMS).forEach(R => R.items.forEach(it => { it.w = it.w || 1; it.d = it.d || 1; }));
-  const ACT = ['zit', 'kijk', 'lees', 'dans', 'spring', 'schommel', 'ijs', 'zwem', 'bal', 'glij', 'game', 'dj', 'hobbel', 'draai'];
+  const owned = p => H(p).rooms || (H(p).rooms = []);
+  const houseRooms = p => [...BASE, ...owned(p).filter(id => room(id))];
+  const ACT = ['zit', 'kijk', 'lees', 'dans', 'spring', 'schommel', 'ijs', 'zwem', 'bal', 'glij', 'game', 'dj', 'hobbel', 'draai', 'snoep', 'popcorn', 'juich'];
   const EMO = ['zwaai', 'ster', 'check', 'cadeau', 'vuur', 'trofee'];
   const doorTile = d => d.side === 'l' ? [0, d.at] : [d.at, 0];
   const doorIn = d => d.side === 'l' ? [1, d.at] : [d.at, 1];
   const zOf = it => it.top ? 9000 : it.flat ? 1 : it.seat ? 10 * (it.x + it.y) + 2 : 10 * (it.x + it.y) + 6;
 
   function doorSvg(R, d, i) {
-    const n = d.at, name = ROOMS[d.to].name;
-    if (d.side === 'l') return `<g class="sh-door" data-door="${i}">${poly(faceX(0, n + .08, n + .92, 0, 92), R.dark ? '#5a4e8c' : '#fff')}${flat(faceX(0, n + .18, n + .9, 0, 84), '#2d2550')}${flat(faceX(0, n + .18, n + .9, 0, 10), 'rgba(255,255,255,.12)')}${poly([[0, n + .18, 0], [.55, n + .18, 0], [.55, n + .18, 84], [0, n + .18, 84]], '#c98b4e')}${at(.45, n + .18, 42, `<circle r="3" fill="#ffd32a" ${OL1}/>`)}${sign('l', 0, n + .5, 110, name)}</g>`;
-    return `<g class="sh-door" data-door="${i}">${poly(faceY(n + .08, n + .92, 0, 0, 92), R.dark ? '#5a4e8c' : '#fff')}${flat(faceY(n + .1, n + .82, 0, 0, 84), '#2d2550')}${flat(faceY(n + .1, n + .82, 0, 0, 10), 'rgba(255,255,255,.12)')}${poly([[n + .82, 0, 0], [n + .82, .55, 0], [n + .82, .55, 84], [n + .82, 0, 84]], '#c98b4e')}${at(n + .82, .45, 42, `<circle r="3" fill="#ffd32a" ${OL1}/>`)}${sign('r', n + .5, 0, 110, name)}</g>`;
+    const n = d.at, name = room(d.to).name, frame = R.dark ? '#5a4e8c' : R.garden ? '#c98b4e' : '#fff';
+    if (d.side === 'l') return `<g class="sh-door" data-door="${i}">${poly(faceX(0, n + .08, n + .92, 0, 92), frame)}${flat(faceX(0, n + .18, n + .9, 0, 84), '#2d2550')}${flat(faceX(0, n + .18, n + .9, 0, 10), 'rgba(255,255,255,.12)')}${poly([[0, n + .18, 0], [.55, n + .18, 0], [.55, n + .18, 84], [0, n + .18, 84]], '#c98b4e')}${at(.45, n + .18, 42, `<circle r="3" fill="#ffd32a" ${OL1}/>`)}${sign('l', 0, n + .5, 110, name)}</g>`;
+    return `<g class="sh-door" data-door="${i}">${poly(faceY(n + .08, n + .92, 0, 0, 92), frame)}${flat(faceY(n + .1, n + .82, 0, 0, 84), '#2d2550')}${flat(faceY(n + .1, n + .82, 0, 0, 10), 'rgba(255,255,255,.12)')}${poly([[n + .82, 0, 0], [n + .82, .55, 0], [n + .82, .55, 84], [n + .82, 0, 84]], '#c98b4e')}${at(n + .82, .45, 42, `<circle r="3" fill="#ffd32a" ${OL1}/>`)}${sign('r', n + .5, 0, 110, name)}</g>`;
   }
   /* achtergrond: lucht (tuin), muren, vloer, versiering en deuren */
   function roomBg(R) {
     let s = `<defs><linearGradient id="shsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc8ff"/><stop offset="1" stop-color="#d4f3ff"/></linearGradient></defs>`;
-    if (R.garden) {
+    if (R.garden && R.night) {
+      s += `<defs><linearGradient id="shnight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141838"/><stop offset="1" stop-color="#3d3a78"/></linearGradient></defs><rect x="64" y="-30" width="672" height="366" rx="34" fill="url(#shnight)"/><g transform="translate(640 70)"><circle r="28" fill="#fff6c8" ${OL}/><circle cx="-9" cy="-6" r="5" fill="#ece0a0"/><circle cx="8" cy="8" r="4" fill="#ece0a0"/></g>`;
+      const rs = seeded(4); for (let i = 0; i < 22; i++) s += `<circle cx="${r1(90 + rs() * 620)}" cy="${r1(10 + rs() * 200)}" r="${r1(1 + rs() * 1.8)}" fill="#fff" class="sh-spark" style="animation-delay:-${r1(rs() * 2)}s"/>`;
+    } else if (R.garden) {
       s += `<rect x="64" y="-30" width="672" height="366" rx="34" fill="url(#shsky)"/><g transform="translate(150 70)"><g class="sh-sunr">${Array.from({ length: 8 }, (_, i) => `<path d="M0 -40 V-50" stroke="#ffb020" stroke-width="5" stroke-linecap="round" transform="rotate(${i * 45})"/>`).join('')}</g><circle r="30" fill="#ffd32a" ${OL}/><path d="M-10 4 q10 10 20 0" fill="none" stroke="#2d2550" stroke-width="2.5" stroke-linecap="round"/><circle cx="-9" cy="-6" r="2.5" fill="#2d2550"/><circle cx="9" cy="-6" r="2.5" fill="#2d2550"/></g>`;
       s += `<g class="sh-cloud"><path d="M250 150 q8 -24 32 -16 q14 -20 36 -4 q24 0 20 22Z" fill="#fff" ${OL}/></g><g class="sh-cloud c2"><path d="M560 60 q8 -22 30 -14 q12 -18 32 -4 q22 0 18 20Z" fill="#fff" ${OL}/></g>`;
     }
     const E = R.edge, thick = 16;
     s += poly([[0, N, 0], [N, N, 0], [N, N, -thick], [0, N, -thick]], shade(E, -6)) + poly([[N, 0, 0], [N, N, 0], [N, N, -thick], [N, 0, -thick]], shade(E, -18));
     if (R.garden) {
-      s += poly(faceX(0, 0, N, 0, 58), '#3cb45a') + Array.from({ length: 21 }, (_, i) => at(0, i * .5, 56, `<circle r="12" fill="${i % 2 ? '#3cb45a' : '#48c96a'}" ${OL}/>`)).join('') + flat(faceX(0, .05, N, 2, 50), '#3cb45a');
-      s += poly(faceY(0, N, 0, 0, WALL), R.wr) + poly([[-.3, -.3, WALL], [N + .3, -.3, WALL], [N + .3, 0, WALL], [0, 0, WALL]], R.cap) + poly([[N, -.3, 0], [N, 0, 0], [N, 0, WALL], [N, -.3, WALL]], shade(R.wr, -20)) + poly([[N, -.3, WALL], [N + .3, -.3, WALL], [N + .3, 0, WALL], [N, 0, WALL]], shade(R.cap, -10));
+      const hc = R.hedge || '#3cb45a', hc2 = shade(hc, 8), hh = R.right === 'zee' ? 34 : 58;
+      const hedgeL = poly(faceX(0, 0, N, 0, hh), hc) + Array.from({ length: 21 }, (_, i) => at(0, i * .5, hh - 2, `<circle r="12" fill="${i % 2 ? hc : hc2}" ${OL}/>`)).join('') + flat(faceX(0, .05, N, 2, hh - 8), hc);
+      if (R.right === 'zee') {
+        s += poly(faceY(0, N, 0, 0, 48), '#4cb6f0') + flat(faceY(0, N, 0, 30, 48), '#7fd3ff') + onWall('r', 5, 0, 30, `<g class="sh-wave">${Array.from({ length: 8 }, (_, i) => `<path d="M${-146 + i * 34} 0 q8 -6 17 0 q8 6 17 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`).join('')}</g>`) + onWall('r', 6.5, 0, 46, `<g class="sh-boat"><path d="M-14 0 H14 L9 7 H-9Z" fill="#ff6b6b" ${OL1}/><path d="M0 0 V-22 L12 -4Z" fill="#fff" ${OL1}/></g>`) + flat(faceY(0, N, 0, 0, 6), '#fff', 'opacity=".7" class="sh-neon"');
+        s += hedgeL;
+      } else if (R.right === 'hedge') {
+        s += hedgeL + poly(faceY(0, N, 0, 0, hh), hc) + Array.from({ length: 21 }, (_, i) => at(i * .5, 0, hh - 2, `<circle r="12" fill="${i % 2 ? hc2 : hc}" ${OL}/>`)).join('') + flat(faceY(.05, N, 0, 2, hh - 8), hc);
+      } else s += hedgeL + poly(faceY(0, N, 0, 0, WALL), R.wr) + poly([[-.3, -.3, WALL], [N + .3, -.3, WALL], [N + .3, 0, WALL], [0, 0, WALL]], R.cap) + poly([[N, -.3, 0], [N, 0, 0], [N, 0, WALL], [N, -.3, WALL]], shade(R.wr, -20)) + poly([[N, -.3, WALL], [N + .3, -.3, WALL], [N + .3, 0, WALL], [N, 0, WALL]], shade(R.cap, -10));
     } else {
       s += poly(faceX(0, 0, N, 0, WALL), R.wl) + poly(faceY(0, N, 0, 0, WALL), R.wr);
       s += flat(faceX(0, 0, N, 0, 10), shade(R.wl, -16)) + flat(faceY(0, N, 0, 0, 10), shade(R.wr, -16));
@@ -279,7 +445,7 @@ const Speelhuis = (() => {
   const itemSvg = (it, i, live) => `<g ${live && (it.spots || it.area) ? `class="sh-it" data-i="${i}"` : ''}>${DRAW[it.k](it)}</g>`;
   /* een plaatje van de hele kamer (voor het startscherm en de kamerlijst) */
   function roomPic(id, vb = '56 4 688 504') {
-    const R = ROOMS[id], items = R.items.map((it, i) => [zOf(it), itemSvg(it, i)]).sort((a, b) => a[0] - b[0]).map(a => a[1]).join('');
+    const R = room(id), items = R.items.map((it, i) => [zOf(it), itemSvg(it, i)]).sort((a, b) => a[0] - b[0]).map(a => a[1]).join('');
     return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${roomBg(R)}${items}</svg>`;
   }
   /* de kamer om in te spelen: elk meubel een eigen laag, zodat je er voor of achter kunt lopen */
@@ -348,6 +514,8 @@ const Speelhuis = (() => {
   const avHtml = (p, mine) => `<div class="sh-av ${mine ? 'mine' : ''}" data-pid="${esc(p.pid)}"><div class="sh-pos"><span class="sh-sh"></span><div class="sh-fig">${bodySvg(p.look)}<div class="sh-head">${headFront(p.look)}${headBack(p.look)}</div><span class="sh-prop"></span></div>${RING}<span class="sh-nm">${esc(p.name)}</span></div></div>`;
   const PROPS = {
     ijs: () => `<svg viewBox="0 0 20 30" width="14" height="21"><path d="M5 12 L10 28 L15 12Z" fill="#f4c27a" stroke="#2d2550" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10" cy="9" r="6.5" fill="#ff9ec4" stroke="#2d2550" stroke-width="1.8"/></svg>`,
+    snoep: () => `<svg viewBox="0 0 20 30" width="14" height="21"><path d="M10 14 V29" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M10 14 V29" stroke="#2d2550" stroke-width="1" opacity=".3"/><circle cx="10" cy="9" r="8" fill="#ff5fa2" stroke="#2d2550" stroke-width="1.8"/><circle cx="10" cy="9" r="4" fill="#fff"/></svg>`,
+    popcorn: () => `<svg viewBox="0 0 22 28" width="16" height="20"><circle cx="6" cy="8" r="4" fill="#ffe066" stroke="#2d2550" stroke-width="1.3"/><circle cx="12" cy="6" r="4" fill="#fff" stroke="#2d2550" stroke-width="1.3"/><circle cx="17" cy="9" r="4" fill="#ffe066" stroke="#2d2550" stroke-width="1.3"/><path d="M3 11 H19 L17 27 H5Z" fill="#fff" stroke="#2d2550" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 11 L8.5 27 M14 11 L13.5 27" stroke="#ff6b6b" stroke-width="2.5"/></svg>`,
     lees: () => Ico.boek || '', game: () => Ico.gamepad || ''
   };
 
@@ -364,7 +532,7 @@ const Speelhuis = (() => {
     const fail = setTimeout(() => { if (!ok) { try { peer.destroy(); } catch (e) { } done(false); } }, 15000);
     peer.on('open', () => {
       ok = true; clearTimeout(fail);
-      G = { host: true, peer, code, conns: new Map(), players: new Map(), chat: [], banned: new Set() };
+      G = { host: true, peer, code, conns: new Map(), players: new Map(), chat: [], banned: new Set(), rooms: houseRooms(Store.profile) };
       G.players.set(me().pid, { ...me(), room: 'kamer', x: 5, y: 6, act: '', use: '' });
       peer.on('connection', c => { c.on('data', d => fromGuest(c, d)); c.on('close', () => gone(c)); c.on('error', () => { }); });
       peer.on('disconnected', () => { if (G && G.peer === peer && !peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) { } }, 1500); });
@@ -385,7 +553,7 @@ const Speelhuis = (() => {
       G.players.set(pid, x);
       const old = G.conns.get(pid); if (old && old !== c) try { old.close(); } catch (e) { }
       G.conns.set(pid, c); c._pid = pid;
-      send(c, { t: 'welcome', code: G.code, players: [...G.players.values()].map(pubP), chat: G.chat.slice(-12) });
+      send(c, { t: 'welcome', code: G.code, rooms: G.rooms, players: [...G.players.values()].map(pubP), chat: G.chat.slice(-12) });
       const m = { t: 'p', p: pubP(x) }; bc(m); hostSee(m);
       sys(`${x.name} komt binnen`); return;
     }
@@ -397,7 +565,7 @@ const Speelhuis = (() => {
     const x = G.players.get(pid); if (!x) return;
     if (d.t === 'move') {
       const from = x.room;
-      x.room = ROOMS[d.room] ? d.room : x.room || 'kamer';
+      x.room = G.rooms.includes(d.room) ? d.room : x.room || 'kamer';
       x.x = clamp(Math.round(+d.x || 0), 0, N - 1); x.y = clamp(Math.round(+d.y || 0), 0, N - 1);
       x.use = /^(a\d{1,2}|\d{1,2}:\d)$/.test(d.use || '') ? d.use : ''; x.act = ACT.includes(d.act) ? d.act : '';
       const m = { t: 'p', p: pubP(x), from }; bc(m); hostSee(m);
@@ -437,7 +605,7 @@ const Speelhuis = (() => {
       c.on('open', () => { ok = true; clearTimeout(fail); G = { host: false, peer, conn: c, code, players: new Map(), chat: [] }; send(c, { t: 'hello', ...me() }); });
       c.on('data', d => {
         if (!G) return;
-        if (d && d.t === 'welcome' && !G.ready) { G.ready = true; G.players = new Map(d.players.map(x => [x.pid, x])); G.chat = d.chat || []; done(null); return; }
+        if (d && d.t === 'welcome' && !G.ready) { G.ready = true; G.rooms = (Array.isArray(d.rooms) ? d.rooms : BASE).filter(id => typeof id === 'string' && room(id)).slice(0, 40); G.players = new Map(d.players.map(x => [x.pid, x])); G.chat = d.chat || []; done(null); return; }
         if (d && d.t === 'nope') { const why = d.why === 'vol' ? 'Dit huis is vol.' : 'Je mag nu niet naar binnen.'; leave(true); done(why); return; }
         see(d);
       });
@@ -457,14 +625,14 @@ const Speelhuis = (() => {
   }
   function log() {
     const L = G && G.el && G.el.querySelector('#shlog'); if (!L) return;
-    L.innerHTML = G.chat.slice(-6).map(m => m.sys ? `<p class="sys">${esc(m.text)}</p>` : `<p><b>${esc(m.name)}:</b> ${esc(m.text)}${m.room && V && m.room !== V.room && ROOMS[m.room] ? ` <small>(${ROOMS[m.room].name})</small>` : ''}</p>`).join('');
+    L.innerHTML = G.chat.slice(-6).map(m => m.sys ? `<p class="sys">${esc(m.text)}</p>` : `<p><b>${esc(m.name)}:</b> ${esc(m.text)}${m.room && V && m.room !== V.room && room(m.room) ? ` <small>(${room(m.room).name})</small>` : ''}</p>`).join('');
     L.scrollTop = L.scrollHeight;
   }
   function doAct(d) { if (!G) return; if (G.host) act(me().pid, d); else send(G.conn, d); }
 
   /* ---------- de kamer in beeld: poppetjes lopen van vakje naar vakje ---------- */
   let V = null;
-  const R_ = () => ROOMS[V.room];
+  const R_ = () => room(V.room);
   function draw(a) {
     const [X, Y] = P(a.x + .5, a.y + .5);
     a.sx = X; a.sy = Y;
@@ -513,6 +681,7 @@ const Speelhuis = (() => {
       if (s.glide) { const [ax, ay] = P(...s.glide[0]), [bx, by] = P(...s.glide[1]); a.el.style.setProperty('--ax', r1(ax - X0) + 'px'); a.el.style.setProperty('--ay', r1(ay - Y0) + 'px'); a.el.style.setProperty('--bx', r1(bx - X0) + 'px'); a.el.style.setProperty('--by', r1(by - Y0) + 'px'); }
     }
     a.pos.style.translate = `${r1(ox)}px ${r1(oy)}px`;
+    if (s && s.back) a.el.classList.add('back');
     a.el.dataset.act = act;
     const pr = a.el.querySelector('.sh-prop'); pr.innerHTML = PROPS[act] ? PROPS[act]() : '';
     if (a.mine && a.door) { const d = a.door; a.door = null; setTimeout(() => goRoom(d.to), 120); }
@@ -585,8 +754,8 @@ const Speelhuis = (() => {
   }
   /* naar een andere kamer: je komt binnen door de deur die bij de vorige kamer hoort */
   function goRoom(to) {
-    if (!V || !ROOMS[to] || to === V.room) return;
-    const from = V.room, R2 = ROOMS[to], d = R2.doors.find(d => d.to === from) || R2.doors[0], [ix, iy] = doorIn(d);
+    if (!V || !room(to) || !G.rooms.includes(to) || to === V.room) return;
+    const from = V.room, R2 = room(to), d = R2.doors.find(d => d.to === from) || R2.doors[0], [ix, iy] = doorIn(d);
     const mp = G.players.get(me().pid); if (mp) Object.assign(mp, { room: to, x: ix, y: iy, use: '', act: '' });
     showRoom(to, doorTile(d));
     doAct({ t: 'move', room: to, x: ix, y: iy, use: '', act: '' });
@@ -594,9 +763,9 @@ const Speelhuis = (() => {
   }
   function showRoom(id, myStart) {
     V.room = id; V.avs.clear();
-    V.world.innerHTML = roomLive(ROOMS[id]);
+    V.world.innerHTML = roomLive(room(id));
     V.world.classList.remove('enter'); void V.world.offsetWidth; V.world.classList.add('enter');
-    const nm = G.el.querySelector('#shrname'); if (nm) nm.textContent = ROOMS[id].name;
+    const nm = G.el.querySelector('#shrname'); if (nm) nm.textContent = room(id).name;
     G.players.forEach(p => {
       if (p.room !== id) return;
       const mine = p.pid === me().pid, a = makeAv(p, mine && myStart ? myStart : [p.x, p.y]);
@@ -631,7 +800,7 @@ const Speelhuis = (() => {
   function navModal() {
     const box = document.createElement('div'); box.className = 'kl-modal';
     const by = {}; G.players.forEach(p => (by[p.room] = by[p.room] || []).push(p));
-    box.innerHTML = `<div class="kl-modal-in panel pop-in sh-nav"><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button><h2>Waar wil je heen?</h2><div class="sh-navl">${Object.entries(ROOMS).map(([id, R]) => `<button class="sh-navc ${V && id === V.room ? 'on' : ''}" data-r="${id}"><span class="sh-navi">${roomPic(id)}</span><b>${R.name}</b><span class="sh-navp">${(by[id] || []).slice(0, 5).map(p => Art.kidHead(p.look, 26)).join('')}<small>${(by[id] || []).length ? (by[id].length === 1 ? '1 kind' : by[id].length + ' kinderen') : 'leeg'}</small></span></button>`).join('')}</div></div>`;
+    box.innerHTML = `<div class="kl-modal-in panel pop-in sh-nav"><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button><h2>Waar wil je heen?</h2><div class="sh-navl">${G.rooms.map(id => [id, room(id)]).map(([id, R]) => `<button class="sh-navc ${V && id === V.room ? 'on' : ''}" data-r="${id}"><span class="sh-navi">${roomPic(id)}</span><b>${R.name}</b><span class="sh-navp">${(by[id] || []).slice(0, 5).map(p => Art.kidHead(p.look, 26)).join('')}<small>${(by[id] || []).length ? (by[id].length === 1 ? '1 kind' : by[id].length + ' kinderen') : 'leeg'}</small></span></button>`).join('')}</div></div>`;
     document.body.appendChild(box);
     const close = () => box.remove(); $('.kl-x', box).onclick = close; box.onclick = e => { if (e.target === box) close(); };
     $$('.sh-navc', box).forEach(b => b.onclick = () => { close(); goRoom(b.dataset.r); });
@@ -670,6 +839,14 @@ const Speelhuis = (() => {
     const box = $('.sh-hero-art', m), w = box && $('.sh-hworld', box); if (!w) return;
     const s = box.clientWidth / 600; w.style.transform = `translate(${r1(box.clientWidth / 2 - 400 * s)}px, ${r1(box.clientHeight / 2 - 270 * s)}px) scale(${s})`;
   }
+  /* jouw kamers en de kamerwinkel (elke dag een nieuwe kamer) */
+  function roomsPanel(p) {
+    const mine = houseRooms(p), dId = dayId(), dR = room(dId), have = id => mine.includes(id);
+    const left = (() => { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.ceil((e - n) / 36e5); return h <= 1 ? 'nog maar even' : `nog ${h} uur`; })();
+    const card = (id, cost, extra = '') => { const R = room(id); return `<div class="sh-rc ${extra}">${extra ? `<span class="sh-new">Nieuw vandaag</span>` : ''}<span class="sh-navi">${roomPic(id)}</span><b>${R.name}</b>${have(id) ? `<span class="sh-own">${Ico.mini('check')}Van jou</span>` : `<button class="sh-roombuy ${p.coins < cost ? 'cant' : ''}" data-id="${id}" data-cost="${cost}"><i>${Art.icons.munt}</i>${cost}</button>`}${extra ? `<small>${have(id) ? 'Je hebt de kamer van vandaag!' : `Alleen vandaag te koop, ${left}`}</small>` : ''}</div>`; };
+    return `<div class="panel sh-rooms"><h3>Jouw kamers <small>${mine.length}</small></h3><p class="muted">Als je een huis maakt, kunnen je vrienden in al jouw kamers komen.</p><div class="sh-rl">${mine.map(id => `<div class="sh-rc"><span class="sh-navi">${roomPic(id)}</span><b>${room(id).name}</b></div>`).join('')}</div></div>
+      <div class="panel sh-rooms sh-shop"><h3>${Ico.mini('huis')}Kamers kopen</h3><p class="muted">Koop nieuwe kamers met je munten. Elke dag is er een nieuwe kamer te koop, maar alleen die dag!</p><div class="sh-rl">${card(dId, DAYPRICE, 'day')}${SHOP.map(([id, c]) => card(id, c)).join('')}</div></div>`;
+  }
   function vStart(m, code) {
     if (G) return App.go('#/speelhuis/huis');
     const p = Store.profile, h = H(p);
@@ -678,7 +855,7 @@ const Speelhuis = (() => {
     const c = /^\d{5}$/.test(code || '') ? code : '';
     const left = h.left;
     m.innerHTML = `<div class="sh-page"><div class="panel sh-hero pop-in">${heroArt(p)}
-        <div class="sh-hero-t"><h1>Het Speelhuis</h1><p class="muted">Even ontspannen met je vrienden! Loop door de woonkamer, de speelkamer, de disco en de tuin. Spring op de trampoline, ga van de glijbaan, dans en klets gezellig. Speeltijd koop je met de munten die je verdient door te oefenen.</p></div></div>
+        <div class="sh-hero-t"><h1>Het Speelhuis</h1><p class="muted">Even ontspannen met je vrienden! Loop door de woonkamer, de speelkamer, de disco en de tuin, en koop er nieuwe kamers bij. Spring op de trampoline, ga van de glijbaan, dans en klets gezellig. Speeltijd koop je met de munten die je verdient door te oefenen.</p></div></div>
       <div class="panel sh-time"><div class="sh-tleft"><small>Jouw speeltijd</small><b id="shleft">${left > 0 ? fmt(left) : '0:00'}</b><span class="muted">minuten</span></div>
         <div class="sh-buy">${BUY.map(([min, cost]) => `<button class="sh-buyb ${p.coins < cost ? 'cant' : ''}" data-min="${min}" data-cost="${cost}"><b>${min} min</b><span><i>${Art.icons.munt}</i>${cost}</span></button>`).join('')}</div>
         <p class="sh-hint muted" id="shhint">${p.coins < BUY[0][1] ? `Je hebt ${p.coins} munten. Oefen nog even om munten te verdienen!` : `Je hebt ${p.coins} munten.`}</p></div>
@@ -686,10 +863,19 @@ const Speelhuis = (() => {
         <button class="panel sh-card make" id="shmake"><i>${Ico.huis}</i><b>Maak een huis</b><small>Je krijgt een code voor je vrienden</small></button>
         <form class="panel sh-card join" id="shjf" autocomplete="off"><b>Naar het huis van een vriend</b><input class="field kl-codein" id="shc" inputmode="numeric" maxlength="5" placeholder="5 cijfers" value="${c}"><button class="btn play block">Naar binnen</button><button type="button" class="btn block kl-scanbtn" id="shscan">${Ico.mini('camera')}Scan de code</button><small class="kl-err" id="sherr" aria-live="polite"></small></form>
       </div>
-      <div class="panel sh-rooms"><h3>Vier kamers om te ontdekken</h3><div class="sh-rl">${Object.keys(ROOMS).map(id => `<div class="sh-rc"><span class="sh-navi">${roomPic(id)}</span><b>${ROOMS[id].name}</b></div>`).join('')}</div></div>
+      ${roomsPanel(p)}
       <div class="panel sh-rules"><h3>${Ico.mini('slot')}Regels in het Speelhuis</h3><ul><li>Wees aardig. <b>Schelden mag niet</b>: dan word je eruit gezet en mag je <b>een dag</b> niet meer naar binnen.</li><li>Deel nooit je telefoonnummer, adres of andere gegevens.</li><li>Alleen wie de code van het huis heeft, kan binnenkomen. Geef de code alleen aan vrienden die je kent.</li></ul></div></div>`;
     fitHero(m); requestAnimationFrame(() => fitHero(m));
     const onR = () => { if (!m.isConnected || !$('.sh-hero-art', m)) return removeEventListener('resize', onR); fitHero(m); }; addEventListener('resize', onR);
+    $$('.sh-roombuy', m).forEach(b => b.onclick = async () => {
+      const id = b.dataset.id, cost = +b.dataset.cost, R = room(id); if (!R) return;
+      if (p.coins < cost) { Sound.bad(); toast(`Je hebt ${cost} munten nodig voor de ${R.name}. Oefen nog even, dan verdien je ze!`); return; }
+      if (!await ask(`De ${R.name} kopen voor ${cost} munten?`, 'Kopen', 'Nee')) return;
+      if (!owned(p).includes(id)) owned(p).push(id);
+      p.coins -= cost; Store.save(); Sound.good(); try { App.updateTop(); } catch (e) { }
+      toast(`De ${R.name} is van jou! Maak een huis en ga er samen in.`, 3500);
+      App.route();
+    });
     $$('.sh-buyb', m).forEach(b => b.onclick = async () => {
       const min = +b.dataset.min, cost = +b.dataset.cost;
       if (p.coins < cost) { Sound.bad(); toast(`Je hebt ${cost} munten nodig. Oefen nog even, dan verdien je ze!`); return; }
@@ -723,7 +909,7 @@ const Speelhuis = (() => {
     const mine = G.players.get(me().pid) || { room: 'kamer' };
     m.innerHTML = `<div class="sh-room">
       <div class="sh-top"><button class="round-btn" id="shout" aria-label="Weggaan">${Art.icons.terug}</button>
-        <button class="sh-roombtn" id="shnav"><i>${Ico.huis}</i><span><small>Kamer</small><b id="shrname">${ROOMS[mine.room].name}</b></span><em id="shnavn">1</em></button>
+        <button class="sh-roombtn" id="shnav"><i>${Ico.huis}</i><span><small>Kamer</small><b id="shrname">${room(mine.room).name}</b></span><em id="shnavn">1</em></button>
         <span class="sh-clock" id="shclock">${fmt(H(p).left)}</span>
         ${G.host ? `<button class="sh-codebtn" id="shcode"><small>Code</small><b>${G.code}</b></button>` : `<span class="sh-codebtn"><small>Huis</small><b>${G.code}</b></span>`}</div>
       <div class="sh-stage"><div class="sh-wrap"><div class="sh-world"></div></div></div>
