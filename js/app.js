@@ -377,7 +377,7 @@ const App = {
         <h2>Wie gaat er spelen?</h2>
         <div class="profile-grid">
           ${ps.map(p => `<button class="profile-card" data-id="${p.id}"><span class="pc-av">${Art.kid(p.look, 92)}</span><b>${esc(p.name)}</b><small>Groep ${p.group} · Level ${levelInfo(p.xp).level}</small></button>`).join('')}
-          ${Store.kidsFull ? `<div class="profile-card add full" aria-disabled="true"><span class="plus">${Store.maxKids}</span><b>Maximaal ${Store.maxKids} kinderen</b><small>per account</small></div>` : `<button class="profile-card add" id="add"><span class="plus">+</span><b>Nieuwe speler</b><small>Maak je eigen figuur</small></button>`}
+          ${Store.kidsFull ? `<div class="profile-card add full" aria-disabled="true"><span class="plus">${Store.maxKids}</span><b>Maximaal ${Store.maxKids} kinderen</b><small>per account</small></div>` : `<button class="profile-card add" id="add"><span class="plus">+</span><b>Nieuwe speler</b><small>${(n => `Nog ${n} ${n === 1 ? 'plek' : 'plekken'} vrij (max. ${Store.maxKids})`)(Store.maxKids - Store.data.profiles.length)}</small></button>`}
         </div>
       </div><div id="newp"></div>`;
     $$('.profile-card[data-id]', m).forEach(b => b.onclick = () => { Store.data.current = b.dataset.id; Store.save(); this.go('#/home'); });

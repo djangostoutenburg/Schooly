@@ -273,7 +273,7 @@
       ${ps.length ? `<div class="panel"><h2>Tik op jouw figuur</h2>
         <div class="profile-grid">
           ${ps.map(p => `<button class="profile-card" data-id="${p.id}"><span class="pc-av">${Art.kid(p.look, 92)}</span><b>${esc(p.name)}</b><small>Groep ${p.group} · Level ${levelInfo(p.xp).level}</small>${p.code ? `<span class="pc-lock" title="Met inlogcode">${Art.icons.slot}</span>` : ''}</button>`).join('')}
-          ${Store.kidsFull ? `<div class="profile-card add full" aria-disabled="true"><span class="plus">${Store.maxKids}</span><b>Maximaal ${Store.maxKids} kinderen</b><small>per account</small></div>` : `<button class="profile-card add" id="add"><span class="plus">+</span><b>${Cloud.user ? 'Kind toevoegen' : 'Nieuw account'}</b><small>Maak je eigen figuur</small></button>`}
+          ${Store.kidsFull ? `<div class="profile-card add full" aria-disabled="true"><span class="plus">${Store.maxKids}</span><b>Maximaal ${Store.maxKids} kinderen</b><small>per account</small></div>` : `<button class="profile-card add" id="add"><span class="plus">+</span><b>${Cloud.user ? 'Kind toevoegen' : 'Nieuw account'}</b><small>${(n => `Nog ${n} ${n === 1 ? 'plek' : 'plekken'} vrij (max. ${Store.maxKids})`)(Store.maxKids - Store.data.profiles.length)}</small></button>`}
         </div></div>` : ''}
       <div id="newp"></div></div>`;
     const enter = p => { Store.data.current = p.id; Store.save(); Sound.good(); this.go('#/home'); };
