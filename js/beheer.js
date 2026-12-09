@@ -9,7 +9,7 @@ const Beheer = (() => {
   const dt = (v, time) => { const t = ms(v); return t ? new Date(t).toLocaleString('nl-NL', time ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; };
   const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
   const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster']];
-  let D = null, tab = 'overzicht', q = '';
+  let D = null, tab = 'overzicht', q = '', filt = 'alle';
   const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const onBeheerPage = () => /beheer\.html$/.test(location.pathname);
   const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -40,34 +40,72 @@ const Beheer = (() => {
   }
 
   /* ---------- de onderdelen ---------- */
-  const stat = (n, t, c, go) => `<button class="bh-stat" style="--c:${c}" ${go ? `data-go="${go}"` : ''}><b>${n}</b><small>${t}</small></button>`;
+  /* kleuren per status (gecontroleerd op kleurenblindheid) */
+  const SC = { betaald: '#1e9e63', proef: '#3d7be0', lifetime: '#c97200', verlopen: '#a8509a', beheer: '#6c4cf5' };
+  const SN = { betaald: 'Betalend', proef: 'Proef', verlopen: 'Verlopen', beheer: 'Beheer, gratis', lifetime: 'Lifetime' };
+  const euro = n => '€' + n.toFixed(2).replace('.', ',');
+  const prijs = () => parseFloat(String(CFG.price || '4,99').replace(',', '.')) || 0;
+  const tile = (ic, n, t, sub, c, go) => `<button class="bh-tile" style="--c:${c}" ${go ? `data-go="${go}"` : ''}><i class="bh-tic">${Ico.mini(ic)}</i><span><b>${n}</b><small>${t}</small>${sub ? `<em>${sub}</em>` : ''}</span></button>`;
+  function groet() { const u = new Date().getHours(); return u < 6 ? 'Goedenacht' : u < 12 ? 'Goedemorgen' : u < 18 ? 'Goedemiddag' : 'Goedenavond'; }
+  /* nieuwe accounts per dag, laatste 14 dagen: één reeks, dus geen legenda */
+  function chart(A) {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const days = Array.from({ length: 14 }, (_, k) => { const d = new Date(start); d.setDate(d.getDate() - 13 + k); return { t: d.getTime(), n: 0 }; });
+    A.forEach(a => { const i = days.findIndex((d, k) => a.made >= d.t && (k === 13 || a.made < days[k + 1].t)); if (i >= 0) days[i].n++; });
+    const max = Math.max(1, ...days.map(d => d.n)), top = Math.max(...days.map(d => d.n)), total = days.reduce((s, d) => s + d.n, 0);
+    const lab = t => new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' });
+    const maxI = days.findIndex(d => d.n === top && top > 0);
+    return `<div class="bh-panel bh-chart"><div class="bh-ph"><div><h3>Nieuwe accounts</h3><small>Laatste 14 dagen</small></div><b class="bh-big">${total}</b></div>
+      <div class="bh-plot"><span class="bh-grid" style="bottom:100%"><em>${max}</em></span><span class="bh-grid" style="bottom:50%"><em>${max > 1 ? Math.round(max / 2) : ''}</em></span>
+      ${days.map((d, k) => `<div class="bh-col" tabindex="0"><span class="bh-tip"><b>${d.n}</b> ${d.n === 1 ? 'nieuw account' : 'nieuwe accounts'}<br>${new Date(d.t).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        <span class="bh-bar${d.n ? '' : ' zero'}" style="height:${d.n ? Math.max(4, d.n / max * 100) : 0}%">${(k === maxI || k === 13) && d.n ? `<em>${d.n}</em>` : ''}</span></div>`).join('')}</div>
+      <div class="bh-axis"><span>${lab(days[0].t)}</span><span>${lab(days[7].t)}</span><span>Vandaag</span></div></div>`;
+  }
+  /* verdeling over de statussen: gestapelde balk met legenda */
+  function verdeling(A) {
+    const parts = ['betaald', 'proef', 'lifetime', 'verlopen'].map(s => [s, A.filter(a => a.state === s).length]).filter(p => p[1]);
+    const tot = A.length || 1;
+    return `<div class="bh-panel bh-mix"><div class="bh-ph"><div><h3>Abonnementen</h3><small>${A.length} ${A.length === 1 ? 'account' : 'accounts'}</small></div></div>
+      <div class="bh-seg">${parts.map(([s, n]) => `<span title="${SN[s]}: ${n}" style="flex:${n};background:${SC[s]}"></span>`).join('') || '<span class="leeg"></span>'}</div>
+      <ul class="bh-legend">${parts.map(([s, n]) => `<li><i style="background:${SC[s]}"></i><span>${SN[s]}</span><b>${n}</b><small>${Math.round(n / tot * 100)}%</small></li>`).join('') || '<li><span>Nog geen accounts</span></li>'}</ul></div>`;
+  }
   function overzicht() {
-    let now = Date.now(), A = D.acc, cnt = s => A.filter(a => a.state === s).length;
-    A = A.filter(a => a.state !== 'beheer');
+    let now = Date.now(), A = D.acc.filter(a => a.state !== 'beheer'), cnt = s => A.filter(a => a.state === s).length;
     const nieuw = A.filter(a => a.made > now - 7 * DAY).length, kids = A.reduce((s, a) => s + a.kids.length, 0);
     const openM = D.meldingen.filter(m => !m.handled).length, openO = D.opzeggingen.filter(o => !o.verwerkt).length, openR = D.reviews.filter(r => !r.approved).length;
     const loopt = A.filter(a => a.state === 'proef' && a.trial - now < 3 * DAY);
-    return `<div class="bh-stats">
-        ${stat(A.length, 'accounts', '#6c4ef2', 'accounts')}${stat(cnt('proef'), 'in proefperiode', '#4c9aff', 'accounts')}${stat(cnt('betaald'), 'betalend', '#22b573', 'accounts')}${cnt('lifetime') ? stat(cnt('lifetime'), 'lifetime', '#f0a92a', 'accounts') : ''}${stat(cnt('verlopen'), 'verlopen', '#9a94b5', 'accounts')}
-        ${stat(nieuw, 'nieuw deze week', '#ff9f43', 'accounts')}${stat(kids, 'kinderen', '#a259ff', 'accounts')}</div>
-      <h3>Te doen</h3>
-      <div class="bh-todo">
-        <button data-go="meldingen" class="${openM ? 'hot' : ''}"><i>${Ico.mini('hand')}</i><b>${openM}</b> open ${openM === 1 ? 'melding' : 'meldingen'}</button>
-        <button data-go="opzeggingen" class="${openO ? 'hot' : ''}"><i>${Ico.mini('kalender')}</i><b>${openO}</b> ${openO === 1 ? 'opzegging' : 'opzeggingen'} te verwerken</button>
-        <button data-go="reviews" class="${openR ? 'hot' : ''}"><i>${Ico.mini('ster')}</i><b>${openR}</b> ${openR === 1 ? 'review' : 'reviews'} te keuren</button></div>
-      ${loopt.length ? `<h3>Proefperiode stopt binnen 3 dagen</h3><div class="bh-list">${loopt.map(accRow).join('')}</div>` : ''}
-      <p class="bh-note">Bedrag per maand bij ${cnt('betaald')} betalende ${cnt('betaald') === 1 ? 'account' : 'accounts'}: <b>€${(cnt('betaald') * parseFloat(String(CFG.price || '4,99').replace(',', '.'))).toFixed(2).replace('.', ',')}</b></p>`;
+    const open = openM + openO + openR, mnd = cnt('betaald') * prijs();
+    const todo = (go, ic, n, een, veel, c) => `<button data-go="${go}" class="bh-todo-i ${n ? 'hot' : ''}" style="--c:${c}"><i class="bh-tic">${Ico.mini(ic)}</i><span><b>${n}</b> ${n === 1 ? een : veel}</span><i class="bh-arrow">${Ico.mini('check')}</i></button>`;
+    return `<div class="bh-hero"><div class="bh-hero-t"><small>${new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })}</small>
+        <h2>${groet()}!</h2><p>${open ? `Er ${open === 1 ? 'staat' : 'staan'} <b>${open}</b> ${open === 1 ? 'ding' : 'dingen'} voor je klaar.` : 'Alles is bijgewerkt. Lekker bezig!'}</p></div>
+        <div class="bh-hero-n"><small>Per maand</small><b>${euro(mnd)}</b><span>${cnt('betaald')} betalend${cnt('lifetime') ? `, ${cnt('lifetime')} lifetime` : ''}</span></div>${Art.owl(open ? 'think' : 'happy', 96)}</div>
+      <div class="bh-tiles">
+        ${tile('vrienden', A.length, 'accounts', nieuw ? `+${nieuw} deze week` : 'geen nieuwe deze week', '#6c4cf5', 'accounts')}
+        ${tile('geldzak', cnt('betaald') + cnt('lifetime'), 'betalend', cnt('lifetime') ? `waarvan ${cnt('lifetime')} lifetime` : '', SC.betaald, 'accounts')}
+        ${tile('klok', cnt('proef'), 'in proefperiode', loopt.length ? `${loopt.length} ${loopt.length === 1 ? 'stopt' : 'stoppen'} binnenkort` : '', SC.proef, 'accounts')}
+        ${tile('ster', kids, kids === 1 ? 'kind' : 'kinderen', A.length ? `${(kids / A.length).toFixed(1).replace('.', ',')} per account` : '', '#d1467a', 'accounts')}</div>
+      <div class="bh-duo">${chart(A)}${verdeling(A)}</div>
+      <div class="bh-panel"><div class="bh-ph"><div><h3>Te doen</h3><small>${open ? `${open} open` : 'Niets open'}</small></div></div>
+      <div class="bh-todo">${todo('meldingen', 'hand', openM, 'open melding', 'open meldingen', '#e0457b')}${todo('opzeggingen', 'kalender', openO, 'opzegging te verwerken', 'opzeggingen te verwerken', '#c97200')}${todo('reviews', 'ster', openR, 'review te keuren', 'reviews te keuren', '#3d7be0')}</div></div>
+      ${loopt.length ? `<div class="bh-panel"><div class="bh-ph"><div><h3>Proefperiode stopt binnen 3 dagen</h3><small>Een goed moment om even te mailen</small></div></div><div class="bh-list">${loopt.map(accRow).join('')}</div></div>` : ''}`;
   }
-  const badge = s => `<span class="bh-badge ${s}">${{ betaald: 'Betalend', proef: 'Proef', verlopen: 'Verlopen', beheer: 'Beheer, gratis', lifetime: 'Lifetime' }[s]}</span>`;
+  const badge = s => `<span class="bh-badge ${s}">${SN[s]}</span>`;
+  const initial = a => { const s = (a.email || '?').replace(/[^a-z0-9]/gi, ''); return esc((s[0] || '?').toUpperCase()); };
+  const left = t => { const d = Math.ceil((t - Date.now()) / DAY); return d <= 0 ? 'vandaag' : d === 1 ? 'nog 1 dag' : `nog ${d} dagen`; };
   function accRow(a) {
-    if (a.state === 'beheer') return `<div class="bh-card" data-acc="${esc(a.id)}"><div class="bh-row"><b class="bh-mail">${esc(a.email || (Cloud.user && Cloud.user.uid === a.id ? Cloud.user.email : '') || 'Beheeraccount')}</b>${badge('beheer')}</div><div class="bh-meta"><span>Beheeraccount: hoeft nooit te betalen en telt niet mee in het overzicht.</span></div></div>`;
-    return `<div class="bh-card" data-acc="${esc(a.id)}"><div class="bh-row"><b class="bh-mail">${esc(a.email || '(nog geen gegevens)')}</b>${badge(a.state)}</div>
-      <div class="bh-meta"><span>Aangemaakt ${dt(a.made)}</span><span>${a.state === 'lifetime' ? `Lifetime sinds ${dt(a.lifetimeSince)}` : a.state === 'betaald' ? `Betaald tot ${dt(a.paid)}` : `Proef tot ${dt(a.trial)}`}</span><span>${a.kids.length} ${a.kids.length === 1 ? 'kind' : 'kinderen'}${a.kids.length ? ': ' + a.kids.map(k => `${esc(k.naam || '?')} (gr ${k.groep || '?'})`).join(', ') : ''}</span>${a.seen ? `<span>Laatst actief ${dt(a.seen, 1)}</span>` : ''}</div>
-      <div class="bh-acts">${a.state === 'lifetime' ? '<button data-a="lifeuit" class="warn">Lifetime intrekken</button>' : `<button data-a="proef">Proef +14 dagen</button>${a.state === 'proef' ? '<button data-a="proefstop" class="warn">Proef stoppen</button>' : ''}<button data-a="maand">Betaald +1 maand</button><button data-a="life" class="gold">Lifetime</button>${a.paid > Date.now() ? '<button data-a="stop" class="warn">Betaling stoppen</button>' : ''}`}<button data-a="wis" class="warn">Verwijderen</button></div></div>`;
+    const av = `<span class="bh-av" style="--c:${SC[a.state]}">${a.state === 'beheer' ? Ico.mini('slot') : initial(a)}</span>`;
+    if (a.state === 'beheer') return `<div class="bh-card bh-acc" data-acc="${esc(a.id)}"><div class="bh-row">${av}<div class="bh-who2"><b class="bh-mail">${esc(a.email || (Cloud.user && Cloud.user.uid === a.id ? Cloud.user.email : '') || 'Beheeraccount')}</b><small>Hoeft nooit te betalen en telt niet mee in het overzicht.</small></div>${badge('beheer')}</div></div>`;
+    const when = a.state === 'lifetime' ? `Lifetime sinds ${dt(a.lifetimeSince)}` : a.state === 'betaald' ? `Betaald tot ${dt(a.paid)}` : a.state === 'proef' ? `Proef tot ${dt(a.trial)} (${left(a.trial)})` : `Verlopen op ${dt(Math.max(a.paid, a.trial))}`;
+    return `<div class="bh-card bh-acc" data-acc="${esc(a.id)}" style="--c:${SC[a.state]}"><div class="bh-row">${av}<div class="bh-who2"><b class="bh-mail">${esc(a.email || '(nog geen gegevens)')}</b><small>${when}</small></div>${badge(a.state)}</div>
+      ${a.kids.length ? `<div class="bh-kids">${a.kids.map(k => `<span>${esc(k.naam || '?')}<em>gr ${esc(String(k.groep || '?'))}</em></span>`).join('')}</div>` : ''}
+      <div class="bh-meta"><span>${Ico.mini('kalender')}Aangemaakt ${dt(a.made)}</span>${a.seen ? `<span>${Ico.mini('klok')}Actief ${dt(a.seen, 1)}</span>` : ''}${a.kids.length ? '' : '<span>Nog geen kinderen</span>'}</div>
+      <div class="bh-acts">${a.state === 'lifetime' ? '<button data-a="lifeuit" class="warn">Lifetime intrekken</button>' : `<button data-a="proef">Proef +14 dagen</button>${a.state === 'proef' ? '<button data-a="proefstop" class="warn">Proef stoppen</button>' : ''}<button data-a="maand">Betaald +1 maand</button><button data-a="life" class="gold">Lifetime</button>${a.paid > Date.now() ? '<button data-a="stop" class="warn">Betaling stoppen</button>' : ''}`}<button data-a="wis" class="warn ghost">Verwijderen</button></div></div>`;
   }
   function accounts() {
-    const s = q.toLowerCase(), list = D.acc.filter(a => !s || a.email.toLowerCase().includes(s) || a.id.toLowerCase().includes(s) || a.kids.some(k => String(k.naam || '').toLowerCase().includes(s)));
-    return `<input class="field bh-search" id="bhq" placeholder="Zoek op e-mail of naam van een kind" value="${esc(q)}">
+    const s = q.toLowerCase(), list = D.acc.filter(a => (filt === 'alle' || a.state === filt) && (!s || a.email.toLowerCase().includes(s) || a.id.toLowerCase().includes(s) || a.kids.some(k => String(k.naam || '').toLowerCase().includes(s))));
+    const chips = [['alle', 'Alle', D.acc.length], ...['proef', 'betaald', 'lifetime', 'verlopen'].map(k => [k, SN[k], D.acc.filter(a => a.state === k).length])];
+    return `<div class="bh-tools"><label class="bh-sbox">${Ico.mini('kompas')}<input class="bh-search" id="bhq" placeholder="Zoek op e-mail of naam van een kind" value="${esc(q)}"></label>
+      <div class="bh-chips">${chips.map(([k, t, n]) => `<button data-f="${k}" class="${filt === k ? 'on' : ''}" style="--c:${SC[k] || '#6c4cf5'}">${k === 'alle' ? '' : '<i></i>'}${t}<em>${n}</em></button>`).join('')}</div></div>
       <p class="bh-count">${list.length} van ${D.acc.length} accounts</p>
       <div class="bh-list">${list.map(accRow).join('') || '<p class="bh-empty">Niets gevonden.</p>'}</div>
       ${D.weg.length ? `<h3>Verwijderde accounts (${D.weg.length})</h3>
@@ -161,14 +199,19 @@ const Beheer = (() => {
   }
 
   /* ---------- de pagina ---------- */
-  function shell(m, inner) {
-    m.innerHTML = `<div class="bh"><header class="bh-top"><div class="bh-in">
-        <span class="bh-brand">${Art.owl('happy', 38)}<b>Slimzy<small>Beheer</small></b></span>
-        <span class="bh-sp"></span>${standalone() ? '' : `<button class="bh-dl" id="bhdl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>`}
-        ${Cloud.user ? `<span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button>` : ''}</div></header>
-      <div class="bh-in bh-body">${inner}</div></div>`;
-    const dl = $('#bhdl', m); if (dl) dl.onclick = () => installBeheer();
-    const o = $('#bhout', m); if (o) o.onclick = async () => { await Cloud.signOut(true); D = null; App.route(); };
+  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews' };
+  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website' };
+  function shell(m, inner, nav) {
+    const user = Cloud.user ? `<div class="bh-user"><span class="bh-av" style="--c:#ffd32a">${esc(((Cloud.user.email || '?')[0] || '?').toUpperCase())}</span><span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button></div>` : '';
+    const dl = standalone() ? '' : `<button class="bh-dl" id="bhdl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>`;
+    const brand = `<span class="bh-brand">${Art.owl('happy', 40)}<b>Slimzy<small>Beheer</small></b></span>`;
+    m.innerHTML = nav ? `<div class="bh bh-app"><aside class="bh-side">${brand}${nav}<span class="bh-sp"></span>${dl}${user}</aside>
+        <main class="bh-main"><header class="bh-head"><span class="bh-mbrand">${Art.owl('happy', 34)}</span><div><h1>${TITLE[tab]}</h1><small>${SUB[tab]}</small></div><span class="bh-sp"></span>
+          <button class="bh-reload" id="bhre" aria-label="Vernieuwen">${Ico.mini('herhaal')}<span>Vernieuwen</span></button>${standalone() ? '' : `<button class="bh-dl bh-mdl" aria-label="App downloaden"><i>${DL}</i></button>`}${Cloud.user ? '<button class="bh-out bh-mout" aria-label="Uitloggen">Uit</button>' : ''}</header>
+        <div class="bh-body">${inner}</div></main></div>`
+      : `<div class="bh bh-solo"><header class="bh-top"><div class="bh-in">${brand}<span class="bh-sp"></span>${dl}${user}</div></header><div class="bh-in bh-body">${inner}</div></div>`;
+    $$('#bhdl, .bh-mdl', m).forEach(b => b.onclick = () => installBeheer());
+    $$('#bhout, .bh-mout', m).forEach(o => o.onclick = async () => { await Cloud.signOut(true); D = null; App.route(); });
   }
   function login(m, msg) {
     shell(m, `<div class="bh-login panel">${Art.owl('think', 90)}<h1>Beheer</h1><p class="muted">Log in met het beheeraccount.</p>
@@ -198,17 +241,16 @@ const Beheer = (() => {
     if (!Cloud.user) return login(m);
     if (!isAdmin()) return login(m, `Het account ${esc(Cloud.user.email || '')} is geen beheeraccount.`);
     if (!D) {
-      shell(m, '<p class="bh-empty">Gegevens laden...</p>');
+      shell(m, `<div class="bh-loading">${Art.owl('think', 80)}<p>Gegevens laden...</p></div>`);
       try { await load(); } catch (e) { return shell(m, `<div class="bh-login panel">${Art.owl('think', 80)}<h1>Ingelogd, maar nog geen toegang</h1><p class="muted">Je bent ingelogd als beheerder. Firebase laat de gegevens pas zien als de nieuwe beveiligingsregels zijn gepubliceerd.</p>
               <ol class="bh-steps"><li>Open de Firebase-console en kies het project <b>slimzy-6313e</b>.</li><li>Ga naar <b>Firestore Database</b> en dan het tabblad <b>Regels</b>.</li><li>Vervang alles door de inhoud van het bestand <b>firestore.rules</b> en klik op <b>Publiceren</b>.</li><li>Wacht een minuut en klik hieronder op Opnieuw proberen.</li></ol>
               <p class="bh-note">Foutcode: ${esc((e && e.code) || (e && e.message) || '-')}</p><button class="btn primary" id="bhre">Opnieuw proberen</button></div>`), $('#bhre', m).onclick = () => App.route(); }
     }
     const n = { meldingen: D.meldingen.filter(x => !x.handled).length, opzeggingen: D.opzeggingen.filter(x => !x.verwerkt).length, reviews: D.reviews.filter(x => !x.approved).length };
-    shell(m, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i>${t}${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}
-        <button class="bh-reload" id="bhre" aria-label="Vernieuwen">${Ico.mini('herhaal')}</button></nav>
-      ${D.failed.length ? `<p class="bh-warn">Kon niet laden: ${D.failed.join(', ')}. Net nieuwe regels gepubliceerd? Wacht een minuut en tik op Vernieuwen. Blijft dit staan, publiceer dan de nieuwste regels uit firestore.rules. <button class="bh-btn" id="bhre2">Vernieuwen</button></p>` : ''}
-      <section class="bh-part">${PARTS[tab]()}</section>`);
-    $$('.bh-tabs [data-t]', m).forEach(b => b.onclick = () => { tab = b.dataset.t; Sound.click(); view(m); });
+    shell(m, `${D.failed.length ? `<p class="bh-warn">Kon niet laden: ${D.failed.join(', ')}. Net nieuwe regels gepubliceerd? Wacht een minuut en tik op Vernieuwen. Blijft dit staan, publiceer dan de nieuwste regels uit firestore.rules. <button class="bh-btn" id="bhre2">Vernieuwen</button></p>` : ''}
+      <section class="bh-part bh-p-${tab}">${PARTS[tab]()}</section>`, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i><span>${t}</span>${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</nav>`);
+    $$('[data-f]', m).forEach(b => b.onclick = () => { filt = b.dataset.f; Sound.click(); view(m); });
+    $$('.bh-tabs [data-t]', m).forEach(b => b.onclick = () => { tab = b.dataset.t; Sound.click(); view(m); scrollTo(0, 0); });
     $$('[data-go]', m).forEach(b => b.onclick = () => { tab = b.dataset.go; Sound.click(); view(m); });
     $('#bhre', m).onclick = () => { D = null; view(m); };
     const r2 = $('#bhre2', m); if (r2) r2.onclick = () => { D = null; view(m); };
