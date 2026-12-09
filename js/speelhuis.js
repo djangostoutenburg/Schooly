@@ -863,6 +863,55 @@ const Speelhuis = (() => {
     const m = { t: 'gone', pid }; bc(m); hostSee(m);
     sys(`${x ? x.name : 'Iemand'} is eruit gezet omdat er werd gescholden`);
   }
+  /* de eigenaar stuurt iemand uit het huis (zonder straf); die kan deze keer niet meer terugkomen */
+  function sendOut(pid) {
+    if (!G || !G.host || pid === me().pid) return;
+    const x = G.players.get(pid), c = G.conns.get(pid);
+    G.banned.add(pid);
+    send(c, { t: 'out' }); setTimeout(() => { try { c.close(); } catch (e) { } }, 300);
+    G.players.delete(pid); G.conns.delete(pid);
+    const m = { t: 'gone', pid }; bc(m); hostSee(m);
+    sys(`${x ? x.name : 'Iemand'} moest het huis uit`);
+  }
+  const muted = pid => !!(pid && G && G.muted && G.muted.has(pid));
+  function mute(pid, on) {
+    if (!G) return; G.muted = G.muted || new Set();
+    if (on) G.muted.add(pid); else G.muted.delete(pid);
+    log(); if (V && V.world) V.world.querySelectorAll('.sh-cb').forEach(b => b.remove());
+  }
+  /* melden: kies wat er gebeurde; de melding gaat met de laatste chatberichten naar de beheerder */
+  const REASONS = [['schelden', 'Schelden of pesten'], ['eng', 'Iets engs of vervelends'], ['persoonlijk', 'Vraagt om persoonlijke dingen'], ['anders', 'Iets anders']];
+  function reportModal(pid) {
+    const x = G && G.players.get(pid); if (!x) return;
+    const b = modal(`<div class="sh-ask sh-report">${headOf(x.look, 70)}<h2>${esc(x.name)} melden</h2>
+      <p class="muted">Wat gebeurde er?</p>
+      <div class="sh-reasons">${REASONS.map(([k, t]) => `<button class="sh-reason" data-k="${k}">${t}</button>`).join('')}</div>
+      <p class="kl-err"></p></div>`);
+    $$('.sh-reason', b).forEach(bt => bt.onclick = async () => {
+      $$('.sh-reason', b).forEach(z => z.disabled = true); Sound.click();
+      const chat = G.chat.filter(m => !m.sys).slice(-15).map(m => `${String(m.name || '').slice(0, 16)}: ${String(m.text || '').slice(0, 80)}`);
+      let sent = false;
+      if (typeof Cloud !== 'undefined' && Cloud.user && Cloud.report) {
+        try { await Cloud.report({ waar: 'speelhuis', huis: String(G.code || '').slice(0, 12), over: String(x.name || '').slice(0, 20), reden: bt.textContent.slice(0, 60), chat, door: String(me().name || '').slice(0, 20) }); sent = true; } catch (e) { }
+      }
+      mute(pid, true);
+      if (!b.isConnected) return;
+      $('.sh-report', b).innerHTML = `${Art.owl('happy', 80)}<h2>Goed dat je het meldt!</h2>
+        <p class="muted">${sent ? 'Je melding is verstuurd. Wij kijken ernaar. ' : typeof Cloud !== 'undefined' && Cloud.user ? 'Je melding kon nu niet worden verstuurd. ' : ''}Je ziet de berichten van ${esc(x.name)} nu niet meer.</p>
+        <p class="sh-tell">${Ico.mini('vrienden')}Vertel het ook aan je papa, mama of juf.</p>
+        ${G.host ? `<button class="btn danger block" id="shout2">${esc(x.name)} uit mijn huis sturen</button>` : '<p class="muted">Wil je weg? Tik dan linksboven op de pijl.</p>'}
+        <button class="btn block" data-close>Klaar</button>`;
+      const o = $('#shout2', b); if (o) o.onclick = () => { Sound.click(); sendOut(pid); b.remove(); };
+      const k = $('[data-close]', b); if (k) k.onclick = () => b.remove();
+    });
+  }
+  function reportPick() {
+    const others = G ? [...G.players.values()].filter(x => x.pid !== me().pid) : [];
+    const b = modal(`<div class="sh-ask"><h2>${Ico.mini('hand')}Iemand melden</h2>
+      ${others.length ? `<p class="muted">Doet iemand vervelend? Kies wie je wilt melden.</p><div class="sh-rpick">${others.map(x => `<button data-pid="${esc(x.pid)}">${headOf(x.look, 40)}<b>${esc(x.name)}</b></button>`).join('')}</div>` : '<p class="muted">Er is nu niemand anders in het huis.</p>'}
+      <p class="muted sh-tell">Vertel het ook altijd aan je papa, mama of juf.</p></div>`);
+    $$('.sh-rpick button', b).forEach(bt => bt.onclick = () => { Sound.click(); b.remove(); reportModal(bt.dataset.pid); });
+  }
   function gone(c) {
     if (!G || !G.host || !c._pid || G.conns.get(c._pid) !== c) return;
     const x = G.players.get(c._pid); G.conns.delete(c._pid); G.players.delete(c._pid);
@@ -896,11 +945,12 @@ const Speelhuis = (() => {
     else if (d.t === 'emo') emote(d.pid, d.e);
     else if (d.t === 'say') { if (!G.host) G.chat.push(d); G.chat = G.chat.slice(-30); if (d.pid) chatBubble(d); log(); if (d.pid && d.pid !== me().pid && V && V.avs.has(d.pid)) Sound.click(); }
     else if (d.t === 'kick') selfBan();
+    else if (d.t === 'out') bye('Je moest het huis uit', 'De eigenaar van dit huis heeft je uit het huis gestuurd. Je kunt wel naar een ander huis gaan.', false);
     else if (d.t === 'furni' && !G.host && typeof d.room === 'string' && room(d.room)) { G.furni[d.room] = cleanPlaces({ [d.room]: d.list })[d.room] || []; G.fver++; if (V && V.room === d.room) showRoom(V.room, null, true); }
   }
   function log() {
     const L = G && G.el && G.el.querySelector('#shlog'); if (!L) return;
-    L.innerHTML = G.chat.slice(-6).map(m => m.sys ? `<p class="sys">${esc(m.text)}</p>` : `<p><b>${esc(m.name)}:</b> ${esc(m.text)}${m.room && V && m.room !== V.room && room(m.room) ? ` <small>(${room(m.room).name})</small>` : ''}</p>`).join('');
+    L.innerHTML = G.chat.filter(m => !muted(m.pid)).slice(-6).map(m => m.sys ? `<p class="sys">${esc(m.text)}</p>` : `<p><b>${esc(m.name)}:</b> ${esc(m.text)}${m.room && V && m.room !== V.room && room(m.room) ? ` <small>(${room(m.room).name})</small>` : ''}</p>`).join('');
     L.scrollTop = L.scrollHeight;
   }
   function doAct(d) { if (!G) return; if (G.host) act(me().pid, d); else send(G.conn, d); }
@@ -1100,6 +1150,7 @@ const Speelhuis = (() => {
     fit(quiet); log();
   }
   function chatBubble(d) {
+    if (muted(d.pid)) return;
     const a = V && V.avs.get(d.pid); if (!a) return;
     const layer = V.world.querySelector('.sh-bubs'); if (!layer) return;
     const b = document.createElement('div'); b.className = 'sh-cb' + (a.mine ? ' me' : '');
@@ -1552,6 +1603,11 @@ const Speelhuis = (() => {
     const x = G && G.players.get(pid); if (!x || pid === me().pid) return;
     const fr = x.code && friendOf(x.code);
     const b = modal(`<div class="sh-ask">${headOf(x.look, 84)}<h2>${esc(x.name)}</h2>${!x.code ? `<p class="muted">Deze speler kan nog geen vrienden maken.</p>` : fr ? `<p class="sh-isfr">${Ico.mini('check')}Jullie zijn vrienden</p>` : `<p class="muted">Ken je ${esc(x.name)}? Dan kun je vrienden worden. ${esc(x.name)} moet wel ja zeggen.</p><button class="btn play" id="shbefr">${Ico.mini('vrienden')}Vriend worden</button><small class="kl-err"></small>`}</div>`, 'sh-askbox');
+    const safe = h(`<div class="sh-safe"><button class="btn" data-mute>${muted(pid) ? 'Weer laten zien' : 'Negeren'}</button><button class="btn" data-rep>${Ico.mini('hand')}Melden</button>${G.host ? '<button class="btn danger" data-out>Uit mijn huis</button>' : ''}</div>`);
+    const ask = $('.sh-ask', b); if (ask) ask.appendChild(safe);
+    $('[data-mute]', safe).onclick = () => { Sound.click(); const on = !muted(pid); mute(pid, on); b.remove(); toast(on ? `Je ziet de berichten van ${x.name} niet meer.` : `Je ziet de berichten van ${x.name} weer.`); };
+    $('[data-rep]', safe).onclick = () => { Sound.click(); b.remove(); reportModal(pid); };
+    const out = $('[data-out]', safe); if (out) out.onclick = () => { Sound.click(); sendOut(pid); b.remove(); };
     const bt = $('#shbefr', b); if (!bt) return;
     bt.onclick = () => {
       bt.disabled = true; $('.kl-err', b).textContent = 'Verzoek sturen...';
@@ -1669,7 +1725,7 @@ const Speelhuis = (() => {
       <div class="sh-buildp" hidden></div>
       <div class="sh-bottom">
         <div class="sh-log" id="shlog" aria-live="polite"></div>
-        <div class="sh-acts">${ACTS.map(([a, ic, t]) => `<button class="sh-act" data-a="${a}">${Ico[ic] || ''}<small>${t}</small></button>`).join('')}<span class="sh-sep"></span>${EMO.slice(1).map(e => `<button class="sh-emo" data-e="${e}" aria-label="${e}">${Ico[e] || ''}</button>`).join('')}</div>
+        <div class="sh-acts">${ACTS.map(([a, ic, t]) => `<button class="sh-act" data-a="${a}">${Ico[ic] || ''}<small>${t}</small></button>`).join('')}<span class="sh-sep"></span>${EMO.slice(1).map(e => `<button class="sh-emo" data-e="${e}" aria-label="${e}">${Ico[e] || ''}</button>`).join('')}<span class="sh-sep"></span><button class="sh-act sh-repbtn" id="shrep">${Ico.hand || ''}<small>Melden</small></button></div>
         ${chatOn() ? `<form class="sh-chat" id="shchat" autocomplete="off"><input class="field" id="shmsg" maxlength="80" placeholder="Zeg iets aardigs..." enterkeyhint="send"><button class="btn play">Stuur</button></form>` : `<p class="muted sh-nochat">De chat staat uit. Je kunt wel zwaaien en plaatjes sturen.</p>`}
       </div></div>`;
     G.el = m;
@@ -1707,6 +1763,7 @@ const Speelhuis = (() => {
       go(x, y, '', av.act === a ? '' : a);
     });
     $$('.sh-emo', m).forEach(b => b.onclick = () => { Sound.click(); doAct({ t: 'emo', e: b.dataset.e }); });
+    $('#shrep', m).onclick = () => { Sound.click(); reportPick(); };
     const f = $('#shchat', m);
     if (f) f.onsubmit = e => {
       e.preventDefault();

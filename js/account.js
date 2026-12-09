@@ -81,6 +81,31 @@ const Cloud = (() => {
       if (!silent) App.go('#/welkom');
     },
 
+    /* ---------- account verwijderen (recht op vergetelheid): eerst opnieuw het wachtwoord, dan alles weg ---------- */
+    async deleteAccount(password) {
+      const u = this.user; if (!u) throw new Error('Niet ingelogd');
+      await F.reauthenticateWithCredential(u, F.EmailAuthProvider.credential(u.email, password));
+      clearTimeout(this.timer); this.pending = false;
+      /* app_data eerst: de regels kijken daarvoor nog naar accounts/<uid> */
+      for (const c of ['app_data', 'reviews', 'opzeggingen', 'accounts']) { try { await F.deleteDoc(F.doc(this.db, c, u.uid)); } catch (e) { } }
+      await F.deleteUser(u);
+      try { localStorage.removeItem('slimzy_u_' + u.uid); } catch (e) { }
+      this.user = null; this.status = null;
+      Store.data = Store.empty(); Store.key = 'slimzy_v1';
+    },
+    /* abonnement opzeggen: komt in opzeggingen/<uid>, zodat de beheerder het ziet en de betaling stopt */
+    async cancelSub(reden) {
+      if (!this.user) throw new Error('Niet ingelogd');
+      const tot = this.status && this.status.paid_until ? new Date(this.status.paid_until).toISOString() : '';
+      await F.setDoc(F.doc(this.db, 'opzeggingen', this.user.uid), { email: this.user.email || '', reden: String(reden || '').slice(0, 300), tot, when: F.serverTimestamp() });
+      return tot;
+    },
+    /* een speler melden (Speelhuis): alleen aanmaken, lezen kan alleen de beheerder in de Firebase-console */
+    async report(d) {
+      if (!this.user) throw new Error('Niet ingelogd');
+      await F.setDoc(F.doc(F.collection(this.db, 'meldingen')), { ...d, uid: this.user.uid, when: F.serverTimestamp() });
+    },
+
     /* ---------- opslag: één document per account in Firestore (app_data/<uid>) ---------- */
     async load() {
       Store.key = 'slimzy_u_' + this.user.uid;

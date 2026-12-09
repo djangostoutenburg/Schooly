@@ -875,11 +875,12 @@ const App = {
           <div class="btn-grid"><button class="btn" id="sexport">Kopieer voortgang</button>${Cloud.user ? '<button class="btn" id="sswitch">Ander kind</button>' : ''}<button class="btn" id="slogout">Uitloggen</button></div></div>
         ${Cloud.user && typeof Reviews !== 'undefined' ? `<div class="set-sec"><h4>${Ico.mini('ster')} Review</h4><p class="muted">Wat vind je van Slimzy? Je review helpt andere ouders kiezen.</p><button class="btn" id="sreview">Schrijf een review</button></div>` : ''}
         ${Cloud.user ? `<div class="set-sec"><h4>Account</h4><p class="muted">Ingelogd als <b>${esc(Cloud.user.email || '')}</b></p>
-          <p class="acct-trial">${Cloud.paid() ? 'Je abonnement is actief.' : `Proefperiode: nog <b>${Cloud.daysLeft()} ${Cloud.daysLeft() === 1 ? 'dag' : 'dagen'}</b> (tot en met ${new Date(new Date(Cloud.status.trial_ends_at) - 1).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}). Daarna kost Slimzy €${Cloud.price} per maand.`}</p></div>` : ''}
+          <p class="acct-trial">${Cloud.paid() ? (Store.data.settings.opgezegd ? 'Je abonnement is opgezegd en loopt nog tot het einde van de betaalde maand.' : 'Je abonnement is actief.') : `Proefperiode: nog <b>${Cloud.daysLeft()} ${Cloud.daysLeft() === 1 ? 'dag' : 'dagen'}</b> (tot en met ${new Date(new Date(Cloud.status.trial_ends_at) - 1).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}). Daarna kost Slimzy €${Cloud.price} per maand.`}</p></div>` : ''}
+        ${typeof Legal !== 'undefined' ? Legal.portal() : ''}
         <div class="set-sec danger-zone"><h4>Opnieuw beginnen</h4><p class="muted">Let op: dit kun je niet ongedaan maken.</p>
           <div class="btn-grid"><button class="btn danger" id="sreset">Voortgang wissen</button><button class="btn danger" id="sdel">Profiel verwijderen</button></div></div>
         <button class="btn primary block" id="slock">${Art.icons.slot} Klaar, vergrendelen</button>
-        <p class="muted center">Alle gegevens blijven alleen op dit apparaat. Er wordt niets verstuurd.</p></div>`;
+        <p class="muted center">${Cloud.user ? 'De voortgang wordt veilig in je account bewaard.' : 'Alle gegevens blijven alleen op dit apparaat. Er wordt niets verstuurd.'} <a href="#/welkom/privacy">Privacyverklaring</a></p></div>`;
     let g = p.group;
     if ($('#shon', m)) $('#shon', m).onchange = e => { Store.data.settings.speelhuis = e.target.checked; Store.save(); Sound.click(); };
     if ($('#shchaton', m)) $('#shchaton', m).onchange = e => { Store.data.settings.speelhuisChat = e.target.checked; Store.save(); Sound.click(); };
@@ -901,6 +902,7 @@ const App = {
     $('#slock', m).onclick = () => { this.parentOk = false; this.go('#/home'); };
     $$('#sgroup button', m).forEach(b => b.onclick = () => { g = +b.dataset.g; $$('#sgroup button', m).forEach(x => x.classList.toggle('on', x === b)); });
     $('#ssave', m).onclick = () => { p.name = $('#sname', m).value.trim() || p.name; p.group = g; Store.save(); toast('Opgeslagen'); this.route(); };
+    if (typeof Legal !== 'undefined') Legal.bindPortal(m, this);
     if ($('#sreview', m)) $('#sreview', m).onclick = () => { Sound.click(); Reviews.write(); };
     $('#sexport', m).onclick = async () => { const txt = JSON.stringify(p, null, 2); try { await navigator.clipboard.writeText(txt); toast('Voortgang gekopieerd naar het klembord'); } catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = `slimzy-${p.name}.json`; a.click(); } };
     $('#sreset', m).onclick = async () => { if (await ask('Alle voortgang wissen? Munten en spullen blijven bewaard.', 'Wissen', 'Annuleren')) { Object.assign(p, { stars: {}, levels: {}, stats: {}, mistakes: [], days: {}, xp: 0, badges: [], streak: { last: null, count: 0 }, gameBest: {}, gamesPlayed: {}, totalTime: 0 }); Store.save(); this.route(); } };

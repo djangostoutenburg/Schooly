@@ -3453,3 +3453,28 @@ body.sh-storeopen #toast { z-index: 400; }
   .lg-hero { padding: 18px 0 58px; }
 }
 @media (min-width: 721px) { .lg-tabs { flex-wrap: wrap; justify-content: center; } }
+
+/* ---------- melden in het Speelhuis, opzeggen en account verwijderen ---------- */
+.sh-safe { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 2px dashed rgba(45, 37, 80, .12); }
+.sh-safe .btn { padding: 8px 14px; font-size: .95rem; display: inline-flex; align-items: center; gap: 6px; }
+.sh-safe svg { width: 20px; height: 20px; }
+.sh-repbtn { background: linear-gradient(180deg, #ff7b7f, #ff5a5f) !important; }
+.sh-reasons { display: grid; gap: 8px; margin: 10px 0 4px; }
+.sh-reason { padding: 12px 14px; border-radius: 14px; background: #f3f0ff; border: 2px solid #e2dcff; font-weight: 700; font-size: 1rem; color: #2d2550; text-align: left; }
+.sh-reason:hover { border-color: #6c4ef2; }
+.sh-reason:disabled { opacity: .6; }
+.sh-report .btn.block { margin-top: 8px; }
+.sh-tell { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; color: #2d2550; margin: 10px 0; }
+.sh-tell svg { width: 22px; height: 22px; }
+.sh-rpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
+.sh-rpick button { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: #f3f0ff; border: 2px solid #e2dcff; font-weight: 700; color: #2d2550; }
+.sh-rpick button:hover { border-color: #ff5a5f; }
+.lg-plinks { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: .92rem; }
+.lg-plinks a { color: var(--pri, #6c4ef2); font-weight: 700; }
+.lg-done { display: flex; gap: 8px; align-items: flex-start; background: #e8f9ef; color: #17633a; border-radius: 12px; padding: 10px 12px; font-weight: 600; }
+.lg-done svg { width: 20px; height: 20px; flex: 0 0 20px; }
+.lg-sheet { max-width: 440px; text-align: center; }
+.lg-sheet .lbl { display: block; text-align: left; margin-top: 12px; }
+.lg-sheet .field { width: 100%; box-sizing: border-box; }
+.lg-ta { resize: vertical; min-height: 70px; font-family: inherit; }
+.lg-sheet .btn-grid { margin-top: 10px; }

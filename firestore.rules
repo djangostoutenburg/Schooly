@@ -12,7 +12,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['trialEndsAt', 'createdAt'])
         && request.resource.data.trialEndsAt is timestamp
         && request.resource.data.trialEndsAt <= request.time + duration.value(15, 'd');
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
     // app_data/<uid>: de voortgang van alle kinderen van dit account.
@@ -25,6 +26,29 @@ service cloud.firestore {
       }
       allow read, write: if request.auth != null && request.auth.uid == uid
         && exists(/databases/$(database)/documents/accounts/$(uid)) && hasAccess();
+    }
+    // je eigen gegevens mag je altijd wissen (account verwijderen), ook als de proefperiode voorbij is
+    match /app_data/{uid} {
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // opzeggingen/<uid>: het abonnement opzeggen vanuit het ouderportaal. De beheerder ziet dit in de console.
+    match /opzeggingen/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'reden', 'tot', 'when'])
+        && request.resource.data.reden is string && request.resource.data.reden.size() <= 300;
+    }
+
+    // meldingen: een kind meldt een speler in het Speelhuis. Alleen aanmaken; lezen doet de beheerder in de console.
+    match /meldingen/{id} {
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['waar', 'huis', 'over', 'reden', 'chat', 'door', 'uid', 'when'])
+        && request.resource.data.reden is string && request.resource.data.reden.size() <= 60
+        && request.resource.data.over is string && request.resource.data.over.size() <= 20
+        && request.resource.data.door is string && request.resource.data.door.size() <= 20
+        && request.resource.data.chat is list && request.resource.data.chat.size() <= 15;
+      allow read, update, delete: if false;
     }
 
     // reviews/<uid>: één review per account.

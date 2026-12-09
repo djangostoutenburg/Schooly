@@ -35,7 +35,7 @@ const Reviews = (() => {
       <div class="rv-sum" id="rvsum"></div>
       <div class="rv-list" id="rvlist"><p class="rv-empty muted">Reviews laden...</p></div>
       <div class="rv-cta"><button class="btn play big" id="rvwrite">${Ico.mini('ster')}Schrijf een review</button>
-      <small class="muted">Alleen echte gebruikers met een Slimzy-account kunnen een review schrijven. We controleren elke review voordat hij hier komt.</small></div></div></section>`;
+      <small class="muted">Alleen echte gebruikers met een Slimzy-account kunnen een review schrijven. We controleren elke review voordat hij hier komt, plaatsen ook minder positieve reviews en betalen of belonen niemand voor een review.</small></div></div></section>`;
   }
   async function mount(root) {
     const list = $('#rvlist', root), sum = $('#rvsum', root); if (!list) return;

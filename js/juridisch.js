@@ -184,5 +184,85 @@ const Legal = (() => {
     app.cleanup = off;
   }
 
-  return { PAGES, LIST, page, foot, has: k => !!PAGES[k] };
+  /* ---------- in het ouderportaal: abonnement opzeggen en account verwijderen ---------- */
+  const longDate = d => new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+  function portal() {
+    if (typeof Cloud === 'undefined' || !Cloud.user) return '';
+    const st = Store.data.settings || {}, paid = Cloud.paid(), until = Cloud.status && Cloud.status.paid_until;
+    const sub = !paid ? `<p class="muted">Je zit in de gratis proefperiode. Je hoeft niets op te zeggen: de proefperiode stopt vanzelf en er wordt niets afgeschreven.</p>`
+      : st.opgezegd ? `<p class="lg-done">${Ico.mini('check')}Opgezegd op ${longDate(st.opgezegd)}. Je abonnement stopt${until ? ` op ${longDate(until)}` : ' aan het einde van de betaalde maand'}. Er wordt daarna niets meer afgeschreven.</p>`
+      : `<p class="muted">Opzeggen kan altijd, zonder opzegtermijn. Je houdt Slimzy tot het einde van de maand waarvoor je al betaald hebt${until ? ` (${longDate(until)})` : ''}.</p><button class="btn" id="lgcancel">Abonnement opzeggen</button>`;
+    return `<div class="set-sec"><h4>${Ico.mini('kalender')} Abonnement</h4>${sub}
+        <p class="lg-plinks"><a href="#/welkom/voorwaarden">Voorwaarden</a><a href="#/welkom/bedenktijd">Bedenktijd en opzeggen</a><a href="#/welkom/privacy">Privacy</a></p></div>
+      <div class="set-sec danger-zone"><h4>Account verwijderen</h4><p class="muted">Hiermee verwijder je je account, alle kinderen met hun voortgang en je review. Dit kun je niet ongedaan maken.${paid && !st.opgezegd ? ' Je abonnement wordt dan ook opgezegd.' : ''}</p>
+        <button class="btn danger" id="lgdel">Account verwijderen</button></div>`;
+  }
+  /* klein venster in de stijl van de app */
+  function sheet(html) {
+    const ov = h(`<div class="code-ov lg-ov"><div class="panel center pop-in narrow lg-sheet">${html}</div></div>`);
+    document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ov.onclick = e => { if (e.target === ov) close(); };
+    $$('[data-x]', ov).forEach(b => b.onclick = close);
+    return { ov, close };
+  }
+  function bindPortal(m, app) {
+    const c = $('#lgcancel', m), d = $('#lgdel', m);
+    if (c) c.onclick = () => {
+      Sound.click();
+      const { ov, close } = sheet(`${Art.owl('think', 86)}<h2>Abonnement opzeggen</h2>
+        <p class="muted">Jammer dat je gaat! Je houdt Slimzy tot het einde van de betaalde maand. Daarna wordt er niets meer afgeschreven.</p>
+        <label class="lbl" for="lgreden">Waarom zeg je op? (mag je leeg laten)</label>
+        <textarea class="field lg-ta" id="lgreden" maxlength="300" rows="3"></textarea>
+        <p class="kl-err" id="lgerr"></p>
+        <div class="btn-grid"><button class="btn" data-x>Toch niet</button><button class="btn danger" id="lgok">Opzeggen bevestigen</button></div>`);
+      $('#lgok', ov).onclick = async e => {
+        const b = e.currentTarget; b.disabled = true; $('#lgerr', ov).textContent = 'Even bezig...';
+        try {
+          const tot = await Cloud.cancelSub($('#lgreden', ov).value.trim());
+          Store.data.settings.opgezegd = new Date().toISOString(); Store.save();
+          close(); Sound.good();
+          /* alleen het blok ververst, zodat je op dezelfde plek in het ouderportaal blijft */
+          const s1 = c.closest('.set-sec'), s2 = d && d.closest('.set-sec'), t = document.createElement('template'); t.innerHTML = portal().trim();
+          const [n1, n2] = [...t.content.children]; if (s1 && n1) s1.replaceWith(n1); if (s2 && n2) s2.replaceWith(n2); bindPortal(m, app);
+          sheet(`${Art.owl('happy', 86)}<h2>Je abonnement is opgezegd</h2>
+            <p>Opgezegd op <b>${longDate(Date.now())}</b>.${tot ? ` Je kunt Slimzy nog gebruiken tot en met <b>${longDate(new Date(tot) - 1)}</b>.` : ''} Daarna wordt er niets meer afgeschreven.</p>
+            <p class="muted">Je krijgt ook een bevestiging per e-mail. Bedenk je je? Dan kun je later gewoon opnieuw een abonnement nemen.</p>
+            <button class="btn primary" data-x>Oké</button>`);
+        } catch (x) { b.disabled = false; $('#lgerr', ov).textContent = 'Dat lukte niet. Controleer je internet en probeer het opnieuw.'; Sound.bad(); }
+      };
+    };
+    if (d) d.onclick = () => {
+      Sound.click();
+      const paidOpen = Cloud.paid() && !(Store.data.settings || {}).opgezegd, n = Store.data.profiles.length;
+      const { ov, close } = sheet(`${Art.owl('sad', 86)}<h2>Account verwijderen?</h2>
+        <p class="muted">Alles wordt gewist: je account (${esc(Cloud.user.email || '')}), ${n === 1 ? 'je kind' : n ? `alle ${n} kinderen` : 'de kinderen'} met alle voortgang, munten en spullen, en je review.</p>
+        <label class="lbl" for="lgpw">Typ je wachtwoord om te bevestigen</label>
+        <input class="field" id="lgpw" type="password" autocomplete="current-password">
+        <p class="kl-err" id="lgerr"></p>
+        <div class="btn-grid"><button class="btn" data-x>Annuleren</button><button class="btn danger" id="lgok">Definitief verwijderen</button></div>`);
+      setTimeout(() => { const i = $('#lgpw', ov); if (i) i.focus(); }, 60);
+      $('#lgok', ov).onclick = async e => {
+        const b = e.currentTarget, pw = $('#lgpw', ov).value, err = $('#lgerr', ov);
+        if (!pw) { err.textContent = 'Typ eerst je wachtwoord.'; return; }
+        b.disabled = true; err.textContent = 'Bezig met verwijderen...';
+        try {
+          if (paidOpen) { try { await Cloud.cancelSub('Account verwijderd'); } catch (x) { } }
+          await Cloud.deleteAccount(pw);
+          close(); app.parentOk = false; Sound.good();
+          toast('Je account en alle gegevens zijn verwijderd.', 4000);
+          app.go('#/welkom');
+        } catch (x) {
+          b.disabled = false; Sound.bad();
+          const code = (x && x.code) || '';
+          err.textContent = /wrong-password|invalid-credential|invalid-login/.test(code) ? 'Dat wachtwoord klopt niet.'
+            : /too-many-requests/.test(code) ? 'Te vaak geprobeerd. Wacht even en probeer het opnieuw.'
+            : /network/.test(code) ? 'Geen internet. Probeer het opnieuw als je online bent.'
+            : 'Dat lukte niet. Probeer het opnieuw, of mail ons, dan verwijderen wij het.';
+        }
+      };
+    };
+  }
+
+  return { PAGES, LIST, page, foot, has: k => !!PAGES[k], portal, bindPortal };
 })();
