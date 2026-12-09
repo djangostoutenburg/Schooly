@@ -3170,3 +3170,7 @@ body.sh-in #topbar, body.sh-in #navwrap, body.sh-in #hudwrap { display: none !im
 .sh-pin.done .sh-cells i { border-color: #2ecc71; box-shadow: 0 4px 0 #27b862; background: #effcf4; }
 .sh-card.join .sh-pin { margin: 4px auto; }
 .sh-pin.done .sh-cells i { transform: none; } .sh-fadd > b { text-align: center; color: #2d2550; }
+/* na terug vegen: de pagina eronder schuift rustig op zijn plek (zoals in een echte app) */
+.enter-swiped { animation: enterSwiped .3s cubic-bezier(.2, .8, .2, 1); }
+@keyframes enterSwiped { from { transform: translate3d(-28px, 0, 0); opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .enter-swiped { animation: none; } }

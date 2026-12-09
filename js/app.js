@@ -42,7 +42,8 @@ const App = {
     Store.load();
     Store.data.profiles.forEach(p => { if (!p.look) p.look = Art.defaultLook(); if (!p.equip) p.equip = {}; Store.fixPets(p); });
     Store.save();
-    addEventListener('hashchange', () => this.route());
+    this.histStep();
+    addEventListener('hashchange', () => { this.histStep(); this.route(); });
     const unlock = e => { Sound.init(); if (!(e.target.closest && e.target.closest('#snd, .speak, #owl, #svoice'))) Speech.unlock(); };
     document.addEventListener('pointerdown', unlock, true); document.addEventListener('touchend', unlock, true);
     document.addEventListener('click', e => { if (e.target.closest('.bottomnav a, .band-head .back, .tabs a')) Sound.click(); });
@@ -102,6 +103,20 @@ const App = {
     } catch (e) { }
   },
   go(h) { location.hash = h; },
+  /* elke stap in de geschiedenis krijgt een nummer; is het nummer lager dan net, dan ging je terug */
+  histStep() {
+    let st = null; try { st = history.state; } catch (e) { }
+    if (st && typeof st.slimzyI === 'number') { this.wentBack = st.slimzyI < (this.histI || 0); this.histI = st.slimzyI; return; }
+    this.wentBack = false; this.histI = (this.histI || 0) + 1;
+    try { history.replaceState({ ...(st || {}), slimzyI: this.histI }, ''); } catch (e) { }
+  },
+  /* hoe de nieuwe pagina binnenkomt na terug gaan: vegen (al geschoven) of terugknop */
+  backIn() {
+    const sw = this.swiped; this.swiped = false;
+    if (sw) return 'enter-swiped';
+    if (this.wentBack) { this.wentBack = false; return matchMedia('(pointer: coarse)').matches ? 'enter-swiped' : 'enter-back'; }
+    return '';
+  },
   scene(key) { if (this.sceneKey !== key) { this.sceneKey = key; $('#scene').innerHTML = Art.scene(key); } },
   /* Opstartscherm */
   splash() {
@@ -112,23 +127,39 @@ const App = {
   },
   /* Vanaf de linkerrand vegen = terug (zoals in een app) */
   swipeBack() {
-    let sx = null, sy = 0, dx = 0, back = null;
+    let sx = null, sy = 0, dx = 0, back = null, raf = 0, lastX = 0, lastT = 0, vel = 0, locked = false;
     const main = () => $('#main');
+    const paint = () => { raf = 0; const m = main(), d = Math.max(0, dx); m.style.transform = `translate3d(${d}px,0,0)`; m.style.opacity = String(1 - Math.min(.35, d / 1200)); m.style.boxShadow = d ? '-16px 0 32px rgba(0,0,0,.12)' : ''; };
     addEventListener('touchstart', e => {
       const t = e.touches[0]; back = $('.band-head .back') || $('[data-swipe-back]');
-      if (t.clientX < 30 && back && e.touches.length === 1) { sx = t.clientX; sy = t.clientY; dx = 0; } else sx = null;
+      if (t.clientX < 30 && back && e.touches.length === 1) { sx = t.clientX; sy = t.clientY; dx = 0; vel = 0; locked = false; lastX = t.clientX; lastT = e.timeStamp; } else sx = null;
     }, { passive: true });
     addEventListener('touchmove', e => {
       if (sx === null) return; const t = e.touches[0]; dx = t.clientX - sx;
-      if (Math.abs(t.clientY - sy) > Math.abs(dx) && dx < 20) { sx = null; main().style.transform = ''; return; }
-      if (dx > 0) { main().style.transition = 'none'; main().style.transform = `translateX(${dx * .85}px)`; main().style.opacity = 1 - dx / 700; }
+      if (!locked) {
+        if (Math.abs(t.clientY - sy) > Math.abs(dx) && Math.abs(t.clientY - sy) > 8) { sx = null; return; }
+        if (dx < 8) return;
+        locked = true; const m = main(); m.style.transition = 'none'; m.style.willChange = 'transform, opacity';
+      }
+      const dt = e.timeStamp - lastT; if (dt > 0) vel = vel * .4 + (t.clientX - lastX) / dt * .6; lastX = t.clientX; lastT = e.timeStamp;
+      if (!raf) raf = requestAnimationFrame(paint);
     }, { passive: true });
-    addEventListener('touchend', () => {
-      if (sx === null) return; sx = null; const m = main();
-      m.style.transition = 'transform .2s, opacity .2s';
-      if (dx > 90 && back) { m.style.transform = 'translateX(100%)'; m.style.opacity = 0; Sound.click(); setTimeout(() => { m.style.transition = 'none'; m.style.transform = ''; m.style.opacity = ''; this.go(back.getAttribute('href')); }, 160); }
-      else { m.style.transform = ''; m.style.opacity = ''; }
-    });
+    const end = () => {
+      if (sx === null) return; sx = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      const m = main(); if (!locked) return;
+      const w = innerWidth, go = back && (dx > w * .35 || (vel > .45 && dx > 40));
+      if (go) {
+        const ms = Math.round(Math.max(120, Math.min(260, (w - dx) / Math.max(vel, 1.2))));
+        m.style.transition = `transform ${ms}ms cubic-bezier(.2,.7,.3,1), opacity ${ms}ms ease-out`;
+        m.style.transform = `translate3d(${w}px,0,0)`; m.style.opacity = '.6'; Sound.click();
+        setTimeout(() => { m.style.transition = 'none'; m.style.willChange = ''; m.style.boxShadow = ''; this.swiped = true; this.go(back.getAttribute('href')); }, ms);
+      } else {
+        m.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1.15), opacity .28s, box-shadow .28s';
+        m.style.transform = ''; m.style.opacity = ''; m.style.boxShadow = '';
+        setTimeout(() => { if (sx === null) { m.style.transition = ''; m.style.willChange = ''; } }, 300);
+      }
+    };
+    addEventListener('touchend', end); addEventListener('touchcancel', end);
   },
   /* Geluidstest in het ouderportaal: laat zien wat werkt en wat niet */
   soundTest(btn, box) {
@@ -151,7 +182,7 @@ const App = {
   },
   /* Richting van de schermovergang */
   direction(view) {
-    const depth = { welkom: 0, aanmelden: 0, inloggen: 0, wachtwoord: 0, 'nieuw-wachtwoord': 0, profiles: 0, home: 1, games: 1, shop: 1, badges: 1, parents: 1, subject: 2, play: 3, daily: 3, review: 3, game: 3, toets: 2, lezen: 2, pauze: 2, doorstroom: 2, avontuur: 2, stad: 2 };
+    const depth = { welkom: 0, aanmelden: 0, inloggen: 0, wachtwoord: 0, 'nieuw-wachtwoord': 0, profiles: 0, home: 1, games: 1, shop: 1, badges: 1, parents: 1, subject: 2, play: 3, daily: 3, review: 3, game: 3, toets: 2, lezen: 2, pauze: 2, doorstroom: 2, avontuur: 2, stad: 2, speelhuis: 2, samen: 2, klas: 2, kamer: 2 };
     const tabs = ['home', 'games', 'shop', 'badges', 'parents'];
     const prev = this.prevView; if (!prev) return 'fade';
     const d0 = depth[prev] ?? 1, d1 = depth[view] ?? 1;
@@ -212,13 +243,16 @@ const App = {
     };
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     /* onder een laadscherm: direct opbouwen, zonder overgang (het laadscherm vervaagt daarna zelf) */
-    if (this.underCover) { this.underCover = false; render(); this.started = true; return; }
+    if (this.underCover) { this.underCover = false; this.backIn(); render(); this.started = true; return; }
+    /* terug gegaan (vegen of de terugknop van de telefoon): de nieuwe pagina komt rustig binnen, zonder tweede schuif */
+    const bi = this.started && !calm ? this.backIn() : (this.backIn(), '');
+    if (bi) { render(); const m = $('#main'); m.classList.remove('enter-fwd', 'enter-back', 'enter-up', 'enter-down', 'enter-fade', 'enter-app', 'enter-exit', 'enter-swiped'); void m.offsetWidth; m.classList.add(bi); this.started = true; return; }
     if (this.started && !calm && document.startViewTransition) {
       document.documentElement.dataset.dir = dir;
       try { const vt = document.startViewTransition(render); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(x => x && x.catch(() => { })); } catch (e) { render(); }
     } else {
       render();
-      if (this.started && !calm) { const m = $('#main'); m.classList.remove('enter-fwd', 'enter-back', 'enter-up', 'enter-down', 'enter-fade', 'enter-app', 'enter-exit'); void m.offsetWidth; m.classList.add('enter-' + dir); }
+      if (this.started && !calm) { const m = $('#main'); m.classList.remove('enter-fwd', 'enter-back', 'enter-up', 'enter-down', 'enter-fade', 'enter-app', 'enter-exit', 'enter-swiped'); void m.offsetWidth; m.classList.add('enter-' + dir); }
     }
     this.started = true;
   },

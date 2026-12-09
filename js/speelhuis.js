@@ -1265,14 +1265,17 @@ const Speelhuis = (() => {
     if (!Store.profile || (typeof Cloud !== 'undefined' && Cloud.on && (!Cloud.ready || !Cloud.user))) return _route.apply(this, arguments);
     if (typeof Slim !== 'undefined' && Slim.over(Store.profile)) { if (G) leave(); return this.go('#/pauze'); }
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
-    Speech.stop(); this.prevView = 'speelhuis'; this.underCover = false; this.started = true; this.say = null;
+    Speech.stop(); this.underCover = false; this.started = true; this.say = null;
     document.body.dataset.view = 'speelhuis';
     $('#navwrap').innerHTML = ''; $('#hudwrap').innerHTML = '';
     if (a !== 'huis') { $('#hudwrap').innerHTML = this.hud(Store.profile); this.bindHud(); document.body.classList.remove('sh-in'); stopView(); }
     try { this.scene('spellen'); } catch (e) { }
     const m = $('#main'); m.innerHTML = ''; m.style.transform = ''; m.style.opacity = ''; Scroller.to(0);
-    if (a === 'huis') return G ? vHuis.call(this, m) : location.replace('#/speelhuis');
-    return vStart.call(this, m, a);
+    const enter = c => { if (!c || matchMedia('(prefers-reduced-motion: reduce)').matches) return; m.classList.remove('enter-fwd', 'enter-back', 'enter-up', 'enter-down', 'enter-fade', 'enter-app', 'enter-exit', 'enter-swiped'); void m.offsetWidth; m.classList.add(c); };
+    const bi = this.backIn ? this.backIn() : '', from = this.prevView;
+    this.prevView = 'speelhuis';
+    if (a === 'huis') { if (!G) return location.replace('#/speelhuis'); vHuis.call(this, m); return enter(bi || 'enter-fade'); }
+    vStart.call(this, m, a); enter(bi || (from === 'speelhuis' ? 'enter-fade' : 'enter-fwd'));
   };
 
   return { isBad, isPrivate, get room() { return G; }, get view() { return V; }, leave, ROOMS };
