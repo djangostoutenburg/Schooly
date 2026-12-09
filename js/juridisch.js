@@ -3,7 +3,7 @@
    Bedrijfsgegevens komen uit SLIMZY_CONFIG.bedrijf in js/config.js; zolang die leeg zijn staat er [invullen]. */
 const Legal = (() => {
   const CFG = (window.SLIMZY_CONFIG || {}), B = CFG.bedrijf || {};
-  const PRICE = (CFG.prijs || {}).incl || CFG.price || '4,99', PEX = (CFG.prijs || {}).ex || '', TRIAL = CFG.trialDays || 14;
+  const PRICE = (CFG.prijs || {}).incl || CFG.price || '4,99', PEX = (CFG.prijs || {}).ex || '', TRIAL = CFG.trialDays || 7;
   const DATE = '9 december 2026';
   const f = (k, label) => B[k] ? esc(B[k]) : `<mark class="lg-todo">[${label}]</mark>`;
   const MAIL = () => B.email ? `<a href="mailto:${esc(B.email)}">${esc(B.email)}</a>` : f('email', 'e-mailadres');
@@ -33,7 +33,7 @@ const Legal = (() => {
         ])),
         art(3, 'Account en leeftijd', `<p>Een account wordt aangemaakt door een ouder of verzorger van 18 jaar of ouder. Kinderen maken zelf geen account aan; zij oefenen met een profiel binnen het account van hun ouder. Jij zorgt dat de gegevens kloppen en dat je wachtwoord geheim blijft. Wat er met jouw account gebeurt, valt onder jouw verantwoordelijkheid.</p>`),
         art(4, 'Gratis proefperiode', `<p>Je kunt Slimzy ${TRIAL} dagen gratis gebruiken. Daarvoor vul je geen betaalgegevens in. Na de proefperiode stopt de toegang vanzelf. Er wordt niets afgeschreven en er ontstaat geen abonnement, tenzij je daar zelf actief voor kiest.</p>`),
-        art(5, 'Abonnement en prijs', `<p>Het abonnement kost €${PRICE} per maand, inclusief btw${PEX ? ` (€${PEX} zonder btw)` : ''}. Het abonnement start op het moment dat je het afsluit en de eerste betaling is gedaan. Het loopt per maand en wordt elke maand verlengd totdat je opzegt. Je betaalt vooraf per maand. Een prijswijziging laten we je minstens 30 dagen van tevoren weten; ben je het er niet mee eens, dan kun je kosteloos opzeggen voordat de nieuwe prijs ingaat.</p>`),
+        art(5, 'Abonnement en prijs', `<p>Het abonnement kost ${PEX ? `€${PEX} per maand exclusief btw, dat is €${PRICE} per maand inclusief btw` : `€${PRICE} per maand, inclusief btw`}. Het abonnement start op het moment dat je het afsluit en de eerste betaling is gedaan. Het loopt per maand en wordt elke maand verlengd totdat je opzegt. Je betaalt vooraf per maand. Een prijswijziging laten we je minstens 30 dagen van tevoren weten; ben je het er niet mee eens, dan kun je kosteloos opzeggen voordat de nieuwe prijs ingaat.</p>`),
         art(6, 'Bedenktijd', `<p>Na het afsluiten van een betaald abonnement heb je 14 dagen bedenktijd. Je krijgt dan je volledige betaling terug, ook als je Slimzy in die dagen al gebruikt hebt. Hoe dat werkt lees je op de pagina <a href="${link('bedenktijd')}">Bedenktijd en opzeggen</a>.</p>`),
         art(7, 'Opzeggen', `<p>Je kunt je abonnement op elk moment opzeggen, zonder opzegtermijn. Je houdt toegang tot het einde van de maand waarvoor je al betaald hebt; daarna wordt er niets meer afgeschreven. Opzeggen kan net zo makkelijk als aanmelden: zie <a href="${link('bedenktijd')}">Bedenktijd en opzeggen</a>.</p>`),
         art(8, 'Gebruik van Slimzy', `<p>Slimzy is bedoeld voor persoonlijk en niet-commercieel gebruik binnen het gezin, en voor gebruik in de klas door leerkrachten. Het is niet toegestaan om:</p>${ul([
@@ -176,7 +176,7 @@ const Legal = (() => {
       <footer class="ln-foot"><div class="ln-in"><div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
         <nav><a href="#/welkom">Home</a><a href="${LOGIN}">Inloggen</a><a href="${NEW}">Account aanmaken</a></nav>
         ${foot()}
-        <small>Voor groep 3 t/m 8 · €${PRICE} per maand incl. btw${PEX ? ` (€${PEX} excl. btw)` : ''}, de eerste ${TRIAL} dagen gratis · Zonder reclame</small></div></footer></div>`;
+        <small>Voor groep 3 t/m 8 · ${PEX ? `€${PEX} per maand excl. btw (€${PRICE} incl. btw)` : `€${PRICE} per maand incl. btw`}, de eerste ${TRIAL} dagen gratis · Zonder reclame</small></div></footer></div>`;
     if (!Cloud.on) $$('.ln-foot a[href="' + NEW + '"]', m).forEach(a => a.onclick = e => { e.preventDefault(); app.quickStart(5); });
     const on = $('.lg-tabs .on', m); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     Scroller.to(0);

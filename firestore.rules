@@ -37,7 +37,7 @@ service cloud.firestore {
         && !('email' in request.auth.token && exists(/databases/$(database)/documents/blokkade/$(request.auth.token.email.lower())))
         && request.resource.data.keys().hasOnly(['trialEndsAt', 'createdAt'])
         && request.resource.data.trialEndsAt is timestamp
-        && request.resource.data.trialEndsAt <= request.time + duration.value(15, 'd');
+        && request.resource.data.trialEndsAt <= request.time + duration.value(8, 'd');
       allow update: if false;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }

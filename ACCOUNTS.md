@@ -1,7 +1,7 @@
 # Accounts in Slimzy (Firebase)
 
 Ouders maken een account met hun e-mailadres en een wachtwoord. Daarna maken ze een figuur voor elk kind.
-De voortgang wordt in het account bewaard, zodat je op elk apparaat verder kunt. Een nieuw account krijgt 14 dagen gratis.
+De voortgang wordt in het account bewaard, zodat je op elk apparaat verder kunt. Een nieuw account krijgt 7 dagen gratis.
 
 De koppeling staat in `js/config.js` (project `slimzy-6313e`). Laat je `firebase` daar leeg, dan werkt Slimzy zoals eerst: alles alleen op het apparaat.
 

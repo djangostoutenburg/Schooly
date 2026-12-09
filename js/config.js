@@ -11,7 +11,7 @@ window.SLIMZY_CONFIG = {
     messagingSenderId: '1086527219500',
     appId: '1:1086527219500:web:548043ff9f3e1da45dae89'
   },
-  trialDays: 14,
+  trialDays: 7,
   /* klasmodus: juf of meester geeft les, leerlingen doen mee met een QR-code. Zet op false om hem overal uit te zetten. */
   klas: true,
   /* het openbare adres van Slimzy: hier wijst de QR-code van de klas naartoe */

@@ -1,4 +1,4 @@
-/* Slimzy – e-mailaccounts, opslag op de server en de proefperiode van 14 dagen (via Firebase).
+/* Slimzy – e-mailaccounts, opslag op de server en de proefperiode van 7 dagen (via Firebase).
    Zonder ingevulde js/config.js werkt alles zoals eerst: alleen op dit apparaat. */
 const Cloud = (() => {
   const cfg = window.SLIMZY_CONFIG || {}, fbc = cfg.firebase || {};
@@ -7,7 +7,7 @@ const Cloud = (() => {
   const day = 864e5;
   const C = {
     on, auth: null, db: null, user: null, status: null, ready: !on, pending: false, timer: null, notice: '', offline: false,
-    trialDays: cfg.trialDays || 14, price: (cfg.prijs || {}).incl || cfg.price || '4,99',
+    trialDays: cfg.trialDays || 7, price: (cfg.prijs || {}).incl || cfg.price || '4,99', priceEx: (cfg.prijs || {}).ex || cfg.price || '4,99',
 
     async init() {
       if (!on) return;
@@ -35,7 +35,7 @@ const Cloud = (() => {
       await this.load();
       return true;
     },
-    /* proefperiode: 14 dagen vanaf het aanmaken van het account. Staat er in Firestore een einddatum of betaald-tot, dan telt die. */
+    /* proefperiode: 7 dagen vanaf het aanmaken van het account. Staat er in Firestore een einddatum of betaald-tot, dan telt die. */
     async fetchStatus() {
       const made = new Date(this.user.metadata && this.user.metadata.creationTime || Date.now()).getTime();
       const st = { trial_ends_at: new Date(made + this.trialDays * day).toISOString(), paid_until: null, now: new Date().toISOString() };
@@ -177,7 +177,7 @@ const Cloud = (() => {
     [/user-disabled/i, 'Dit account is uitgezet. Neem contact met ons op.'],
     [/operation-not-allowed|configuration-not-found|admin-restricted/i, 'Inloggen met e-mail staat nog niet aan. Zet in Firebase bij Authentication de methode E-mail/wachtwoord aan.'],
     [/unauthorized-domain|requests-from-referer/i, 'Deze website mag nog niet inloggen. Voeg het adres toe in Firebase bij Authentication, Instellingen, Geautoriseerde domeinen.'],
-    [/verlopen/, 'Je proefperiode van 14 dagen is voorbij. Met dit account kun je niet meer inloggen.'],
+    [/verlopen/, 'Je proefperiode van 7 dagen is voorbij. Met dit account kun je niet meer inloggen.'],
     [/verwijderd/, 'Dit account is verwijderd. Denk je dat dit niet klopt? Neem dan contact met ons op.'],
     [/network-request-failed|fetch|network|load failed/i, 'Geen verbinding. Controleer je internet en probeer het opnieuw.'],
     [/link in de mail/, 'Gebruik de link in de mail om een nieuw wachtwoord te kiezen.']
@@ -211,7 +211,7 @@ const Cloud = (() => {
     if (Cloud.user) return this.go('#/profiles');
     shell(m, {
       title: 'Maak je account aan', sub: `Probeer Slimzy ${Cloud.trialDays} dagen gratis. Je hoeft geen betaalgegevens in te vullen.`,
-      body: `<ul class="auth-perks"><li>${Cloud.trialDays} dagen alles gratis</li><li>Daarna €${Cloud.price} per maand (incl. btw)</li><li>Voortgang veilig in je account</li></ul>
+      body: `<ul class="auth-perks"><li>${Cloud.trialDays} dagen alles gratis</li><li>Daarna €${Cloud.priceEx} per maand excl. btw (€${Cloud.price} incl. btw)</li><li>Voortgang veilig in je account</li></ul>
         <form novalidate>${field('aemail', 'E-mailadres', 'email', 'autocomplete="email" inputmode="email" placeholder="naam@voorbeeld.nl" required')}
         ${field('apw', 'Wachtwoord', 'password', 'autocomplete="new-password" minlength="8" placeholder="Minstens 8 tekens" required')}
         <p class="auth-err" role="alert" hidden></p>
@@ -240,7 +240,7 @@ const Cloud = (() => {
     const expired = Cloud.notice === 'verlopen', removed = Cloud.notice === 'verwijderd'; Cloud.notice = '';
     shell(m, {
       title: 'Inloggen', sub: 'Log in met het e-mailadres van je account.',
-      body: `${removed ? `<div class="auth-note"><b>Dit account is verwijderd</b>Met dit account kun je niet meer inloggen. Denk je dat dit niet klopt? Neem dan contact met ons op.</div>` : ''}${expired ? `<div class="auth-note"><b>Je proefperiode is voorbij</b>De ${Cloud.trialDays} gratis dagen zijn om, dus met dit account kun je niet meer inloggen. Abonneren voor €${Cloud.price} per maand komt binnenkort.</div>` : ''}
+      body: `${removed ? `<div class="auth-note"><b>Dit account is verwijderd</b>Met dit account kun je niet meer inloggen. Denk je dat dit niet klopt? Neem dan contact met ons op.</div>` : ''}${expired ? `<div class="auth-note"><b>Je proefperiode is voorbij</b>De ${Cloud.trialDays} gratis dagen zijn om, dus met dit account kun je niet meer inloggen. Abonneren voor €${Cloud.priceEx} per maand excl. btw (€${Cloud.price} incl. btw) komt binnenkort.</div>` : ''}
         <form novalidate>${field('lemail', 'E-mailadres', 'email', 'autocomplete="email" inputmode="email" placeholder="naam@voorbeeld.nl" required')}
         ${field('lpw', 'Wachtwoord', 'password', 'autocomplete="current-password" required')}
         <a class="auth-forgot" href="#/wachtwoord">Wachtwoord vergeten?</a>

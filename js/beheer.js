@@ -99,12 +99,12 @@ const Beheer = (() => {
   const BAK = SVG('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>');
   const STOP = SVG('<circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/>');
   const isMe = a => Cloud.user && a.email && a.email.toLowerCase() === String(Cloud.user.email || '').toLowerCase();
-  /* hoe lang loopt het nog: balkje (proef van 14 dagen, betaald per maand) */
+  /* hoe lang loopt het nog: balkje (proef van 7 dagen, betaald per maand) */
   function looptijd(a) {
     const now = Date.now();
     if (a.state === 'lifetime') return `<div class="bh-life"><i class="bh-tic">${Ico.mini('diamant')}</i><span><b>Lifetime</b><small>sinds ${dt(a.lifetimeSince)}, hoeft nooit meer te betalen</small></span></div>`;
     if (a.state === 'verlopen') return `<div class="bh-time off"><div class="bh-tl"><span>Verlopen</span><b>${dt(Math.max(a.paid, a.trial))}</b></div><div class="bh-track"><span style="width:0"></span></div></div>`;
-    const end = a.state === 'betaald' ? a.paid : a.trial, span = a.state === 'betaald' ? 31 * DAY : 14 * DAY;
+    const end = a.state === 'betaald' ? a.paid : a.trial, span = a.state === 'betaald' ? 31 * DAY : 7 * DAY;
     const pct = Math.max(4, Math.min(100, (end - now) / span * 100)), d = Math.max(0, Math.ceil((end - now) / DAY));
     return `<div class="bh-time${d <= 3 ? ' bijna' : ''}"><div class="bh-tl"><span>${a.state === 'betaald' ? 'Betaald tot' : 'Proef tot'} ${dt(end)}</span><b>${d === 1 ? 'nog 1 dag' : d > 400 ? 'nog jaren' : `nog ${d} dagen`}</b></div><div class="bh-track"><span style="width:${pct}%"></span></div></div>`;
   }
@@ -118,7 +118,7 @@ const Beheer = (() => {
       ${isMe(a) ? '<p class="bh-hint">Dit is een tweede account met het e-mailadres van beheer, waarschijnlijk van het oude beheeraccount. Je kunt het verwijderen (zet de blokkade dan uit).</p>' : ''}
       ${looptijd(a)}
       ${a.kids.length || a.seen ? `<div class="bh-foot">${a.kids.length ? `<div class="bh-kids">${a.kids.map(k => `<span>${esc(k.naam || '?')}<em>gr ${esc(String(k.groep || '?'))}</em></span>`).join('')}</div>` : '<span></span>'}${a.seen ? `<span class="bh-seen"><i></i>Actief ${dt(a.seen, 1)}</span>` : ''}</div>` : ''}
-      ${a.state === 'lifetime' ? '' : `<div class="bh-qa">${qa('proef', Ico.mini('klok'), 'Proef +14 d', '')}${qa('maand', Ico.mini('kalender'), 'Betaald +1 mnd', '')}${qa('life', Ico.mini('diamant'), 'Lifetime', '', 'gold')}</div>`}
+      ${a.state === 'lifetime' ? '' : `<div class="bh-qa">${qa('proef', Ico.mini('klok'), 'Proef +7 d', '')}${qa('maand', Ico.mini('kalender'), 'Betaald +1 mnd', '')}${qa('life', Ico.mini('diamant'), 'Lifetime', '', 'gold')}</div>`}
       <div class="bh-dz">${a.state === 'lifetime' ? dz('lifeuit', STOP, 'Lifetime intrekken') : ''}${a.state === 'proef' ? dz('proefstop', STOP, 'Proef stoppen') : ''}${a.state !== 'lifetime' && a.paid > Date.now() ? dz('stop', STOP, 'Betaling stoppen') : ''}${dz('wis', BAK, 'Verwijderen')}</div></div>`;
   }
   function accounts() {
@@ -450,7 +450,7 @@ const Beheer = (() => {
     const ts = F.Timestamp.fromMillis;
     if (card.dataset.acc) {
       const x = D.acc.find(z => z.id === card.dataset.acc), now = Date.now();
-      if (a === 'proef') await save('accounts', x.id, { trialEndsAt: ts(Math.max(now, x.trial) + 14 * DAY) });
+      if (a === 'proef') await save('accounts', x.id, { trialEndsAt: ts(Math.max(now, x.trial) + 7 * DAY) });
       if (a === 'life') { if (!await ask(`${esc(x.email || 'Dit account')} een lifetime-abonnement geven? Diegene hoeft dan nooit meer te betalen.`, 'Lifetime geven', 'Annuleren')) return false; await save('accounts', x.id, { lifetime: true, lifetimeSince: ts(now), paidUntil: ts(Date.parse('2099-12-31T00:00:00Z')) }); }
       if (a === 'lifeuit') { if (!await ask(`Lifetime van ${esc(x.email || 'dit account')} intrekken? Diegene heeft dan meteen geen toegang meer (tenzij de proefperiode nog loopt).`, 'Intrekken', 'Annuleren')) return false; await save('accounts', x.id, { lifetime: false, paidUntil: ts(now) }); }
       if (a === 'proefstop') { if (!await ask(`Proefperiode van ${esc(x.email || 'dit account')} nu stoppen? Diegene kan dan niet meer inloggen, maar de gegevens blijven bewaard.`, 'Stoppen', 'Annuleren')) return false; await save('accounts', x.id, { trialEndsAt: ts(now) }); }
