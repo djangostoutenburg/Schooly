@@ -31,7 +31,7 @@ const Cloud = (() => {
       const st = await this.fetchStatus();
       /* beheeraccounts houden altijd toegang (zie SLIMZY_CONFIG.beheer en firestore.rules) */
       if (!st.access && (cfg.beheer || []).includes(this.user.uid)) st.access = true;
-      if (!st.access) { await this.signOut(true); this.notice = 'verlopen'; if (!quiet) throw new Error('verlopen'); return false; }
+      if (!st.access) { const why = st.removed ? 'verwijderd' : 'verlopen'; await this.signOut(true); this.notice = why; if (!quiet) throw new Error(why); return false; }
       await this.load();
       return true;
     },
@@ -39,6 +39,12 @@ const Cloud = (() => {
     async fetchStatus() {
       const made = new Date(this.user.metadata && this.user.metadata.creationTime || Date.now()).getTime();
       const st = { trial_ends_at: new Date(made + this.trialDays * day).toISOString(), paid_until: null, now: new Date().toISOString() };
+      /* door de beheerder verwijderd (of e-mailadres geblokkeerd)? dan geen toegang en ook geen nieuwe proefperiode */
+      try {
+        const em = String(this.user.email || '').toLowerCase();
+        const [a, b] = await Promise.all([F.getDoc(F.doc(this.db, 'verwijderd', this.user.uid)), em ? F.getDoc(F.doc(this.db, 'blokkade', em)) : null]);
+        if (a.exists() || (b && b.exists())) { st.removed = true; st.access = false; this.status = st; return st; }
+      } catch (e) { }
       try {
         const ref = F.doc(this.db, 'accounts', this.user.uid), snap = await F.getDoc(ref);
         if (snap.exists()) {
@@ -148,7 +154,7 @@ const Cloud = (() => {
         /* geen toegang meer (proefperiode voorbij)? dan uitloggen */
         if (e && e.code === 'permission-denied') {
           const st = await this.fetchStatus().catch(() => null);
-          if (st && !st.access) { this.pending = false; this.notice = 'verlopen'; await this.signOut(true); App.go('#/inloggen'); }
+          if (st && !st.access) { this.pending = false; this.notice = st.removed ? 'verwijderd' : 'verlopen'; await this.signOut(true); App.go('#/inloggen'); }
         }
       }
     }
@@ -167,6 +173,7 @@ const Cloud = (() => {
     [/operation-not-allowed|configuration-not-found|admin-restricted/i, 'Inloggen met e-mail staat nog niet aan. Zet in Firebase bij Authentication de methode E-mail/wachtwoord aan.'],
     [/unauthorized-domain|requests-from-referer/i, 'Deze website mag nog niet inloggen. Voeg het adres toe in Firebase bij Authentication, Instellingen, Geautoriseerde domeinen.'],
     [/verlopen/, 'Je proefperiode van 14 dagen is voorbij. Met dit account kun je niet meer inloggen.'],
+    [/verwijderd/, 'Dit account is verwijderd. Denk je dat dit niet klopt? Neem dan contact met ons op.'],
     [/network-request-failed|fetch|network|load failed/i, 'Geen verbinding. Controleer je internet en probeer het opnieuw.'],
     [/link in de mail/, 'Gebruik de link in de mail om een nieuw wachtwoord te kiezen.']
   ];
@@ -225,10 +232,10 @@ const Cloud = (() => {
   App.vInloggen = function (m) {
     if (!Cloud.on) return this.go('#/profiles');
     if (Cloud.user) return this.go('#/profiles');
-    const expired = Cloud.notice === 'verlopen'; Cloud.notice = '';
+    const expired = Cloud.notice === 'verlopen', removed = Cloud.notice === 'verwijderd'; Cloud.notice = '';
     shell(m, {
       title: 'Inloggen', sub: 'Log in met het e-mailadres van je account.',
-      body: `${expired ? `<div class="auth-note"><b>Je proefperiode is voorbij</b>De ${Cloud.trialDays} gratis dagen zijn om, dus met dit account kun je niet meer inloggen. Abonneren voor €${Cloud.price} per maand komt binnenkort.</div>` : ''}
+      body: `${removed ? `<div class="auth-note"><b>Dit account is verwijderd</b>Met dit account kun je niet meer inloggen. Denk je dat dit niet klopt? Neem dan contact met ons op.</div>` : ''}${expired ? `<div class="auth-note"><b>Je proefperiode is voorbij</b>De ${Cloud.trialDays} gratis dagen zijn om, dus met dit account kun je niet meer inloggen. Abonneren voor €${Cloud.price} per maand komt binnenkort.</div>` : ''}
         <form novalidate>${field('lemail', 'E-mailadres', 'email', 'autocomplete="email" inputmode="email" placeholder="naam@voorbeeld.nl" required')}
         ${field('lpw', 'Wachtwoord', 'password', 'autocomplete="current-password" required')}
         <a class="auth-forgot" href="#/wachtwoord">Wachtwoord vergeten?</a>

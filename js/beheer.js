@@ -24,7 +24,7 @@ const Beheer = (() => {
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
   }
   async function load() {
-    const [accounts, data, meldingen, opzeggingen, reviews] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
+    const [accounts, data, meldingen, opzeggingen, reviews, verwijderd] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews', 'verwijderd'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
     if (!accounts && !meldingen && !reviews) { const e = new Error('geen toegang'); e.code = 'permission-denied'; throw e; }
     const byId = new Map((data || []).map(d => [d.id, d]));
     const now = Date.now();
@@ -34,7 +34,7 @@ const Beheer = (() => {
         state: paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
     }).sort((x, y) => y.made - x.made);
     const byTime = (x, y) => ms(y.when) - ms(x.when);
-    D = { acc, meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
+    D = { acc, weg: (verwijderd || []).sort(byTime), meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
   }
 
   /* ---------- de onderdelen ---------- */
@@ -59,13 +59,18 @@ const Beheer = (() => {
   function accRow(a) {
     return `<div class="bh-card" data-acc="${esc(a.id)}"><div class="bh-row"><b class="bh-mail">${esc(a.email || '(nog geen gegevens)')}</b>${badge(a.state)}</div>
       <div class="bh-meta"><span>Aangemaakt ${dt(a.made)}</span><span>${a.state === 'betaald' ? `Betaald tot ${dt(a.paid)}` : `Proef tot ${dt(a.trial)}`}</span><span>${a.kids.length} ${a.kids.length === 1 ? 'kind' : 'kinderen'}${a.kids.length ? ': ' + a.kids.map(k => `${esc(k.naam || '?')} (gr ${k.groep || '?'})`).join(', ') : ''}</span>${a.seen ? `<span>Laatst actief ${dt(a.seen, 1)}</span>` : ''}</div>
-      <div class="bh-acts"><button data-a="proef">Proef +14 dagen</button><button data-a="maand">Betaald +1 maand</button>${a.paid > Date.now() ? '<button data-a="stop" class="warn">Betaling stoppen</button>' : ''}</div></div>`;
+      <div class="bh-acts"><button data-a="proef">Proef +14 dagen</button>${a.state === 'proef' ? '<button data-a="proefstop" class="warn">Proef stoppen</button>' : ''}<button data-a="maand">Betaald +1 maand</button>${a.paid > Date.now() ? '<button data-a="stop" class="warn">Betaling stoppen</button>' : ''}<button data-a="wis" class="warn">Verwijderen</button></div></div>`;
   }
   function accounts() {
     const s = q.toLowerCase(), list = D.acc.filter(a => !s || a.email.toLowerCase().includes(s) || a.id.toLowerCase().includes(s) || a.kids.some(k => String(k.naam || '').toLowerCase().includes(s)));
     return `<input class="field bh-search" id="bhq" placeholder="Zoek op e-mail of naam van een kind" value="${esc(q)}">
       <p class="bh-count">${list.length} van ${D.acc.length} accounts</p>
-      <div class="bh-list">${list.map(accRow).join('') || '<p class="bh-empty">Niets gevonden.</p>'}</div>`;
+      <div class="bh-list">${list.map(accRow).join('') || '<p class="bh-empty">Niets gevonden.</p>'}</div>
+      ${D.weg.length ? `<h3>Verwijderde accounts (${D.weg.length})</h3>
+        ${D.weg.some(w => w.auth !== 'gewist') ? '<p class="bh-note">Bij "Login nog in Firebase" staat het e-mailadres nog in Firebase Authentication. Diegene kan niet meer inloggen, maar wil je het helemaal weg hebben, wis het dan daar, of installeer de serverfunctie (zie functions/LEESMIJ.md); dan gaat dat vanzelf.</p>' : ''}
+        <div class="bh-list">${D.weg.map(w => `<div class="bh-card done" data-weg="${esc(w.id)}"><div class="bh-row"><b class="bh-mail">${esc(w.email || w.id)}</b><span class="bh-badge ${w.auth === 'gewist' ? 'verlopen' : 'open'}">${w.auth === 'gewist' ? 'Helemaal gewist' : w.auth === 'fout' ? 'Login wissen mislukt' : 'Login nog in Firebase'}</span></div>
+          <div class="bh-meta"><span>Verwijderd ${dt(w.when, 1)}</span>${w.door ? `<span>Door ${esc(w.door)}</span>` : ''}${w.blok ? '<span>E-mailadres geblokkeerd</span>' : ''}${w.authFout ? `<span>${esc(w.authFout)}</span>` : ''}</div>
+          <div class="bh-acts"><button data-a="terug">${w.blok ? 'Blokkade opheffen' : 'Uit de lijst halen'}</button></div></div>`).join('')}</div>` : ''}`;
   }
   function meldingen() {
     if (!D.meldingen.length) return '<p class="bh-empty">Nog geen meldingen. Mooi zo!</p>';
@@ -104,6 +109,8 @@ const Beheer = (() => {
     if (card.dataset.acc) {
       const x = D.acc.find(z => z.id === card.dataset.acc), now = Date.now();
       if (a === 'proef') await save('accounts', x.id, { trialEndsAt: ts(Math.max(now, x.trial) + 14 * DAY) });
+      if (a === 'proefstop') { if (!await ask(`Proefperiode van ${esc(x.email || 'dit account')} nu stoppen? Diegene kan dan niet meer inloggen, maar de gegevens blijven bewaard.`, 'Stoppen', 'Annuleren')) return false; await save('accounts', x.id, { trialEndsAt: ts(now) }); }
+      if (a === 'wis') { const blok = await confirmWipe(x); if (blok === null) return false; await wipe(x, blok); }
       if (a === 'maand') { const d = new Date(Math.max(now, x.paid)); d.setMonth(d.getMonth() + 1); await save('accounts', x.id, { paidUntil: ts(d.getTime()) }); }
       if (a === 'stop') { if (!await ask(`Betaling van ${esc(x.email)} nu stoppen? Het account heeft dan meteen geen toegang meer (tenzij de proefperiode nog loopt).`, 'Stoppen', 'Annuleren')) return false; await save('accounts', x.id, { paidUntil: ts(now) }); }
     }
@@ -111,12 +118,40 @@ const Beheer = (() => {
       if (a === 'weg') { if (!await ask('Deze melding verwijderen?', 'Verwijderen', 'Annuleren')) return false; await F.deleteDoc(F.doc(Cloud.db, 'meldingen', card.dataset.mel)); }
       else await save('meldingen', card.dataset.mel, { handled: a === 'klaar' });
     }
+    if (card.dataset.weg) {
+      const w = D.weg.find(z => z.id === card.dataset.weg);
+      if (!await ask(w.blok ? `Blokkade van ${esc(w.email || w.id)} opheffen? Met dit e-mailadres kan dan weer een nieuw account met proefperiode worden gemaakt.` : 'Uit de lijst met verwijderde accounts halen?', 'Ja', 'Annuleren')) return false;
+      if (w.email) { try { await F.deleteDoc(F.doc(Cloud.db, 'blokkade', String(w.email).toLowerCase())); } catch (e) { } }
+      await F.deleteDoc(F.doc(Cloud.db, 'verwijderd', w.id));
+    }
     if (card.dataset.opz) await save('opzeggingen', card.dataset.opz, { verwerkt: a === 'klaar' });
     if (card.dataset.rev) {
       if (a === 'weg') { if (!await ask('Deze review verwijderen?', 'Verwijderen', 'Annuleren')) return false; await F.deleteDoc(F.doc(Cloud.db, 'reviews', card.dataset.rev)); }
       else await save('reviews', card.dataset.rev, { approved: a === 'ok' });
     }
     return true;
+  }
+
+  /* ---------- een account helemaal verwijderen ---------- */
+  function confirmWipe(x) {
+    return new Promise(res => {
+      const ov = h(`<div class="code-ov lg-ov"><div class="panel center pop-in narrow lg-sheet">${Art.owl('sad', 80)}<h2>Account verwijderen?</h2>
+        <p class="muted"><b>${esc(x.email || x.id)}</b>${x.kids.length ? ` met ${x.kids.length === 1 ? '1 kind' : x.kids.length + ' kinderen'}` : ''}. Alle gegevens worden gewist: voortgang, review en opzegging. Inloggen kan daarna niet meer. Dit kun je niet ongedaan maken.</p>
+        <label class="toggle bh-blok"><input type="checkbox" id="bhblok" checked> E-mailadres blokkeren (geen nieuwe proefperiode)</label>
+        <div class="btn-grid"><button class="btn" data-n>Annuleren</button><button class="btn danger" data-y>Verwijderen</button></div></div></div>`);
+      document.body.appendChild(ov);
+      const done = v => { ov.remove(); res(v); };
+      $('[data-n]', ov).onclick = () => done(null);
+      $('[data-y]', ov).onclick = () => done($('#bhblok', ov).checked);
+      ov.onclick = e => { if (e.target === ov) done(null); };
+    });
+  }
+  async function wipe(x, blok) {
+    const del = c => F.deleteDoc(F.doc(Cloud.db, c, x.id)).catch(e => { if (!/not-found/.test(e && e.code || '')) throw e; });
+    /* eerst de markering, zodat de app diegene meteen buitensluit; de serverfunctie wist daarna de login */
+    await F.setDoc(F.doc(Cloud.db, 'verwijderd', x.id), { email: x.email || '', door: Cloud.user.email || '', blok: !!(blok && x.email), auth: 'wachten', when: F.serverTimestamp() });
+    if (blok && x.email) await F.setDoc(F.doc(Cloud.db, 'blokkade', x.email.toLowerCase()), { uid: x.id, when: F.serverTimestamp() });
+    for (const c of ['app_data', 'reviews', 'opzeggingen', 'accounts']) await del(c);
   }
 
   /* ---------- de pagina ---------- */

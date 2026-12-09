@@ -15,12 +15,26 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // verwijderd/<uid>: door de beheerder verwijderde accounts. Zo'n account komt niet meer binnen.
+    // De serverfunctie (functions/index.js) wist daarna ook de login en zet auth op 'gewist'.
+    match /verwijderd/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if isAdmin();
+    }
+    // blokkade/<e-mailadres in kleine letters>: met dit adres kan geen nieuwe proefperiode starten.
+    match /blokkade/{email} {
+      allow get: if request.auth != null && 'email' in request.auth.token && request.auth.token.email.lower() == email;
+      allow read, write: if isAdmin();
+    }
+
     // accounts/<uid>: einde van de proefperiode (en later: betaald tot).
     // De app maakt dit één keer aan; daarna kan alleen de beheerder (via de console) het wijzigen.
     match /accounts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow read, update: if isAdmin();
+      allow read, update, delete: if isAdmin();
       allow create: if request.auth != null && request.auth.uid == uid
+        && !exists(/databases/$(database)/documents/verwijderd/$(uid))
+        && !('email' in request.auth.token && exists(/databases/$(database)/documents/blokkade/$(request.auth.token.email.lower())))
         && request.resource.data.keys().hasOnly(['trialEndsAt', 'createdAt'])
         && request.resource.data.trialEndsAt is timestamp
         && request.resource.data.trialEndsAt <= request.time + duration.value(15, 'd');
@@ -42,13 +56,13 @@ service cloud.firestore {
     // je eigen gegevens mag je altijd wissen (account verwijderen), ook als de proefperiode voorbij is
     match /app_data/{uid} {
       allow delete: if request.auth != null && request.auth.uid == uid;
-      allow read: if isAdmin();
+      allow read, delete: if isAdmin();
     }
 
     // opzeggingen/<uid>: het abonnement opzeggen vanuit het ouderportaal. De beheerder ziet dit in de console.
     match /opzeggingen/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow read, update: if isAdmin();
+      allow read, update, delete: if isAdmin();
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'reden', 'tot', 'when'])
         && request.resource.data.reden is string && request.resource.data.reden.size() <= 300;
