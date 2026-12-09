@@ -22,6 +22,7 @@
     ['Welke vakken zitten erin?', 'Rekenen, taal, spelling, Engels en wereldoriëntatie, met in totaal meer dan zestig onderwerpen.'],
     ['Kan ik meerdere kinderen toevoegen?', 'Ja. Met één account voor de ouder maak je voor elk kind een eigen figuur, eventueel met een geheime inlogcode. Dat valt allemaal onder hetzelfde abonnement.'],
     ['Waar worden de gegevens bewaard?', 'In je eigen account, beveiligd opgeslagen in de EU. Alleen jij kunt erbij, en je kunt op elk apparaat inloggen en verder gaan waar je was.'],
+    ['Kan ik Slimzy als app gebruiken?', 'Ja. Slimzy is een web-app: je zet hem zonder app store op je beginscherm. Op een iPhone of iPad doe je dat in Safari via het deel-icoon en <b>Zet op beginscherm</b>. Op Android tik je in Chrome op het menu en kies je <b>App installeren</b>. Daarna opent Slimzy als gewone app.'],
     ['Werkt het zonder internet?', 'Ja. Als je eenmaal bent ingelogd, kun je ook zonder internet oefenen. Je voortgang wordt opgeslagen zodra er weer verbinding is.']
   ];
   /* gekleurde badges voor de voordelenlijst */
@@ -218,6 +219,8 @@
         <div class="kl-lbtns"><a class="ln-yel" href="#/klas">Les starten</a><a class="kl-lalt" href="#/klas/mee">Meedoen met een code</a></div>
       </div></section>` : ''}
 
+      ${appSection()}
+
       <section class="ln-blk ln-price"><div class="ln-in"><div class="ln-ptxt">
         <h2>Eén abonnement voor het hele gezin</h2>
         <p>Probeer alles 7 dagen gratis. Bevalt het, dan kost Slimzy daarna €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand exclusief btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} inclusief btw).</p></div>
@@ -250,6 +253,7 @@
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });
     $('#lndl', m).onclick = () => this.installApp();
+    const appdl = $('#lnappdl', m); if (appdl) appdl.onclick = () => this.installApp();
     $('[data-faq]', m).onclick = () => scrollToEl($('.ln-faqs', m), 'start', 80);
     if (typeof Reviews !== 'undefined') Reviews.mount(m);
     $('[data-price]', m).onclick = () => scrollToEl($('.ln-price', m), 'start', 80);
@@ -363,6 +367,35 @@
     /* gewoon de app in, met dezelfde overgang als elke andere pagina */
     this.loading = false; Sound.good(); this.go('#/home');
   };
+
+  /* blok "Slimzy als app": downloadknop en uitleg voor iPhone/iPad en Android (web-app, geen app store) */
+  function appSection() {
+    const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /android/i.test(ua);
+    const los = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const sv = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const SHARE = sv('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>');
+    const PLUS = sv('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>');
+    const DOTS = sv('<circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/>');
+    const OK = sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
+    const PHONE = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="10" y="3" width="20" height="34" rx="5" fill="#fff" stroke="#2d2550" stroke-width="3"/><rect x="14" y="9" width="12" height="20" rx="2" fill="#4cc9ff"/><circle cx="20" cy="33" r="1.6" fill="#2d2550"/><path d="M15 11 h4" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>';
+    const TAB = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="5" width="30" height="30" rx="6" fill="#fff" stroke="#2d2550" stroke-width="3"/><rect x="10" y="10" width="20" height="17" rx="2" fill="#22b573"/><circle cx="20" cy="31" r="1.6" fill="#2d2550"/><path d="M12 12 h5" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg>';
+    const card = (key, ic, t, sub, st, mine) => `<div class="ln-os${mine ? ' mine' : ''}">${mine ? '<span class="ln-os-tag">Jouw toestel</span>' : ''}
+      <div class="ln-os-h"><span class="ln-os-ic">${ic}</span><div><b>${t}</b><small>${sub}</small></div></div>
+      <ol>${st.map(([i, x]) => `<li><span class="ln-os-n"></span><span class="ln-os-t">${x}</span><i>${i}</i></li>`).join('')}</ol></div>`;
+    const cards = [
+      card('ios', PHONE, 'iPhone en iPad', 'In Safari', [[SHARE, 'Open deze website in <b>Safari</b> en tik onderin op het <b>deel-icoon</b>'], [PLUS, 'Scrol omlaag en kies <b>Zet op beginscherm</b>'], [OK, 'Tik rechtsboven op <b>Voeg toe</b>. Slimzy staat nu tussen je apps']], ios),
+      card('android', TAB, 'Android', 'In Chrome', [[DOTS, 'Open deze website in <b>Chrome</b> en tik rechtsboven op het <b>menu</b> (drie puntjes)'], [PLUS, 'Kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>'], [OK, 'Tik op <b>Installeren</b>. Slimzy staat nu tussen je apps']], android)];
+    if (android && !ios) cards.reverse();
+    const home = `<div class="ln-home" aria-hidden="true"><div class="ln-home-scr">${['#ff9f43', '#4c9aff', '#a259ff', '#22b573', '#ff5a5f', '#ffd32a', '#00b894', '#f0a92a', '#4cc9ff', '#ff7a59', '#a259ff', '#22b573', '#ffd32a', '#4c9aff', '#ff5a5f', '#00b894'].map((c, k) => k === 5 ? `<span class="ln-home-me"><i>${Art.owl('happy', 40)}</i><small>Slimzy</small></span>` : `<span style="--c:${c}"><i></i></span>`).join('')}</div></div>`;
+    return `<section class="ln-blk ln-app" id="lnapp"><div class="ln-in">
+      <div class="ln-app-top">${home}<div class="ln-app-txt">
+        <h2>Slimzy als app op je telefoon of tablet</h2>
+        <p>Zet Slimzy met een paar tikken op je beginscherm. Je hoeft niets te downloaden uit een app store: de app opent op het hele scherm, start snel en werkt ook zonder internet.</p>
+        ${los ? `<p class="ln-app-ok"><i>${OK}</i>Je gebruikt Slimzy al als app.</p>` : `<button class="ln-yel big ln-appbtn" id="lnappdl"><i>${DL}</i>App downloaden</button><small class="ln-app-sm">Gratis · voor iPhone, iPad en Android</small>`}
+      </div></div>
+      <div class="ln-oss">${cards.join('')}</div>
+    </div></section>`;
+  }
 
   /* knop "App downloaden": installeren als web-app (of uitleg per toestel) */
   App.installApp = async function () {
