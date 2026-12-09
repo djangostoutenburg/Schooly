@@ -288,6 +288,7 @@ const Samen = (() => {
     const [view, a] = (location.hash.slice(2) || '').split('/');
     if (view !== 'samen') { if (G) leave(); return _route.apply(this, arguments); }
     if (!Store.profile || (typeof Cloud !== 'undefined' && Cloud.on && (!Cloud.ready || !Cloud.user))) return _route.apply(this, arguments);
+    if (typeof Slim !== 'undefined' && Slim.over(Store.profile)) { if (G) leave(); return this.go('#/pauze'); }
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
     Speech.stop(); this.prevView = 'samen'; this.underCover = false; this.started = true; this.say = null;
     document.body.dataset.view = 'samen';

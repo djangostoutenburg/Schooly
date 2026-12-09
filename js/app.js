@@ -629,6 +629,7 @@ const App = {
     const p = Store.profile;
     m.innerHTML = `${head('Spellenpark', 'Speel, leer en verdien munten!', Art.icons.spellen, '#e84393')}
       ${typeof Samen !== 'undefined' ? `<a class="panel sm-gamecard" href="#/samen"><span class="sm-gc-art">${Art.kidHead(p.look, 54)}${Art.owl('cheer', 64)}${Art.kidHead({ ...Art.defaultLook(), shirt: '#ff6b6b' }, 54)}</span><span class="sm-gc-t"><b>Samen spelen</b><small>Race online tegen je klasgenoten</small></span><span class="btn play">Spelen</span></a>` : ''}
+      ${typeof Speelhuis !== 'undefined' ? `<a class="panel sm-gamecard sh-gamecard" href="#/speelhuis"><span class="sm-gc-art sh-gc-art">${Art.kid(p.look, 52)}${Ico.huis}</span><span class="sm-gc-t"><b>Het Speelhuis</b><small>Even ontspannen en kletsen met vrienden</small></span><span class="sh-gc-cost"><i>${Art.icons.munt}</i>${p.huis && p.huis.left > 0 ? `${Math.ceil(p.huis.left / 60)} min` : 'vanaf 20'}</span></a>` : ''}
       <div class="game-grid">${GAMES.map(g => `<a class="game-card" href="#/game/${g.id}" style="--c:${g.color}">
         <span class="gc-top"><i>${Art.game[g.id]}</i></span>
         <span class="gc-body"><b>${g.name}</b><small>${g.desc}</small>
@@ -823,6 +824,11 @@ const App = {
           <br>Tip voor iPhone en iPad: download gratis een natuurlijke Nederlandse stem via Instellingen &gt; Toegankelijkheid &gt; Gesproken materiaal &gt; Stemmen &gt; Nederlands (kies een stem met 'Verbeterd' of 'Premium'). Daarna verschijnt hier de keuze <b>Apparaat (natuurlijk)</b>. Er wordt niets verstuurd.</p>
         <label class="lbl">Tempo</label>
         <div class="chips" id="stempo">${Speech.TEMPO.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${(Store.data.settings.voiceTempo || 'normaal') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+        ${typeof Speelhuis !== 'undefined' ? `<div class="set-sec"><h4>${Ico.mini('huis')} Het Speelhuis</h4>
+          <p class="muted">Een online plek om te ontspannen met vrienden. Speeltijd kost munten die je kind verdient met oefenen (5 minuten voor 20 munten). Er is een scheldfilter: wie scheldt, mag 24 uur niet naar binnen. Telefoonnummers, adressen en links worden tegengehouden. Alleen wie de code van een huis heeft, kan binnenkomen.</p>
+          <label class="toggle"><input type="checkbox" id="shon" ${Store.data.settings.speelhuis !== false ? 'checked' : ''}> Speelhuis aan</label>
+          <label class="toggle"><input type="checkbox" id="shchaton" ${Store.data.settings.speelhuisChat !== false ? 'checked' : ''}> Chatten in het Speelhuis</label>
+          ${p.huis && p.huis.ban > Date.now() ? `<p class="muted"><b>${esc(p.name)}</b> mag tot ${new Date(p.huis.ban).toLocaleString('nl-NL', { weekday: 'long', hour: '2-digit', minute: '2-digit' })} niet in het Speelhuis, omdat er werd gescholden.</p>` : ''}</div>` : ''}
         ${typeof Klas !== 'undefined' && Klas.allowed() ? `<div class="set-sec"><h4>${Ico.mini('bord')} Klas</h4>
           <label class="toggle"><input type="checkbox" id="steach" ${Klas.teaches() ? 'checked' : ''}> Ik geef les (juf of meester)</label>
           <p class="muted">Aan: je kunt in Klas een les geven, huiswerk klaarzetten en het docentenportaal gebruiken. Uit: in Klas kun je alleen meedoen als leerling, met de code van je juf of meester.</p></div>` : ''}
@@ -840,6 +846,8 @@ const App = {
         <button class="btn primary block" id="slock">${Art.icons.slot} Klaar, vergrendelen</button>
         <p class="muted center">Alle gegevens blijven alleen op dit apparaat. Er wordt niets verstuurd.</p></div>`;
     let g = p.group;
+    if ($('#shon', m)) $('#shon', m).onchange = e => { Store.data.settings.speelhuis = e.target.checked; Store.save(); Sound.click(); };
+    if ($('#shchaton', m)) $('#shchaton', m).onchange = e => { Store.data.settings.speelhuisChat = e.target.checked; Store.save(); Sound.click(); };
     if ($('#steach', m)) $('#steach', m).onchange = e => { Store.data.settings.teacher = e.target.checked; Store.save(); Sound.click(); toast(e.target.checked ? 'Lesmodus staat aan. Je vindt hem bij Klas.' : 'Lesmodus staat uit. In Klas kun je nu alleen meedoen.'); };
     $('#ssound', m).onchange = e => { Store.data.settings.sound = e.target.checked; Store.data.settings.haptic = e.target.checked; Store.save(); if (e.target.checked) Sound.good(); };
     $('#svoice', m).onclick = e => this.soundTest(e.currentTarget, $('#sndtest', m));
