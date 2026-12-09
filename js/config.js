@@ -18,7 +18,7 @@ window.SLIMZY_CONFIG = {
   publicUrl: 'https://djangostoutenburg.github.io/Schooly/',
   price: '4,99',
   /* beheeraccounts (gebruikers-ID uit Firebase Authentication): zij openen #/beheer. Zet hetzelfde ID ook in firestore.rules bij isAdmin(). */
-  beheer: ['rlPn0KuAB2fJJUCNp6WECSDAaxj1'],
+  beheer: ['i6TNu1fQwRX7PJsQmBssmQitkE62'],
   /* bedrijfsgegevens voor de voorwaarden, privacyverklaring en contactpagina (#/welkom/voorwaarden enz.).
      Vul ze in; zolang een veld leeg is staat er op de website [invullen]. */
   bedrijf: {

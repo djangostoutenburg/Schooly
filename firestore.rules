@@ -7,7 +7,7 @@ service cloud.firestore {
     // Beheerders: gebruikers-ID's uit Firebase Authentication (ook in js/config.js bij beheer).
     // Een extra beheerder? Zet het ID in deze lijst, of maak in de console een document admins/<uid> aan.
     function isAdmin() {
-      return request.auth != null && (request.auth.uid in ['rlPn0KuAB2fJJUCNp6WECSDAaxj1']
+      return request.auth != null && (request.auth.uid in ['i6TNu1fQwRX7PJsQmBssmQitkE62']
         || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
     match /admins/{uid} {
