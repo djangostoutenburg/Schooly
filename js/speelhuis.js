@@ -1271,7 +1271,7 @@ const Speelhuis = (() => {
         <span class="sh-iprice"><i>${Art.icons.munt}</i>${F.price}</span></button>`; };
     const mine = () => houseRooms(p);
     const rcard = (id, big) => { const R = room(id), cost = roomPrice(id), have = mine().includes(id), day = id === dayId();
-      return `<button class="sh-room ${big ? 'big' : ''} ${have ? 'have' : p.coins < cost ? 'poor' : ''}" data-r="${id}">${day ? '<em class="nw-badge">Kamer van vandaag</em>' : ''}<span class="sh-rprev">${roomPic(id)}</span>
+      return `<button class="sh-rcard ${big ? 'big' : ''} ${have ? 'have' : p.coins < cost ? 'poor' : ''}" data-r="${id}">${day ? '<em class="nw-badge">Kamer van vandaag</em>' : ''}<span class="sh-rprev">${roomPic(id)}</span>
         <span class="sh-rtxt"><b>${esc(R.name)}</b><small>${have ? 'Deze kamer is van jou!' : day ? 'Nieuw vandaag! Daarna blijft hij in de winkel.' : id.startsWith('dag') ? `Kamer van ${esc(R.day || 'een eerdere dag')}` : 'Altijd te koop'}</small>
         ${have ? `<span class="sh-iprice own">${Ico.mini('check')}Van jou</span>` : `<span class="sh-iprice"><i>${Art.icons.munt}</i>${cost}</span>`}</span></button>`; };
     const paint = () => {
