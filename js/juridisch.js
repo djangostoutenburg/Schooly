@@ -188,6 +188,10 @@ const Legal = (() => {
   const longDate = d => new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
   function portal() {
     if (typeof Cloud === 'undefined' || !Cloud.user || (Cloud.beheer && Cloud.beheer())) return '';
+    if (Cloud.lifetime && Cloud.lifetime()) return `<div class="set-sec"><h4>${Ico.mini('kalender')} Abonnement</h4><p class="lg-done">${Ico.mini('check')}Je hebt een lifetime-abonnement. Je hoeft nooit meer te betalen.</p>
+        <p class="lg-plinks"><a href="#/welkom/voorwaarden">Voorwaarden</a><a href="#/welkom/privacy">Privacy</a></p></div>
+      <div class="set-sec danger-zone"><h4>Account verwijderen</h4><p class="muted">Hiermee verwijder je je account, alle kinderen met hun voortgang en je review. Dit kun je niet ongedaan maken.</p>
+        <button class="btn danger" id="lgdel">Account verwijderen</button></div>`;
     const st = Store.data.settings || {}, paid = Cloud.paid(), until = Cloud.status && Cloud.status.paid_until;
     const sub = !paid ? `<p class="muted">Je zit in de gratis proefperiode. Je hoeft niets op te zeggen: de proefperiode stopt vanzelf en er wordt niets afgeschreven.</p>`
       : st.opgezegd ? `<p class="lg-done">${Ico.mini('check')}Opgezegd op ${longDate(st.opgezegd)}. Je abonnement stopt${until ? ` op ${longDate(until)}` : ' aan het einde van de betaalde maand'}. Er wordt daarna niets meer afgeschreven.</p>`

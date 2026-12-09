@@ -53,6 +53,7 @@ const Cloud = (() => {
           const d = snap.data();
           if (d.trialEndsAt && d.trialEndsAt.toDate) st.trial_ends_at = d.trialEndsAt.toDate().toISOString();
           if (d.paidUntil && d.paidUntil.toDate) st.paid_until = d.paidUntil.toDate().toISOString();
+          if (d.lifetime) st.lifetime = true;
         } else {
           await F.setDoc(ref, { trialEndsAt: F.Timestamp.fromMillis(made + this.trialDays * day), createdAt: F.serverTimestamp() });
         }
@@ -66,6 +67,7 @@ const Cloud = (() => {
       return Math.max(0, Math.ceil((new Date(this.status.trial_ends_at).getTime() - Date.now()) / day));
     },
     beheer() { return !!(this.status && this.status.beheer); },
+    lifetime() { return !!(this.status && this.status.lifetime && this.paid()); },
     paid() { return !!(this.status && this.status.paid_until && new Date(this.status.paid_until) > new Date()); },
 
     async signUp(email, password) {

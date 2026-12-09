@@ -30,8 +30,8 @@ const Beheer = (() => {
     const now = Date.now();
     const acc = (accounts || []).map(a => {
       const d = byId.get(a.id) || {}, paid = ms(a.paidUntil), trial = ms(a.trialEndsAt);
-      return { ...a, email: d.email || '', kids: Array.isArray(d.kinderen) ? d.kinderen : [], seen: ms(d.updatedAt), paid, trial, made: ms(a.createdAt),
-        state: (CFG.beheer || []).includes(a.id) ? 'beheer' : paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
+      return { ...a, lifetimeSince: ms(a.lifetimeSince), email: d.email || '', kids: Array.isArray(d.kinderen) ? d.kinderen : [], seen: ms(d.updatedAt), paid, trial, made: ms(a.createdAt),
+        state: (CFG.beheer || []).includes(a.id) ? 'beheer' : a.lifetime && paid > now ? 'lifetime' : paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
     }).sort((x, y) => y.made - x.made);
     const byTime = (x, y) => ms(y.when) - ms(x.when);
     const NAMES = ['accounts', 'voortgang en e-mailadressen', 'meldingen', 'opzeggingen', 'reviews', 'verwijderde accounts'];
@@ -48,7 +48,7 @@ const Beheer = (() => {
     const openM = D.meldingen.filter(m => !m.handled).length, openO = D.opzeggingen.filter(o => !o.verwerkt).length, openR = D.reviews.filter(r => !r.approved).length;
     const loopt = A.filter(a => a.state === 'proef' && a.trial - now < 3 * DAY);
     return `<div class="bh-stats">
-        ${stat(A.length, 'accounts', '#6c4ef2', 'accounts')}${stat(cnt('proef'), 'in proefperiode', '#4c9aff', 'accounts')}${stat(cnt('betaald'), 'betalend', '#22b573', 'accounts')}${stat(cnt('verlopen'), 'verlopen', '#9a94b5', 'accounts')}
+        ${stat(A.length, 'accounts', '#6c4ef2', 'accounts')}${stat(cnt('proef'), 'in proefperiode', '#4c9aff', 'accounts')}${stat(cnt('betaald'), 'betalend', '#22b573', 'accounts')}${cnt('lifetime') ? stat(cnt('lifetime'), 'lifetime', '#f0a92a', 'accounts') : ''}${stat(cnt('verlopen'), 'verlopen', '#9a94b5', 'accounts')}
         ${stat(nieuw, 'nieuw deze week', '#ff9f43', 'accounts')}${stat(kids, 'kinderen', '#a259ff', 'accounts')}</div>
       <h3>Te doen</h3>
       <div class="bh-todo">
@@ -58,12 +58,12 @@ const Beheer = (() => {
       ${loopt.length ? `<h3>Proefperiode stopt binnen 3 dagen</h3><div class="bh-list">${loopt.map(accRow).join('')}</div>` : ''}
       <p class="bh-note">Bedrag per maand bij ${cnt('betaald')} betalende ${cnt('betaald') === 1 ? 'account' : 'accounts'}: <b>€${(cnt('betaald') * parseFloat(String(CFG.price || '4,99').replace(',', '.'))).toFixed(2).replace('.', ',')}</b></p>`;
   }
-  const badge = s => `<span class="bh-badge ${s}">${{ betaald: 'Betalend', proef: 'Proef', verlopen: 'Verlopen', beheer: 'Beheer, gratis' }[s]}</span>`;
+  const badge = s => `<span class="bh-badge ${s}">${{ betaald: 'Betalend', proef: 'Proef', verlopen: 'Verlopen', beheer: 'Beheer, gratis', lifetime: 'Lifetime' }[s]}</span>`;
   function accRow(a) {
     if (a.state === 'beheer') return `<div class="bh-card" data-acc="${esc(a.id)}"><div class="bh-row"><b class="bh-mail">${esc(a.email || (Cloud.user && Cloud.user.uid === a.id ? Cloud.user.email : '') || 'Beheeraccount')}</b>${badge('beheer')}</div><div class="bh-meta"><span>Beheeraccount: hoeft nooit te betalen en telt niet mee in het overzicht.</span></div></div>`;
     return `<div class="bh-card" data-acc="${esc(a.id)}"><div class="bh-row"><b class="bh-mail">${esc(a.email || '(nog geen gegevens)')}</b>${badge(a.state)}</div>
-      <div class="bh-meta"><span>Aangemaakt ${dt(a.made)}</span><span>${a.state === 'betaald' ? `Betaald tot ${dt(a.paid)}` : `Proef tot ${dt(a.trial)}`}</span><span>${a.kids.length} ${a.kids.length === 1 ? 'kind' : 'kinderen'}${a.kids.length ? ': ' + a.kids.map(k => `${esc(k.naam || '?')} (gr ${k.groep || '?'})`).join(', ') : ''}</span>${a.seen ? `<span>Laatst actief ${dt(a.seen, 1)}</span>` : ''}</div>
-      <div class="bh-acts"><button data-a="proef">Proef +14 dagen</button>${a.state === 'proef' ? '<button data-a="proefstop" class="warn">Proef stoppen</button>' : ''}<button data-a="maand">Betaald +1 maand</button>${a.paid > Date.now() ? '<button data-a="stop" class="warn">Betaling stoppen</button>' : ''}<button data-a="wis" class="warn">Verwijderen</button></div></div>`;
+      <div class="bh-meta"><span>Aangemaakt ${dt(a.made)}</span><span>${a.state === 'lifetime' ? `Lifetime sinds ${dt(a.lifetimeSince)}` : a.state === 'betaald' ? `Betaald tot ${dt(a.paid)}` : `Proef tot ${dt(a.trial)}`}</span><span>${a.kids.length} ${a.kids.length === 1 ? 'kind' : 'kinderen'}${a.kids.length ? ': ' + a.kids.map(k => `${esc(k.naam || '?')} (gr ${k.groep || '?'})`).join(', ') : ''}</span>${a.seen ? `<span>Laatst actief ${dt(a.seen, 1)}</span>` : ''}</div>
+      <div class="bh-acts">${a.state === 'lifetime' ? '<button data-a="lifeuit" class="warn">Lifetime intrekken</button>' : `<button data-a="proef">Proef +14 dagen</button>${a.state === 'proef' ? '<button data-a="proefstop" class="warn">Proef stoppen</button>' : ''}<button data-a="maand">Betaald +1 maand</button><button data-a="life" class="gold">Lifetime</button>${a.paid > Date.now() ? '<button data-a="stop" class="warn">Betaling stoppen</button>' : ''}`}<button data-a="wis" class="warn">Verwijderen</button></div></div>`;
   }
   function accounts() {
     const s = q.toLowerCase(), list = D.acc.filter(a => !s || a.email.toLowerCase().includes(s) || a.id.toLowerCase().includes(s) || a.kids.some(k => String(k.naam || '').toLowerCase().includes(s)));
@@ -113,6 +113,8 @@ const Beheer = (() => {
     if (card.dataset.acc) {
       const x = D.acc.find(z => z.id === card.dataset.acc), now = Date.now();
       if (a === 'proef') await save('accounts', x.id, { trialEndsAt: ts(Math.max(now, x.trial) + 14 * DAY) });
+      if (a === 'life') { if (!await ask(`${esc(x.email || 'Dit account')} een lifetime-abonnement geven? Diegene hoeft dan nooit meer te betalen.`, 'Lifetime geven', 'Annuleren')) return false; await save('accounts', x.id, { lifetime: true, lifetimeSince: ts(now), paidUntil: ts(Date.parse('2099-12-31T00:00:00Z')) }); }
+      if (a === 'lifeuit') { if (!await ask(`Lifetime van ${esc(x.email || 'dit account')} intrekken? Diegene heeft dan meteen geen toegang meer (tenzij de proefperiode nog loopt).`, 'Intrekken', 'Annuleren')) return false; await save('accounts', x.id, { lifetime: false, paidUntil: ts(now) }); }
       if (a === 'proefstop') { if (!await ask(`Proefperiode van ${esc(x.email || 'dit account')} nu stoppen? Diegene kan dan niet meer inloggen, maar de gegevens blijven bewaard.`, 'Stoppen', 'Annuleren')) return false; await save('accounts', x.id, { trialEndsAt: ts(now) }); }
       if (a === 'wis') { const blok = await confirmWipe(x); if (blok === null) return false; await wipe(x, blok); }
       if (a === 'maand') { const d = new Date(Math.max(now, x.paid)); d.setMonth(d.getMonth() + 1); await save('accounts', x.id, { paidUntil: ts(d.getTime()) }); }
