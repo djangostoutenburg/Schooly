@@ -1577,11 +1577,13 @@ const Speelhuis = (() => {
   /* jouw kamers en de kamerwinkel (elke dag een nieuwe kamer) */
   function roomsPanel(p) {
     remember(p);
+    /* meer dan 6 kamers: dan veeg je opzij, zodat de pagina niet te lang wordt */
+    const rl = n => n > 6 ? `<p class="sh-rlhint">${Ico.mini('veeg')}Veeg opzij voor alle ${n} kamers</p><div class="sh-rl scroll">` : '<div class="sh-rl">';
     const mine = houseRooms(p), dId = dayId(), dR = room(dId), have = id => mine.includes(id);
     const left = (() => { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.ceil((e - n) / 36e5); return h <= 1 ? 'nog maar even' : `nog ${h} uur`; })();
     const card = (id, cost, extra = '') => { const R = room(id); return `<div class="sh-rc ${extra}">${extra ? `<span class="sh-new">Nieuw vandaag</span>` : ''}<span class="sh-navi">${roomPic(id)}</span><b>${R.name}</b>${have(id) ? `<span class="sh-own">${Ico.mini('check')}Van jou</span>` : `<button class="sh-roombuy ${p.coins < cost ? 'cant' : ''}" data-id="${id}" data-cost="${cost}"><i>${Art.icons.munt}</i>${cost}</button>`}${extra ? `<small>${have(id) ? 'Je hebt de kamer van vandaag!' : 'Nieuw vandaag! Daarna blijft hij in de winkel.'}</small>` : ''}</div>`; };
-    return `<div class="panel sh-rooms"><h3>Jouw kamers <small>${mine.length}</small></h3><p class="muted">Als je een huis maakt, kunnen je vrienden in al jouw kamers komen.</p><div class="sh-rl">${mine.map(id => `<div class="sh-rc"><span class="sh-navi">${roomPic(id, undefined, places(p)[id])}</span><b>${room(id).name}</b></div>`).join('')}</div></div>
-      <div class="panel sh-rooms sh-shop"><h3>${Ico.mini('huis')}Kamers kopen</h3><p class="muted">Koop nieuwe kamers met je munten. Elke dag komt er een nieuwe kamer bij, en die blijft daarna te koop.</p><div class="sh-rl">${card(dId, dR.price || DAYPRICE, 'day')}${SHOP.map(([id, c]) => card(id, c)).join('')}${oldRooms(p).map(id => card(id, roomPrice(id))).join('')}</div></div>`;
+    return `<div class="panel sh-rooms"><h3>Jouw kamers <small>${mine.length}</small></h3><p class="muted">Als je een huis maakt, kunnen je vrienden in al jouw kamers komen.</p>${rl(mine.length)}${mine.map(id => `<div class="sh-rc"><span class="sh-navi">${roomPic(id, undefined, places(p)[id])}</span><b>${room(id).name}</b></div>`).join('')}</div></div>
+      <div class="panel sh-rooms sh-shop"><h3>${Ico.mini('huis')}Kamers kopen</h3><p class="muted">Koop nieuwe kamers met je munten. Elke dag komt er een nieuwe kamer bij, en die blijft daarna te koop.</p>${rl(1 + SHOP.length + oldRooms(p).length)}${card(dId, dR.price || DAYPRICE, 'day')}${SHOP.map(([id, c]) => card(id, c)).join('')}${oldRooms(p).map(id => card(id, roomPrice(id))).join('')}</div></div>`;
   }
   /* het huis vervangt de pagina in de geschiedenis: terug (vegen) gaat dan niet weer het huis in */
   const toHuis = () => location.replace('#/speelhuis/huis');
