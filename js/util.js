@@ -639,3 +639,30 @@ const Scroller = {
   to(top, smooth) { const e = this.el; if (smooth) e.scrollTo({ top, behavior: 'smooth' }); else e.scrollTop = top; },
   on(fn) { document.addEventListener('scroll', fn, { passive: true, capture: true }); return () => document.removeEventListener('scroll', fn, { capture: true }); }
 };
+
+/* ---------- Zuinig: de telefoon niet warm laten worden ----------
+   1. Animaties die niet in beeld zijn staan op pauze (klasse zz-off).
+   2. Raak je 25 seconden niets aan, dan gaat de versiering (eindeloze animaties) op pauze. Een tik en alles beweegt weer.
+      Poppetjes in het Speelhuis (.sh-av), alles met .keep-anim en eenmalige animaties (zoals een lont) lopen gewoon door. */
+const Zuinig = (() => {
+  const IDLE = 25000, SEL = '#main .panel, #main .quest, #main svg:not(svg svg), .sh-store .sh-item, .sh-store .sh-rcard, .sh-store .sh-sday, .kl-modal svg:not(svg svg)';
+  let last = Date.now(), idle = false, timer = 0;
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('zz-off', !e.isIntersecting)), { rootMargin: '150px' }) : null;
+  const scan = () => { timer = 0; if (!io) return; io.disconnect(); document.querySelectorAll(SEL).forEach(el => io.observe(el)); };
+  const later = () => { if (!timer) timer = setTimeout(scan, 250); };
+  /* ook de SVG-animaties (draaiende platen, vliegende vlinders) gaan op pauze */
+  const smil = on => document.querySelectorAll('svg').forEach(s => { if (!s.ownerSVGElement && s.pauseAnimations && s.querySelector('animate,animateMotion,animateTransform')) try { on ? s.unpauseAnimations() : s.pauseAnimations(); } catch (e) { } });
+  /* alleen animaties die eindeloos doorgaan (versiering); een lont of een ster die eenmalig opspringt loopt gewoon door */
+  let held = [];
+  const hold = () => { held = (document.getAnimations ? document.getAnimations() : []).filter(a => { try { const t = a.effect && a.effect.target; return a.playState === 'running' && a.effect.getTiming().iterations === Infinity && t && !(t.closest && t.closest('.sh-av, .keep-anim')); } catch (e) { return false; } }); held.forEach(a => { try { a.pause(); } catch (e) { } }); };
+  const release = () => { held.forEach(a => { try { if (a.playState === 'paused') a.play(); } catch (e) { } }); held = []; };
+  const wake = () => { last = Date.now(); if (idle) { idle = false; document.body.classList.remove('zz-idle'); release(); smil(true); } };
+  const start = () => {
+    new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+    ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(t => addEventListener(t, wake, { passive: true, capture: true }));
+    setInterval(() => { if (!idle && Date.now() - last > IDLE && !document.hidden) { idle = true; document.body.classList.add('zz-idle'); hold(); smil(false); } }, 5000);
+    scan();
+  };
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  return { wake, scan, get idle() { return idle; } };
+})();

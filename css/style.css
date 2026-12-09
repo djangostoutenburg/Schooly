@@ -59,7 +59,7 @@ body[data-view="parents"] .container, body[data-view="play"] .container, body[da
 #hudwrap { position: sticky; top: 0; z-index: 30; transition: background .25s, box-shadow .25s; view-transition-name: hud; }
 #hudwrap.away { transform: translateY(-115%); pointer-events: none; }
 #hudwrap { transition: background .25s, box-shadow .25s, transform .3s cubic-bezier(.3, .7, .3, 1); }
-#hudwrap.scrolled { background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 2px 0 rgba(43, 42, 74, .06); }
+#hudwrap.scrolled { background: rgba(255, 255, 255, .94); box-shadow: 0 2px 0 rgba(43, 42, 74, .06); }
 #main { view-transition-name: main; }
 #navwrap { view-transition-name: nav; position: relative; z-index: 30; }
 #scene { view-transition-name: scene; }
@@ -3106,7 +3106,7 @@ body.sh-in #topbar, body.sh-in #navwrap, body.sh-in #hudwrap { display: none !im
 /* speelhuis: in- en uitzoomen */
 .sh-view { position: relative; flex: 1; min-height: 0; display: flex; }
 .sh-stage.drag, .sh-stage.drag .sh-world { cursor: grabbing; }
-.sh-zoom { position: absolute; right: 10px; top: 10px; z-index: 5; display: flex; flex-direction: column; gap: 6px; background: rgba(34, 28, 64, .55); padding: 6px; border-radius: 18px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.sh-zoom { position: absolute; right: 10px; top: 10px; z-index: 5; display: flex; flex-direction: column; gap: 6px; background: rgba(34, 28, 64, .7); padding: 6px; border-radius: 18px; }
 .sh-zoom button { width: 42px; height: 42px; border: 0; border-radius: 13px; background: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .28); display: grid; place-items: center; padding: 5px; cursor: pointer; transition: transform .12s, opacity .2s; -webkit-tap-highlight-color: transparent; }
 .sh-zoom button .ico { width: 30px; height: 30px; }
 .sh-zoom button:active { transform: translateY(2px) scale(.94); box-shadow: 0 1px 0 rgba(0, 0, 0, .28); }
@@ -3286,7 +3286,7 @@ body.sh-storeopen #toast { z-index: 400; }
   mask: linear-gradient(#000, #000) 0 0 / 100% 18px no-repeat, radial-gradient(16px 16px at 50% 0, #000 98%, transparent 100%) 0 18px / 32px 16px repeat-x; }
 .sh-sscroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .sh-swrap { max-width: 980px; margin: 0 auto; padding: 0 16px calc(env(safe-area-inset-bottom) + 28px); }
-.sh-stabs { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 6px 16px 14px; scrollbar-width: none; scroll-padding: 0 16px; background: rgba(230, 243, 255, .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.sh-stabs { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 6px 16px 14px; scrollbar-width: none; scroll-padding: 0 16px; background: rgba(230, 243, 255, .9); }
 .sh-stabs::-webkit-scrollbar { display: none; }
 .sh-stabs button { flex: none; display: flex; align-items: center; gap: 7px; border: 0; cursor: pointer; font: inherit; font-weight: 600; color: var(--ink); background: #fff; border-radius: 16px; padding: 6px 14px 6px 6px; box-shadow: 0 5px 0 rgba(43, 42, 74, .12); transition: transform .12s, background .2s, color .2s; }
 .sh-stabs button i { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 11px; background: #f1eefc; overflow: hidden; }
@@ -3390,3 +3390,10 @@ body.sh-storeopen #toast { z-index: 400; }
 .sh-rl.scroll > * { scroll-snap-align: start; }
 @media (max-width: 600px) { .sh-rl.scroll { grid-template-columns: none; grid-template-rows: repeat(3, auto); grid-auto-columns: calc((100% - 10px) / 2); } }
 .sh-rl.scroll { padding-top: 16px; margin-top: -8px; }
+
+/* ---------- zuinig: de telefoon niet warm laten worden ----------
+   Kleine plaatjes (kamers, meubels) staan stil: alleen grote plaatjes en de kamer waar je in bent bewegen.
+   Wat niet in beeld is, of als je een tijdje niets aanraakt, staat op pauze. */
+.sh-navi *, .sh-rprev *, .sh-iprev *, .sh-hprev *, .sh-fprev *, .sh-inv *, .sh-newsf *, .sh-stabs i *, .sh-qpic *, .sh-fpic *, .sh-newsroom * { animation: none !important; }
+.zz-off, .zz-off * { animation-play-state: paused !important; }
+.sh-hero-art { cursor: pointer; } .sh-hero-art.rust *, .sh-hero-art.rust { animation: none !important; }

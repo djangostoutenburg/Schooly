@@ -635,7 +635,10 @@ const Speelhuis = (() => {
   const inv = p => H(p).inv || (H(p).inv = {});
   const places = p => H(p).place || (H(p).place = {});
   /* een plaatje van één meubel (voor de winkel en je opslag) */
-  function furniPic(f) {
+  /* plaatjes worden onthouden: dan hoeven ze niet steeds opnieuw getekend te worden (sneller) */
+  const PICS = new Map(), keep = (k, make) => { let v = PICS.get(k); if (v === undefined) { v = make(); if (PICS.size > 400) PICS.clear(); PICS.set(k, v); } return v; };
+  function furniPic(f) { return keep('f:' + f, () => furniPic0(f)); }
+  function furniPic0(f) {
     const F = FURNI[f]; if (!F) return '';
     if (F.wall) return `<svg viewBox="-34 -34 68 68" aria-hidden="true"><g transform="matrix(1 .5 0 1 0 -4)">${F.base.draw(F.c)}</g></svg>`;
     const x = 4, y = 4, h = F.base.h || 80, x0 = OX - F.d * TW - 10, x1 = OX + F.w * TW + 10, yb = OY + (8 + F.w + F.d) * TH + 8, yt = OY + 8 * TH - h - 6;
@@ -710,9 +713,11 @@ const Speelhuis = (() => {
   }
   const itemSvg = (it, i, live) => { const c = [live && (it.spots || it.area) ? 'sh-it' : '', it.pi != null ? 'sh-pi' : ''].filter(Boolean).join(' '); return `<g ${c ? `class="${c}" data-i="${i}"` : ''}${it.pi != null ? ` data-p="${it.pi}"` : ''}>${DRAW[it.k](it)}</g>`; };
   /* een plaatje van de hele kamer (voor het startscherm en de kamerlijst) */
-  function roomPic(id, vb = '56 4 688 504', own) {
+  function roomPic(id, vb = '56 4 688 504', own) { return keep('r:' + id + '|' + vb + '|' + (own && own.length ? JSON.stringify(own) : ''), () => roomPic0(id, vb, own)); }
+  function roomPic0(id, vb, own) {
     const R = own ? live(id, own) : room(id), items = R.items.map((it, i) => [zOf(it), itemSvg(it, i)]).sort((a, b) => a[0] - b[0]).map(a => a[1]).join('');
-    return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${roomBg(R)}${items}</svg>`;
+    /* een plaatje staat stil: vlinders en vuurvliegjes vliegen niet (dat scheelt veel rekenwerk) */
+    return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${roomBg(R)}${items}</svg>`.replace(/<animateMotion dur="[\d.]+s" repeatCount="indefinite"/g, '<animateMotion dur="0.01s" fill="freeze"');
   }
   /* de kamer om in te spelen: elk meubel een eigen laag, zodat je er voor of achter kunt lopen */
   const roomLive = R => `<svg class="sh-bg" viewBox="0 0 ${WW} ${WH}" width="${WW}" height="${WH}">${roomBg(R)}<polygon class="sh-mark" points=""/><polygon class="sh-hov" points=""/></svg>`
@@ -1613,6 +1618,9 @@ const Speelhuis = (() => {
     presence(); paintFriends(); pinAll(m);
     $('#shfshop', m).onclick = () => { Sound.click(); shopModal(() => App.route()); };
     fitHero(m); requestAnimationFrame(() => fitHero(m));
+    /* de plaat bovenaan: de poppetjes dansen even en staan daarna stil (zuinig); tik erop en ze dansen weer */
+    const hero = $('.sh-hero-art', m);
+    if (hero) { let rt; const dance = () => { hero.classList.remove('rust'); clearTimeout(rt); rt = setTimeout(() => hero.classList.add('rust'), 5000); }; hero.onclick = () => { Sound.click(); dance(); }; dance(); }
     const onR = () => { if (!m.isConnected || !$('.sh-hero-art', m)) return removeEventListener('resize', onR); fitHero(m); }; addEventListener('resize', onR);
     $$('.sh-roombuy', m).forEach(b => b.onclick = async () => { if (await buyRoom(b.dataset.id, b)) App.route(); });
     const toShop = () => shopModal(() => App.route());
