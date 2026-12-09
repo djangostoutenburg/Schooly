@@ -627,8 +627,8 @@ const Speelhuis = (() => {
   const FCATS = [['zit', 'Zitten'], ['tafel', 'Tafels en kasten'], ['slaap', 'Slapen'], ['licht', 'Lampen'], ['plant', 'Planten'], ['spel', 'Spelen'], ['eten', 'Eten en snoep'], ['dier', 'Dieren'], ['kleed', 'Vloerkleden'], ['muur', 'Aan de muur'], ['extra', 'Bijzonder']];
   const fDraw = (f, x, y) => { const F = FURNI[f]; return F.wall ? F.base.draw(F.c) : (F.rug ? '' : shadowF(x, y, F.w, F.d)) + F.base.draw(x, y, F.c); };
   /* de dagwinkel: elke dag 20 andere meubels (die niet altijd in de winkel liggen) */
-  function dayFurni() {
-    const d = dayId(), r = seeded(+d.slice(3) % 233280), pool = Object.values(FURNI).filter(F => !F.vast).map(F => F.id);
+  function dayFurni(d = dayId()) {
+    const r = seeded(+d.slice(3) % 233280), pool = Object.values(FURNI).filter(F => !F.vast).map(F => F.id);
     const out = []; while (out.length < 20 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
     return out;
   }
@@ -1203,11 +1203,20 @@ const Speelhuis = (() => {
   }
 
   /* ---------- kamers kopen ---------- */
-  const roomPrice = id => id === dayId() ? (room(id).price || DAYPRICE) : ((SHOP.find(r => r[0] === id) || [])[1] || 0);
+  /* wat nieuw was blijft daarna in de winkel: we onthouden welke dagen je hebt gezien */
+  function remember(p) {
+    const h = H(p), d = dayId(); h.dagen = Array.isArray(h.dagen) ? h.dagen.filter(x => /^dag\d{8}$/.test(x)) : [];
+    if (h.dagen.includes(d)) return;
+    h.dagen.push(d); if (h.dagen.length > 400) h.dagen.splice(0, h.dagen.length - 400);
+    const fs = new Set(Array.isArray(h.fseen) ? h.fseen : []); dayFurni(d).forEach(f => fs.add(f)); h.fseen = [...fs].filter(f => FURNI[f]);
+    Store.save();
+  }
+  const oldRooms = p => (H(p).dagen || []).filter(id => id !== dayId() && room(id)).reverse();
+  const roomPrice = id => /^dag\d{8}$/.test(id) ? (room(id).price || DAYPRICE) : ((SHOP.find(r => r[0] === id) || [])[1] || 0);
   async function buyRoom(id, from) {
     const p = Store.profile, R = room(id), cost = roomPrice(id); if (!R || !cost) return false;
     if (houseRooms(p).includes(id)) { toast(`De ${R.name} is al van jou!`); return false; }
-    if (id.startsWith('dag') && id !== dayId()) { Sound.bad(); toast('Deze kamer is niet meer te koop.'); return false; }
+    if (id.startsWith('dag') && id !== dayId() && !(H(p).dagen || []).includes(id)) { Sound.bad(); toast('Deze kamer is niet te koop.'); return false; }
     if (p.coins < cost) { Sound.bad(); toast(`Je hebt nog ${cost - p.coins} munten tekort voor de ${R.name}. Oefen nog even!`); return false; }
     if (!await ask(`Wil je de <b>${esc(R.name)}</b> kopen voor <b>${cost} munten</b>?`, 'Kopen!', 'Nee')) return false;
     owned(p).push(id); p.coins -= cost; Store.save(); Sound.good(); try { App.updateTop(); } catch (e) { }
@@ -1219,13 +1228,14 @@ const Speelhuis = (() => {
   const seenToday = p => H(p).nieuw === dayId();
   function todayCard(p) {
     if (!p || !on()) return '';
+    remember(p);
     const id = dayId(), R = room(id), have = houseRooms(p).includes(id);
     return `<a class="quest nieuw sh-qroom" href="#/speelhuis/winkel"><span class="q-ic sh-qpic">${roomPic(id)}</span><span class="q-txt"><b>Nieuwe kamer${seenToday(p) ? '' : '<em class="nw-badge">Nieuw</em>'}</b><small>${esc(R.name)} · ${have ? 'Is van jou!' : `<i class="q-coin">${Art.icons.munt}</i>${R.price} munten`}</small></span><span class="go">Kijk</span></a>`;
   }
   function newsModal(p, toShop) {
     const id = dayId(), R = room(id), fs = dayFurni().slice(0, 5); H(p).nieuw = id; Store.save();
     const b = modal(`<div class="sh-news"><span class="nw-badge">Nieuw vandaag</span><h2>Er is weer iets nieuws in het Speelhuis!</h2>
-      <div class="sh-newsroom">${roomPic(id)}</div><b class="sh-newsname">${esc(R.name)}</b><small class="muted">De kamer van vandaag. Alleen vandaag te koop voor ${R.price} munten!</small>
+      <div class="sh-newsroom">${roomPic(id)}</div><b class="sh-newsname">${esc(R.name)}</b><small class="muted">De kamer van vandaag. Nu te koop voor ${R.price} munten!</small>
       <div class="sh-newsf">${fs.map(f => `<span>${furniPic(f)}</span>`).join('')}<em>+20 nieuwe meubels</em></div>
       <div class="sh-askb"><button class="btn" data-n>Later</button><button class="btn play" data-y>Naar de winkel</button></div></div>`, 'sh-newsbox');
     $('[data-n]', b).onclick = () => { Sound.click(); b.remove(); };
@@ -1234,6 +1244,7 @@ const Speelhuis = (() => {
 
   /* ---------- de meubelwinkel ---------- */
   function shopModal(after, startTab = 'dag') {
+    if (Store.profile) remember(Store.profile);
     const p = Store.profile, left = (() => { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.ceil((e - n) / 36e5); return h <= 1 ? 'nog maar even' : `nog ${h} uur`; })();
     const REP = { zit: 'fauteuil-paars', tafel: 'ladekast-geel', slaap: 'bed-blauw', licht: 'lavalamp-rood', plant: 'plant', spel: 'arcade', eten: 'snoepautomaat', dier: 'kat', kleed: 'rondkleed-geel', muur: 'schilderij-geel', extra: 'schatkist' };
     const old = $('.sh-store'); if (old) old.remove();
@@ -1241,7 +1252,7 @@ const Speelhuis = (() => {
     box.innerHTML = `<div class="sh-stop"><div class="sh-sbar">
         <button class="round-btn back" id="shsx" aria-label="Terug">${Art.icons.terug}</button>
         <span class="bh-ic sh-sic">${Ico.meubel}</span>
-        <div class="sh-stxt"><h1>Winkel</h1><p>Kamers en meubels voor je huis</p></div>
+        <div class="sh-stxt"><h1>Winkel</h1><p>Kamers en meubels</p></div>
         <span class="sh-scoins" id="shcoinsw"><i>${Art.icons.munt}</i><b id="shcoins">${p.coins}</b></span></div>
         <div class="sh-awning" aria-hidden="true"></div></div>
       <div class="sh-sscroll" id="shbody"><div class="sh-swrap">
@@ -1261,22 +1272,24 @@ const Speelhuis = (() => {
     const mine = () => houseRooms(p);
     const rcard = (id, big) => { const R = room(id), cost = roomPrice(id), have = mine().includes(id), day = id === dayId();
       return `<button class="sh-room ${big ? 'big' : ''} ${have ? 'have' : p.coins < cost ? 'poor' : ''}" data-r="${id}">${day ? '<em class="nw-badge">Kamer van vandaag</em>' : ''}<span class="sh-rprev">${roomPic(id)}</span>
-        <span class="sh-rtxt"><b>${esc(R.name)}</b><small>${day ? (have ? 'Deze kamer is van jou!' : `Alleen vandaag te koop, ${left}`) : have ? 'Deze kamer is van jou' : 'Altijd te koop'}</small>
+        <span class="sh-rtxt"><b>${esc(R.name)}</b><small>${have ? 'Deze kamer is van jou!' : day ? 'Nieuw vandaag! Daarna blijft hij in de winkel.' : id.startsWith('dag') ? `Kamer van ${esc(R.day || 'een eerdere dag')}` : 'Altijd te koop'}</small>
         ${have ? `<span class="sh-iprice own">${Ico.mini('check')}Van jou</span>` : `<span class="sh-iprice"><i>${Art.icons.munt}</i>${cost}</span>`}</span></button>`; };
     const paint = () => {
       const I = inv(p), c = $('#shcontent', box);
       if (tab === 'dag') {
         const ids = dayFurni();
-        c.innerHTML = `<div class="sh-sday"><div><b>Elke dag nieuw: een kamer en 20 meubels!</b><small>Alleen vandaag te koop</small></div><span class="sh-sclock">${Ico.mini('klok')}Nieuwe spullen over ${left.replace('nog ', '')}</span></div>
+        c.innerHTML = `<div class="sh-sday"><div><b>Elke dag nieuw: een kamer en 20 meubels!</b><small>Daarna blijven ze gewoon in de winkel</small></div><span class="sh-sclock">${Ico.mini('klok')}Weer nieuwe spullen over ${left.replace('nog ', '')}</span></div>
           ${rcard(dayId(), 1)}
           <h3 class="sh-shead">Nieuwe meubels van vandaag<small>${ids.length} stuks</small></h3><div class="sh-sgrid">${ids.map(f => card(f, I)).join('')}</div>
-          <p class="muted sh-snote">Morgen staan hier weer een andere kamer en 20 andere meubels. De gewone meubels en kamers vind je altijd in de andere tabbladen.</p>`;
+          <p class="muted sh-snote">Morgen staan hier weer een andere kamer en 20 andere meubels. Wat je vandaag ziet, kun je later nog kopen: de kamer bij Kamers en de meubels bij hun eigen soort.</p>`;
       } else if (tab === 'kamers') {
         const have = mine();
+        const olds = oldRooms(p);
         c.innerHTML = `<h3 class="sh-shead">Kamers<small>Je hebt er ${have.length}</small></h3><div class="sh-rgrid">${rcard(dayId())}${SHOP.map(([id]) => rcard(id)).join('')}</div>
-          <p class="muted sh-snote">Elke dag is er een nieuwe kamer te koop: een danszaal, een snoepwinkel, een speeltuin, een ridderzaal en nog veel meer. Kom morgen weer kijken!</p>`;
+          ${olds.length ? `<h3 class="sh-shead">Kamers van eerdere dagen<small>${olds.length}</small></h3><div class="sh-rgrid">${olds.map(id => rcard(id)).join('')}</div>` : ''}
+          <p class="muted sh-snote">Elke dag komt er een nieuwe kamer bij: een danszaal, een snoepwinkel, een speeltuin, een ridderzaal en nog veel meer. Kamers die je hebt gezien, blijven hier altijd te koop.</p>`;
       } else {
-        const ids = Object.values(FURNI).filter(F => F.vast && F.cat === tab).sort((x, y) => x.price - y.price).map(F => F.id);
+        const seen = new Set(H(p).fseen || []), ids = Object.values(FURNI).filter(F => F.cat === tab && (F.vast || seen.has(F.id))).sort((x, y) => x.price - y.price).map(F => F.id);
         c.innerHTML = `<h3 class="sh-shead">${FCATS.find(x => x[0] === tab)[1]}<small>Altijd te koop</small></h3><div class="sh-sgrid">${ids.map(f => card(f, I)).join('')}</div>`;
       }
       $$('[data-r]', c).forEach(b => b.onclick = async () => {
@@ -1563,11 +1576,12 @@ const Speelhuis = (() => {
   }
   /* jouw kamers en de kamerwinkel (elke dag een nieuwe kamer) */
   function roomsPanel(p) {
+    remember(p);
     const mine = houseRooms(p), dId = dayId(), dR = room(dId), have = id => mine.includes(id);
     const left = (() => { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.ceil((e - n) / 36e5); return h <= 1 ? 'nog maar even' : `nog ${h} uur`; })();
-    const card = (id, cost, extra = '') => { const R = room(id); return `<div class="sh-rc ${extra}">${extra ? `<span class="sh-new">Nieuw vandaag</span>` : ''}<span class="sh-navi">${roomPic(id)}</span><b>${R.name}</b>${have(id) ? `<span class="sh-own">${Ico.mini('check')}Van jou</span>` : `<button class="sh-roombuy ${p.coins < cost ? 'cant' : ''}" data-id="${id}" data-cost="${cost}"><i>${Art.icons.munt}</i>${cost}</button>`}${extra ? `<small>${have(id) ? 'Je hebt de kamer van vandaag!' : `Alleen vandaag te koop, ${left}`}</small>` : ''}</div>`; };
+    const card = (id, cost, extra = '') => { const R = room(id); return `<div class="sh-rc ${extra}">${extra ? `<span class="sh-new">Nieuw vandaag</span>` : ''}<span class="sh-navi">${roomPic(id)}</span><b>${R.name}</b>${have(id) ? `<span class="sh-own">${Ico.mini('check')}Van jou</span>` : `<button class="sh-roombuy ${p.coins < cost ? 'cant' : ''}" data-id="${id}" data-cost="${cost}"><i>${Art.icons.munt}</i>${cost}</button>`}${extra ? `<small>${have(id) ? 'Je hebt de kamer van vandaag!' : 'Nieuw vandaag! Daarna blijft hij in de winkel.'}</small>` : ''}</div>`; };
     return `<div class="panel sh-rooms"><h3>Jouw kamers <small>${mine.length}</small></h3><p class="muted">Als je een huis maakt, kunnen je vrienden in al jouw kamers komen.</p><div class="sh-rl">${mine.map(id => `<div class="sh-rc"><span class="sh-navi">${roomPic(id, undefined, places(p)[id])}</span><b>${room(id).name}</b></div>`).join('')}</div></div>
-      <div class="panel sh-rooms sh-shop"><h3>${Ico.mini('huis')}Kamers kopen</h3><p class="muted">Koop nieuwe kamers met je munten. Elke dag is er een nieuwe kamer te koop, maar alleen die dag!</p><div class="sh-rl">${card(dId, dR.price || DAYPRICE, 'day')}${SHOP.map(([id, c]) => card(id, c)).join('')}</div></div>`;
+      <div class="panel sh-rooms sh-shop"><h3>${Ico.mini('huis')}Kamers kopen</h3><p class="muted">Koop nieuwe kamers met je munten. Elke dag komt er een nieuwe kamer bij, en die blijft daarna te koop.</p><div class="sh-rl">${card(dId, dR.price || DAYPRICE, 'day')}${SHOP.map(([id, c]) => card(id, c)).join('')}${oldRooms(p).map(id => card(id, roomPrice(id))).join('')}</div></div>`;
   }
   /* het huis vervangt de pagina in de geschiedenis: terug (vegen) gaat dan niet weer het huis in */
   const toHuis = () => location.replace('#/speelhuis/huis');
@@ -1728,5 +1742,5 @@ const Speelhuis = (() => {
     vStart.call(this, m, a); enter(bi || (from === 'speelhuis' ? 'enter-fade' : 'enter-fwd'));
   };
 
-  return { isBad, isPrivate, get room() { return G; }, get view() { return V; }, leave, ROOMS, FURNI, furniPic, dayFurni, roomOf: room, roomPic, dayId, todayCard };
+  return { isBad, isPrivate, get room() { return G; }, get view() { return V; }, leave, ROOMS, FURNI, furniPic, dayFurni, roomOf: room, roomPic, dayId, todayCard, remember };
 })();
