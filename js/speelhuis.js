@@ -1149,24 +1149,53 @@ const Speelhuis = (() => {
   function shopModal(after) {
     const p = Store.profile, left = (() => { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.ceil((e - n) / 36e5); return h <= 1 ? 'nog maar even' : `nog ${h} uur`; })();
     const REP = { zit: 'fauteuil-paars', tafel: 'ladekast-geel', slaap: 'bed-blauw', licht: 'lavalamp-rood', plant: 'plant', spel: 'arcade', eten: 'snoepautomaat', dier: 'kat', kleed: 'rondkleed-geel', muur: 'schilderij-geel', extra: 'schatkist' };
-    const box = modal(`<div class="sh-shoptop"><div class="sh-shophd"><span class="sh-shopic">${Ico.meubel}</span><h2>Meubelwinkel<small>Richt je kamers in</small></h2><span class="sh-coins"><i>${Art.icons.munt}</i><b id="shcoins">${p.coins}</b></span></div>
-      <div class="sh-tabs"><button class="on" data-t="dag"><i>${Ico.ster}</i>Nieuw vandaag</button>${FCATS.map(([k, t]) => `<button data-t="${k}"><i>${furniPic(REP[k])}</i>${t}</button>`).join('')}</div></div>
-      <div class="sh-shopbody" id="shbody"><p class="sh-shopsub" id="shsub"></p><div class="sh-grid" id="shgrid"></div></div>`, 'sh-shop');
-    let tab = 'dag';
+    const old = $('.sh-store'); if (old) old.remove();
+    const box = document.createElement('div'); box.className = 'sh-store';
+    box.innerHTML = `<div class="sh-stop"><div class="sh-sbar">
+        <button class="round-btn back" id="shsx" aria-label="Terug">${Art.icons.terug}</button>
+        <span class="bh-ic sh-sic">${Ico.meubel}</span>
+        <div class="sh-stxt"><h1>Meubelwinkel</h1><p>Richt je kamers in</p></div>
+        <span class="sh-scoins" id="shcoinsw"><i>${Art.icons.munt}</i><b id="shcoins">${p.coins}</b></span></div>
+        <div class="sh-awning" aria-hidden="true"></div></div>
+      <div class="sh-sscroll" id="shbody"><div class="sh-swrap">
+        <div class="sh-stabs" role="tablist"><button class="on" data-t="dag" role="tab"><i>${Ico.ster}</i>Vandaag</button>${FCATS.map(([k, t]) => `<button data-t="${k}" role="tab"><i>${furniPic(REP[k])}</i>${t}</button>`).join('')}</div>
+        <div id="shcontent"></div></div></div>`;
+    document.body.appendChild(box); document.body.classList.add('sh-storeopen');
+    requestAnimationFrame(() => box.classList.add('in'));
+    let tab = 'dag', gone = false;
+    const close = () => { if (gone) return; gone = true; Sound.click(); box.classList.remove('in'); box.classList.add('out'); document.removeEventListener('keydown', esc_); setTimeout(() => { box.remove(); if (!$('.sh-store')) document.body.classList.remove('sh-storeopen'); }, 260); };
+    const esc_ = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', esc_);
+    $('#shsx', box).onclick = close;
+    const card = (f, I) => { const F = FURNI[f], poor = p.coins < F.price;
+      return `<button class="sh-item ${poor ? 'poor' : ''}" data-f="${f}">${I[f] ? `<em class="sh-have">${I[f]} in opslag</em>` : ''}
+        <span class="sh-iprev">${furniPic(f)}</span><span class="sh-itxt"><b>${esc(F.name)}</b><small>${F.wall ? 'Aan de muur' : F.rug ? 'Vloerkleed' : `${F.w} bij ${F.d} vakjes`}${F.base.use ? ' · te gebruiken' : ''}</small></span>
+        <span class="sh-iprice"><i>${Art.icons.munt}</i>${F.price}</span></button>`; };
     const paint = () => {
-      const I = inv(p), ids = tab === 'dag' ? dayFurni() : Object.values(FURNI).filter(F => F.vast && F.cat === tab).map(F => F.id);
-      $('#shsub', box).innerHTML = tab === 'dag' ? `<b>Elke dag 20 nieuwe meubels!</b> Alleen vandaag te koop, ${left}.` : `<b>${FCATS.find(c => c[0] === tab)[1]}</b> Deze meubels liggen altijd in de winkel.`;
-      $('#shgrid', box).innerHTML = ids.map(f => { const F = FURNI[f]; return `<div class="sh-fc ${tab === 'dag' ? 'day' : ''}"><span class="sh-fpic">${furniPic(f)}</span>${I[f] ? `<em class="sh-have">${I[f]}x</em>` : ''}<b>${esc(F.name)}</b><small>${F.wall ? 'Aan de muur' : F.rug ? 'Vloerkleed' : `${F.w} bij ${F.d}`}${F.base.use ? ' · je kunt het gebruiken' : ''}</small><button class="sh-fbuy ${p.coins < F.price ? 'cant' : ''}" data-f="${f}"><i>${Art.icons.munt}</i>${F.price}</button></div>`; }).join('');
-      $$('.sh-fbuy', box).forEach(b => b.onclick = async () => {
+      const I = inv(p), c = $('#shcontent', box);
+      if (tab === 'dag') {
+        const ids = dayFurni(), top = ids.reduce((a, f) => FURNI[f].price > FURNI[a].price ? f : a, ids[0]), T = FURNI[top];
+        c.innerHTML = `<div class="sh-sday"><div><b>Elke dag 20 nieuwe meubels!</b><small>Alleen vandaag te koop</small></div><span class="sh-sclock">${Ico.mini('klok')}Nieuwe meubels over ${left.replace('nog ', '')}</span></div>
+          <button class="sh-hero ${p.coins < T.price ? 'poor' : ''}" data-f="${top}"><em class="nw-badge">Topper van vandaag</em><span class="sh-hprev">${furniPic(top)}</span>
+            <span class="sh-htxt"><b>${esc(T.name)}</b><small>${T.wall ? 'Hangt aan de muur' : T.rug ? 'Een vloerkleed' : `Neemt ${T.w} bij ${T.d} vakjes in`}${T.base.use ? '. Je kunt het ook gebruiken!' : '.'}</small>${I[top] ? `<em class="sh-have">${I[top]} in opslag</em>` : ''}<span class="sh-iprice"><i>${Art.icons.munt}</i>${T.price}</span></span></button>
+          <h3 class="sh-shead">Ook vandaag in de winkel</h3><div class="sh-sgrid">${ids.filter(f => f !== top).map(f => card(f, I)).join('')}</div>
+          <p class="muted sh-snote">Morgen liggen hier weer 20 andere meubels. De gewone meubels vind je altijd in de andere tabbladen.</p>`;
+      } else {
+        const ids = Object.values(FURNI).filter(F => F.vast && F.cat === tab).sort((x, y) => x.price - y.price).map(F => F.id);
+        c.innerHTML = `<h3 class="sh-shead">${FCATS.find(x => x[0] === tab)[1]}<small>Altijd te koop</small></h3><div class="sh-sgrid">${ids.map(f => card(f, I)).join('')}</div>`;
+      }
+      $$('[data-f]', c).forEach(b => b.onclick = async () => {
         const F = FURNI[b.dataset.f]; if (!F) return;
-        if (p.coins < F.price) { Sound.bad(); toast(`Je hebt ${F.price} munten nodig. Oefen nog even, dan verdien je ze!`); return; }
-        if (!await ask(`${esc(F.name)} kopen voor ${F.price} munten?`, 'Kopen', 'Nee')) return;
+        if (p.coins < F.price) { Sound.bad(); toast(`Je hebt nog ${F.price - p.coins} munten tekort. Oefen nog even, dan verdien je ze!`); return; }
+        if (!await ask(`Wil je <b>${esc(F.name)}</b> kopen voor <b>${F.price} munten</b>?`, 'Kopen!', 'Nee')) return;
         p.coins -= F.price; const I2 = inv(p); I2[F.id] = (I2[F.id] || 0) + 1; Store.save(); Sound.good(); try { App.updateTop(); } catch (e) { }
-        $('#shcoins', box).textContent = p.coins; const cn = box.querySelector('.sh-coins'); cn.classList.remove('pop'); void cn.offsetWidth; cn.classList.add('pop'); toast(`${F.name} staat in je opslag. Zet het neer met Inrichten in je huis!`, 3200);
-        paint(); if (after) after();
+        try { confetti.buy(b); } catch (e) { }
+        $('#shcoins', box).textContent = p.coins; const cn = $('#shcoinsw', box); cn.classList.remove('pop'); void cn.offsetWidth; cn.classList.add('pop');
+        toast(`${F.name} staat in je opslag. Zet het neer met Inrichten in je huis!`, 3200);
+        const y = $('#shbody', box).scrollTop; paint(); $('#shbody', box).scrollTop = y; if (after) after();
       });
     };
-    $$('.sh-tabs button', box).forEach(b => b.onclick = () => { Sound.click(); tab = b.dataset.t; $$('.sh-tabs button', box).forEach(x => x.classList.toggle('on', x === b)); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); paint(); $('#shbody', box).scrollTop = 0; });
+    $$('.sh-stabs button', box).forEach(b => b.onclick = () => { if (b.dataset.t === tab) return; Sound.click(); tab = b.dataset.t; $$('.sh-stabs button', box).forEach(x => x.classList.toggle('on', x === b)); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); paint(); $('#shbody', box).scrollTop = 0; });
     paint();
   }
   function furniPanel(p) {
