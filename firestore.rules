@@ -59,6 +59,12 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
     }
 
+    // facturen/<nummer>: gemaakt door de beheerder. De klant mag zijn eigen facturen lezen.
+    match /facturen/{nr} {
+      allow read, write: if isAdmin();
+      allow get, list: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
     // opzeggingen/<uid>: het abonnement opzeggen vanuit het ouderportaal. De beheerder ziet dit in de console.
     match /opzeggingen/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;

@@ -3855,3 +3855,57 @@ body[data-view="beheer"] #main { max-width: none; padding: 0 !important; view-tr
 .bh-qa small { display: none !important; }
 .bh-qa button { justify-content: center; white-space: nowrap; }
 @media (max-width: 560px) { .bh-qa { grid-template-columns: repeat(3, 1fr); } .bh-qa button { padding: 8px 6px !important; font-size: .8rem; } }
+
+/* beheer: facturen */
+.fa-intro { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; }
+.fa-intro > div { flex: 1; } .fa-intro p { margin: 6px 0 0; color: #5d5680; font-size: .9rem; line-height: 1.5; }
+.fa-demob { flex: none; background: #2d2550 !important; color: #fff !important; padding: 11px 16px !important; border-radius: 10px !important; font-size: .9rem !important; }
+.fa-list { display: grid; }
+.fa-row { display: flex; align-items: center; gap: 14px; background: none; padding: 12px 4px; border-bottom: 1px solid #f0eef5 !important; text-align: left; color: #2d2550; }
+.fa-row:last-child { border-bottom: 0 !important; }
+.fa-row:hover { background: #faf9fd; }
+.fa-nr { font-family: ui-monospace, Menlo, monospace; font-size: .82rem; font-weight: 700; color: #5d5680; background: #f4f3f8; border-radius: 6px; padding: 4px 7px; flex: none; }
+.fa-wie { flex: 1; min-width: 0; display: grid; } .fa-wie b { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fa-wie small { color: #7a7398; font-size: .8rem; }
+.fa-bed { flex: none; } .fa-open { flex: none; color: #4b33c9; font-weight: 700; font-size: .84rem; }
+@media (max-width: 560px) { .fa-intro { flex-direction: column; align-items: stretch; } .fa-open { display: none; } .fa-nr { font-size: .72rem; } }
+
+/* de factuur zelf */
+.fa-ov { position: fixed; inset: 0; z-index: 9000; background: rgba(30, 24, 60, .55); overflow: auto; -webkit-overflow-scrolling: touch; padding: calc(env(safe-area-inset-top) + 64px) 12px 30px; }
+.fa-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; background: #2d2550; color: #fff; font-family: system-ui, -apple-system, sans-serif; }
+.fa-bar button { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: .9rem; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit; }
+.fa-bar .fa-pdf { background: #ffd32a; color: #2d2550; } .fa-bar .fa-pdf svg { width: 18px; height: 18px; }
+.fa-bar .fa-x { background: rgba(255, 255, 255, .15); color: #fff; }
+.fa-doc { position: relative; max-width: 760px; margin: 0 auto; background: #fff; color: #222; border-radius: 6px; padding: 48px 52px; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.5; box-sizing: border-box; }
+.fa-demo { position: absolute; top: 18px; right: 18px; background: #fff1c9; color: #8a5a00; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; padding: 4px 9px; border-radius: 4px; }
+.fa-kop { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; padding-bottom: 24px; border-bottom: 2px solid #2d2550; }
+.fa-logo { display: flex; align-items: center; gap: 10px; } .fa-logo b { display: block; font-size: 22px; color: #2d2550; line-height: 1; } .fa-logo small { color: #777; font-size: 12px; }
+.fa-van { text-align: right; display: grid; font-size: 13px; color: #444; } .fa-van b { color: #222; font-size: 14px; }
+.fa-doc h1 { font-size: 28px; margin: 28px 0 16px; color: #2d2550; letter-spacing: -.01em; }
+.fa-info { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+.fa-info > div { display: grid; } .fa-info small { color: #888; text-transform: uppercase; font-size: 11px; letter-spacing: .08em; font-weight: 700; margin-bottom: 4px; }
+.fa-info dl { display: grid; grid-template-columns: auto auto; gap: 3px 18px; margin: 0; font-size: 13px; } .fa-info dt { color: #888; } .fa-info dd { margin: 0; text-align: right; font-weight: 600; }
+.fa-tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fa-tab th { text-align: right; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #888; border-bottom: 1px solid #ddd; padding: 8px 6px; font-weight: 700; }
+.fa-tab td { text-align: right; padding: 12px 6px; border-bottom: 1px solid #eee; vertical-align: top; white-space: nowrap; }
+.fa-tab th:first-child, .fa-tab td:first-child { text-align: left; white-space: normal; } .fa-tab td small { display: block; color: #888; font-size: 12px; }
+.fa-som { margin: 16px 0 0 auto; width: 280px; max-width: 100%; display: grid; gap: 6px; font-size: 13px; }
+.fa-som div { display: flex; justify-content: space-between; } .fa-som span { color: #666; }
+.fa-tot { border-top: 2px solid #2d2550; padding-top: 8px; margin-top: 4px; font-size: 16px; } .fa-tot span { color: #222 !important; font-weight: 700; }
+.fa-paid { margin: 28px 0 0; background: #f2f8f4; color: #1d5c3a; border-radius: 6px; padding: 10px 14px; font-size: 13px; }
+.fa-voet { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin-top: 36px; padding-top: 14px; border-top: 1px solid #eee; font-size: 11.5px; color: #888; }
+.fa-leeg { background: #fff1c9; color: #8a5a00; padding: 0 4px; border-radius: 3px; }
+@media (max-width: 600px) {
+  .fa-doc { padding: 26px 18px; font-size: 13px; } .fa-kop { flex-direction: column; } .fa-van { text-align: left; }
+  .fa-info { flex-direction: column; } .fa-info dd { text-align: left; }
+  .fa-tab th:nth-child(2), .fa-tab td:nth-child(2), .fa-tab th:nth-child(3), .fa-tab td:nth-child(3) { display: none; }
+  .fa-bar .fa-pdf span { display: none; }
+}
+@media print {
+  body.fa-printing > *:not(.fa-ov) { display: none !important; }
+  body.fa-printing { background: #fff !important; }
+  body.fa-printing .fa-ov { position: static; background: none; padding: 0; overflow: visible; }
+  body.fa-printing .fa-bar, body.fa-printing .fa-demo { display: none !important; }
+  body.fa-printing .fa-doc { box-shadow: none; border-radius: 0; max-width: none; padding: 0; }
+  body.fa-printing .fa-leeg { background: none; }
+  @page { margin: 16mm; }
+}

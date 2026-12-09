@@ -8,7 +8,7 @@ const Beheer = (() => {
   const ms = v => v && v.toDate ? v.toDate().getTime() : v ? new Date(v).getTime() : 0;
   const dt = (v, time) => { const t = ms(v); return t ? new Date(t).toLocaleString('nl-NL', time ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; };
   const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
-  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster']];
+  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['facturen', 'Facturen', 'toets'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster']];
   let D = null, tab = 'overzicht', q = '', filt = 'alle', mon = 0, soort = 'alle';
   const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const onBeheerPage = () => /beheer\.html$/.test(location.pathname);
@@ -24,7 +24,7 @@ const Beheer = (() => {
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
   }
   async function load() {
-    const [accounts, data, meldingen, opzeggingen, reviews, verwijderd] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews', 'verwijderd'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
+    const [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews', 'verwijderd', 'facturen'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
     if (!accounts && !meldingen && !reviews) { const e = new Error('geen toegang'); e.code = 'permission-denied'; throw e; }
     const byId = new Map((data || []).map(d => [d.id, d]));
     const now = Date.now();
@@ -34,9 +34,9 @@ const Beheer = (() => {
         state: (CFG.beheer || []).includes(a.id) ? 'beheer' : a.lifetime && paid > now ? 'lifetime' : paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
     }).sort((x, y) => y.made - x.made);
     const byTime = (x, y) => ms(y.when) - ms(x.when);
-    const NAMES = ['accounts', 'voortgang en e-mailadressen', 'meldingen', 'opzeggingen', 'reviews', 'verwijderde accounts'];
-    const failed = [accounts, data, meldingen, opzeggingen, reviews, verwijderd].map((x, k) => x ? '' : NAMES[k]).filter(Boolean);
-    D = { failed, acc, weg: (verwijderd || []).sort(byTime), meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
+    const NAMES = ['accounts', 'voortgang en e-mailadressen', 'meldingen', 'opzeggingen', 'reviews', 'verwijderde accounts', 'facturen'];
+    const failed = [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen].map((x, k) => x ? '' : NAMES[k]).filter(Boolean);
+    D = { failed, acc, facturen: (facturen || []).sort((x, y) => ms(y.datum) - ms(x.datum)), weg: (verwijderd || []).sort(byTime), meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
   }
 
   /* ---------- de onderdelen ---------- */
@@ -203,7 +203,70 @@ const Beheer = (() => {
       ${stopt.length ? `<div class="bh-panel"><div class="bh-ph"><div><h3>Stopt in ${naam} (opgezegd)</h3><small>Hier komt geen betaling meer van</small></div></div>${stopt.map(x => `<div class="bh-pay stopt"><span class="bh-date"><b>${new Date(x.t).getDate()}</b><small>${new Date(x.t).toLocaleDateString('nl-NL', { month: 'short' }).replace('.', '')}</small></span><div class="bh-who2"><b class="bh-mail">${esc(x.a.email || 'Nog geen gegevens')}</b><small>Loopt af op ${dt(x.t)}</small></div><span class="bh-amt"><b>${euro(0)}</b><small>opgezegd</small></span></div>`).join('')}</div>` : ''}
       <p class="bh-note">${nLife ? `${nLife} lifetime-${nLife === 1 ? 'account betaalt' : 'accounts betalen'} niet meer en ${nLife === 1 ? 'staat' : 'staan'} hier dus niet tussen. ` : ''}Er is nog geen betaaldienst gekoppeld. Dit is een verwachting op basis van "betaald tot" en het einde van de proefperiode, met ${euro(pr)} per maand.</p>`;
   }
-  const PARTS = { overzicht, accounts, betalingen, meldingen, opzeggingen, reviews };
+  /* ---------- facturen ---------- */
+  /* Een factuur per betaalde maand, met btw. Facturen blijven bewaard (ook als een account wordt verwijderd): dat moet 7 jaar voor de belasting. */
+  const B = () => CFG.bedrijf || {};
+  const btwPct = () => { const v = parseFloat(String(B().btwPct ?? 21).replace(',', '.')); return isNaN(v) ? 21 : v; };
+  const r2 = n => Math.round(n * 100) / 100;
+  const bedragen = (incl, pct) => { const ex = r2(incl / (1 + pct / 100)); return { incl: r2(incl), ex, btw: r2(incl - ex) }; };
+  function volgNr() {
+    const y = new Date().getFullYear(), pre = `SLZ-${y}-`;
+    const nrs = (D.facturen || []).map(f => String(f.nummer || f.id)).filter(n => n.startsWith(pre)).map(n => parseInt(n.slice(pre.length), 10) || 0);
+    return pre + String(Math.max(0, ...nrs) + 1).padStart(4, '0');
+  }
+  async function maakFactuur(x, van, tot) {
+    const nummer = volgNr(), f = { nummer, uid: x.id, email: x.email || '', datum: F.Timestamp.fromMillis(Date.now()), van: F.Timestamp.fromMillis(van), tot: F.Timestamp.fromMillis(tot - DAY),
+      omschrijving: 'Slimzy abonnement, 1 maand', bedrag: prijs(), btwPct: btwPct(), status: 'betaald' };
+    await F.setDoc(F.doc(Cloud.db, 'facturen', nummer), f);
+    D.facturen.unshift({ id: nummer, ...f });
+    return f;
+  }
+  const dlang = v => { const t = ms(v); return t ? new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'; };
+  const gegevensOpen = () => ['naam', 'adres', 'kvk', 'btw', 'email', 'iban'].filter(k => !B()[k]);
+  function factuurHTML(f, demo) {
+    const b = B(), v = k => b[k] ? esc(b[k]) : '<span class="fa-leeg">[invullen]</span>', pct = f.btwPct ?? btwPct(), g = bedragen(f.bedrag, pct);
+    const e = n => '€ ' + n.toFixed(2).replace('.', ',');
+    return `<article class="fa-doc">${demo ? '<span class="fa-demo">Voorbeeld</span>' : ''}
+      <header class="fa-kop"><div class="fa-logo">${Art.owl('happy', 54)}<div><b>Slimzy</b><small>Leren met spelletjes</small></div></div>
+        <div class="fa-van"><b>${v('naam')}</b><span>${v('adres')}</span><span>${v('email')}</span></div></header>
+      <h1>Factuur</h1>
+      <div class="fa-info"><div><small>Factuur aan</small><b>${esc(f.klant || f.email || 'Klant')}</b>${f.klant && f.email ? `<span>${esc(f.email)}</span>` : ''}</div>
+        <dl><dt>Factuurnummer</dt><dd>${esc(f.nummer)}</dd><dt>Factuurdatum</dt><dd>${dlang(f.datum)}</dd><dt>Periode</dt><dd>${dlang(f.van)} t/m ${dlang(f.tot)}</dd></dl></div>
+      <table class="fa-tab"><thead><tr><th>Omschrijving</th><th>Aantal</th><th>Prijs excl. btw</th><th>Btw</th><th>Totaal</th></tr></thead>
+        <tbody><tr><td>${esc(f.omschrijving || 'Slimzy abonnement, 1 maand')}<small>${dlang(f.van)} t/m ${dlang(f.tot)}</small></td><td>1</td><td>${e(g.ex)}</td><td>${String(pct).replace('.', ',')}%</td><td>${e(g.ex)}</td></tr></tbody></table>
+      <div class="fa-som"><div><span>Subtotaal excl. btw</span><b>${e(g.ex)}</b></div><div><span>Btw ${String(pct).replace('.', ',')}%</span><b>${e(g.btw)}</b></div><div class="fa-tot"><span>Totaal</span><b>${e(g.incl)}</b></div></div>
+      <p class="fa-paid">${f.status === 'betaald' ? `Dit bedrag is betaald${b.betaal ? ` via ${esc(b.betaal)}` : ''}. Je hoeft niets meer te doen.` : `Graag binnen 14 dagen betalen op ${v('iban')} onder vermelding van ${esc(f.nummer)}.`}</p>
+      <footer class="fa-voet"><span>KvK ${v('kvk')}</span><span>Btw-nr. ${v('btw')}</span><span>IBAN ${v('iban')}</span></footer></article>`;
+  }
+  function toonFactuur(f, demo) {
+    const ov = h(`<div class="fa-ov"><div class="fa-bar"><b>${esc(f.nummer)}</b><span class="bh-sp"></span><button class="fa-pdf">${DL}<span>Opslaan als PDF</span></button><button class="fa-x">Sluiten</button></div>${factuurHTML(f, demo)}</div>`);
+    document.body.appendChild(ov);
+    const close = () => { ov.remove(); document.body.classList.remove('fa-printing'); };
+    $('.fa-x', ov).onclick = close;
+    $('.fa-pdf', ov).onclick = () => { document.body.classList.add('fa-printing'); const t = document.title; document.title = `Factuur ${f.nummer}`; window.print(); setTimeout(() => { document.title = t; document.body.classList.remove('fa-printing'); }, 800); };
+  }
+  function demoFactuur() {
+    const van = Date.now(), d = new Date(van); d.setMonth(d.getMonth() + 1);
+    return { nummer: `SLZ-${new Date().getFullYear()}-0001`, klant: 'Familie de Vries', email: 'familie.devries@voorbeeld.nl', datum: van, van, tot: d.getTime() - DAY, omschrijving: 'Slimzy abonnement, 1 maand', bedrag: prijs(), btwPct: btwPct(), status: 'betaald' };
+  }
+  function facturen() {
+    const y = new Date().getFullYear(), dit = D.facturen.filter(f => new Date(ms(f.datum)).getFullYear() === y);
+    const tot = dit.reduce((s, f) => s + (f.bedrag || 0), 0), btw = dit.reduce((s, f) => s + bedragen(f.bedrag || 0, f.btwPct ?? btwPct()).btw, 0), open = gegevensOpen();
+    const NM = { naam: 'bedrijfsnaam', adres: 'adres', kvk: 'KvK-nummer', btw: 'btw-nummer', email: 'e-mailadres', iban: 'IBAN' };
+    return `<div class="bh-panel fa-intro"><div><h3>Zo werken facturen</h3><p>Klik je bij een account op <b>Betaald +1 mnd</b>, dan maakt Slimzy meteen een factuur met btw en een eigen nummer. Je kunt elke factuur openen en als PDF bewaren of mailen.</p></div>
+        <button class="bh-btn fa-demob" id="fademo">Demo-factuur bekijken</button></div>
+      ${open.length ? `<p class="bh-warn">Nog niet ingevuld op de factuur: ${open.map(k => NM[k]).join(', ')}. Stuur ze naar mij, dan zet ik ze erin. Tot die tijd staat er [invullen].</p>` : ''}
+      <div class="bh-tiles">
+        ${tile('toets', dit.length, `${dit.length === 1 ? 'factuur' : 'facturen'} in ${y}`, '', '#6c4cf5')}
+        ${tile('geldzak', euro(tot), `omzet ${y}`, 'inclusief btw', SC.betaald)}
+        ${tile('kalender', euro(btw), `btw ${y}`, 'af te dragen', '#d1467a')}
+        ${tile('trofee', euro(tot - btw), `omzet excl. btw`, '', SC.lifetime)}</div>
+      <div class="bh-panel"><div class="bh-ph"><div><h3>Alle facturen</h3><small>${D.facturen.length ? `${D.facturen.length} ${D.facturen.length === 1 ? 'factuur' : 'facturen'}` : 'Nog geen facturen'}</small></div></div>
+        ${D.facturen.length ? `<div class="fa-list">${D.facturen.map(f => `<button class="fa-row" data-fa="${esc(f.id)}"><span class="fa-nr">${esc(f.nummer || f.id)}</span><span class="fa-wie"><b>${esc(f.email || 'Onbekend')}</b><small>${dt(f.datum)} · ${esc(f.omschrijving || '')}</small></span><b class="fa-bed">${euro(f.bedrag || 0)}</b><span class="fa-open">Bekijken</span></button>`).join('')}</div>`
+          : '<p class="bh-empty bh-empty-s">Nog geen facturen. Ze komen hier vanzelf zodra je een betaling op Betaald +1 mnd zet.</p>'}</div>
+      <p class="bh-note">Facturen blijven bewaard, ook als je een account verwijdert. Dat moet: de Belastingdienst wil ze 7 jaar kunnen zien. Btw-tarief: ${String(btwPct()).replace('.', ',')}%.</p>`;
+  }
+  const PARTS = { overzicht, accounts, betalingen, facturen, meldingen, opzeggingen, reviews };
 
   /* ---------- acties ---------- */
   async function save(col, id, data) { await F.setDoc(F.doc(Cloud.db, col, id), data, { merge: true }); }
@@ -216,7 +279,8 @@ const Beheer = (() => {
       if (a === 'lifeuit') { if (!await ask(`Lifetime van ${esc(x.email || 'dit account')} intrekken? Diegene heeft dan meteen geen toegang meer (tenzij de proefperiode nog loopt).`, 'Intrekken', 'Annuleren')) return false; await save('accounts', x.id, { lifetime: false, paidUntil: ts(now) }); }
       if (a === 'proefstop') { if (!await ask(`Proefperiode van ${esc(x.email || 'dit account')} nu stoppen? Diegene kan dan niet meer inloggen, maar de gegevens blijven bewaard.`, 'Stoppen', 'Annuleren')) return false; await save('accounts', x.id, { trialEndsAt: ts(now) }); }
       if (a === 'wis') { const blok = await confirmWipe(x); if (blok === null) return false; await wipe(x, blok); }
-      if (a === 'maand') { const d = new Date(Math.max(now, x.paid)); d.setMonth(d.getMonth() + 1); await save('accounts', x.id, { paidUntil: ts(d.getTime()) }); }
+      if (a === 'maand') { const van = Math.max(now, x.paid), d = new Date(van); d.setMonth(d.getMonth() + 1); await save('accounts', x.id, { paidUntil: ts(d.getTime()) });
+        try { const f = await maakFactuur(x, van, d.getTime()); setTimeout(() => toast(`Factuur ${f.nummer} gemaakt`), 1200); } catch (e) { console.warn(e); setTimeout(() => toast('Betaling opgeslagen, maar de factuur kon niet worden gemaakt. Publiceer de nieuwste regels.', 4500), 1200); } }
       if (a === 'stop') { if (!await ask(`Betaling van ${esc(x.email)} nu stoppen? Het account heeft dan meteen geen toegang meer (tenzij de proefperiode nog loopt).`, 'Stoppen', 'Annuleren')) return false; await save('accounts', x.id, { paidUntil: ts(now) }); }
     }
     if (card.dataset.mel) {
@@ -260,8 +324,8 @@ const Beheer = (() => {
   }
 
   /* ---------- de pagina ---------- */
-  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews' };
-  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website' };
+  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', facturen: 'Facturen', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews' };
+  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', facturen: 'Facturen maken, bekijken en als PDF bewaren', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website' };
   function shell(m, inner, nav) {
     const user = Cloud.user ? `<div class="bh-user"><span class="bh-av" style="--c:#ffd32a">${esc(((Cloud.user.email || '?')[0] || '?').toUpperCase())}</span><span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button></div>` : '';
     const dl = standalone() ? '' : `<button class="bh-dl" id="bhdl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>`;
@@ -311,6 +375,8 @@ const Beheer = (() => {
     const n = { meldingen: D.meldingen.filter(x => !x.handled).length, opzeggingen: D.opzeggingen.filter(x => !x.verwerkt).length, reviews: D.reviews.filter(x => !x.approved).length };
     shell(m, `${D.failed.length ? `<p class="bh-warn">Kon niet laden: ${D.failed.join(', ')}. Net nieuwe regels gepubliceerd? Wacht een minuut en tik op Vernieuwen. Blijft dit staan, publiceer dan de nieuwste regels uit firestore.rules. <button class="bh-btn" id="bhre2">Vernieuwen</button></p>` : ''}
       <section class="bh-part bh-p-${tab}">${PARTS[tab]()}</section>`, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i><span>${t}</span>${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</nav>`);
+    const fd = $('#fademo', m); if (fd) fd.onclick = () => toonFactuur(demoFactuur(), true);
+    $$('[data-fa]', m).forEach(b => b.onclick = () => { const f = D.facturen.find(z => z.id === b.dataset.fa); if (f) toonFactuur(f); });
     $$('[data-f]', m).forEach(b => b.onclick = () => { filt = b.dataset.f; Sound.click(); view(m); });
     $$('[data-mon]', m).forEach(b => b.onclick = () => { mon = +b.dataset.mon; Sound.click(); view(m); });
     const mk = $('#bhmon', m); if (mk) mk.onchange = () => { mon = +mk.value; view(m); };

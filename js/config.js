@@ -27,6 +27,8 @@ window.SLIMZY_CONFIG = {
     btw: '',      /* btw-identificatienummer */
     adres: '',    /* straat, huisnummer, postcode en plaats */
     email: '',    /* e-mailadres voor vragen, opzeggen en privacyverzoeken */
-    betaal: ''    /* naam van de betaaldienst, bijv. Mollie of Stripe */
+    betaal: '',   /* naam van de betaaldienst, bijv. Mollie of Stripe */
+    iban: '',     /* rekeningnummer, staat op de facturen */
+    btwPct: 21    /* btw-tarief op de facturen */
   }
 };
