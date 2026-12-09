@@ -3140,9 +3140,6 @@ body.sh-in #topbar, body.sh-in #navwrap, body.sh-in #hudwrap { display: none !im
 .sh-fr .btn.small .ico { width: 20px; height: 20px; }
 .sh-fdel { width: 30px; height: 30px; border: 0; background: transparent; padding: 5px; opacity: .45; cursor: pointer; flex: none; }
 .sh-fdel:hover { opacity: .9; } .sh-fdel svg { width: 100%; height: 100%; }
-.sh-fadd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.sh-fadd .field { flex: 1 1 150px; min-width: 0; text-align: center; letter-spacing: .15em; }
-.sh-fadd .kl-err { flex-basis: 100%; text-align: center; }
 .sh-modal { z-index: 260; }
 .sh-askbox { width: min(380px, 100%); text-align: center; }
 .sh-ask { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 6px; }
@@ -3154,3 +3151,22 @@ body.sh-in #topbar, body.sh-in #navwrap, body.sh-in #hudwrap { display: none !im
 .sh-qrbox { margin-top: 14px; border-top: 2px dashed #e3ddff; padding-top: 10px; }
 .sh-av:not(.mine) .sh-fig { pointer-events: auto; cursor: pointer; }
 @media (max-width: 520px) { .sh-codebtn > span small { display: none; } .sh-codebtn > i, .sh-codebtn > i svg { width: 28px; height: 28px; } }
+/* speelhuis: codeveld met vijf vakjes */
+.sh-fadd { display: flex; flex-direction: column; align-items: stretch; gap: 10px; background: linear-gradient(160deg, #f4f1ff, #ece6ff); border-radius: 20px; padding: 14px; margin-top: 4px; }
+.sh-fadd .btn { width: 100%; }
+.sh-fadd .kl-err { text-align: center; min-height: 0; }
+.sh-fadd .kl-err:empty { display: none; }
+.sh-pin { position: relative; display: block; width: 100%; max-width: 340px; margin: 0 auto; cursor: text; }
+.sh-pin input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; font-size: 16px; caret-color: transparent; z-index: 1; }
+.sh-cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.sh-cells i { font-style: normal; aspect-ratio: 4 / 5; max-height: 64px; display: grid; place-items: center; background: #fff; border: 3px solid #ddd6ff; border-radius: 14px; box-shadow: 0 4px 0 #ddd6ff; font-size: clamp(1.5rem, 7vw, 2rem); font-weight: 900; color: #2d2550; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.sh-cells i:not(.full)::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #ddd6ff; }
+.sh-cells i.full { border-color: #a99bff; box-shadow: 0 4px 0 #a99bff; }
+.sh-cells i.now { border-color: #7b61ff; box-shadow: 0 4px 0 #7b61ff, 0 0 0 4px rgba(123, 97, 255, .18); transform: translateY(-2px); }
+.sh-cells i.now:not(.full)::after { width: 3px; height: 26px; border-radius: 2px; background: #7b61ff; animation: shcaret 1s steps(1) infinite; }
+@keyframes shcaret { 50% { opacity: 0; } }
+.sh-cells i.pop { animation: shpinpop .22s cubic-bezier(.2, .9, .3, 1.5); }
+@keyframes shpinpop { from { transform: scale(.7); } }
+.sh-pin.done .sh-cells i { border-color: #2ecc71; box-shadow: 0 4px 0 #27b862; background: #effcf4; }
+.sh-card.join .sh-pin { margin: 4px auto; }
+.sh-pin.done .sh-cells i { transform: none; } .sh-fadd > b { text-align: center; color: #2d2550; }

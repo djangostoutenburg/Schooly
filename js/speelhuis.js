@@ -1041,15 +1041,33 @@ const Speelhuis = (() => {
       setTimeout(() => fin(false), 60000);
     });
   }
+  /* een mooi codeveld: vijf vakjes die vollopen terwijl je typt (er zit een gewoon invoerveld onder) */
+  const pin = (id, val, label) => `<label class="sh-pin"><input ${id ? `id="${id}"` : ''} inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="${label}" value="${esc(val || '')}"><span class="sh-cells" aria-hidden="true">${'<i></i>'.repeat(5)}</span></label>`;
+  function pinPaint(inp) {
+    const v = inp.value.replace(/\D/g, '').slice(0, 5); if (v !== inp.value) inp.value = v;
+    const cells = inp.parentNode.querySelectorAll('.sh-cells i'), f = document.activeElement === inp;
+    cells.forEach((c, i) => {
+      const was = c.textContent; c.textContent = v[i] || '';
+      c.classList.toggle('full', !!v[i]); c.classList.toggle('now', f && i === Math.min(v.length, 4));
+      if (v[i] && was !== v[i]) { c.classList.toggle('pop', false); void c.offsetWidth; c.classList.add('pop'); }
+    });
+    inp.parentNode.classList.toggle('done', v.length === 5);
+  }
+  const pinAll = root => $$('.sh-pin input', root).forEach(pinPaint);
+  ['input', 'focusin', 'focusout'].forEach(t => document.addEventListener(t, e => {
+    if (!e.target.matches || !e.target.matches('.sh-pin input')) return;
+    pinPaint(e.target);
+    const fm = e.target.closest('form'), er = fm && fm.querySelector('.kl-err'); if (t === 'input' && er) er.textContent = '';
+  }));
   /* het formulier om een vriend toe te voegen met een code */
-  const addForm = () => `<form class="sh-fadd" autocomplete="off"><input class="field kl-codein" inputmode="numeric" maxlength="5" placeholder="Vriendcode"><button class="btn play">Vriend toevoegen</button><small class="kl-err"></small></form>`;
+  const addForm = () => `<form class="sh-fadd" autocomplete="off"><b>Vriend toevoegen met een code</b>${pin('', '', 'Code van je vriend')}<button class="btn play">Vriend toevoegen</button><small class="kl-err"></small></form>`;
   document.addEventListener('submit', e => {
     const f = e.target.closest && e.target.closest('.sh-fadd'); if (!f) return;
     e.preventDefault();
     const inp = $('input', f), err = $('.kl-err', f), v = inp.value.trim();
     if (!CODE.test(v)) { err.textContent = 'Een code heeft 5 cijfers.'; Sound.bad(); return; }
     err.textContent = 'Verzoek sturen... Je vriend moet nu ja zeggen.'; $('button', f).disabled = true;
-    askFriend(v, why => { $('button', f).disabled = false; if (why) { err.textContent = why; Sound.bad(); return; } inp.value = ''; err.textContent = ''; Sound.good(); toast('Jullie zijn nu vrienden!', 3000); });
+    askFriend(v, why => { $('button', f).disabled = false; if (why) { err.textContent = why; Sound.bad(); return; } inp.value = ''; err.textContent = ''; pinPaint(inp); Sound.good(); toast('Jullie zijn nu vrienden!', 3000); });
   });
   document.addEventListener('click', async e => {
     const t = e.target.closest && e.target.closest('.sh-flist button'); if (!t) return;
@@ -1117,14 +1135,14 @@ const Speelhuis = (() => {
         <p class="sh-hint muted" id="shhint">${p.coins < BUY[0][1] ? `Je hebt ${p.coins} munten. Oefen nog even om munten te verdienen!` : `Je hebt ${p.coins} munten.`}</p></div>
       <div class="sh-go ${left > 0 ? '' : 'locked'}">
         <button class="panel sh-card make" id="shmake"><i>${Ico.huis}</i><b>Naar mijn huis</b><small>Jouw code: <em>${myCode(p)}</em></small></button>
-        <form class="panel sh-card join" id="shjf" autocomplete="off"><b>Naar het huis van een vriend</b><input class="field kl-codein" id="shc" inputmode="numeric" maxlength="5" placeholder="5 cijfers" value="${c}"><button class="btn play block">Naar binnen</button><button type="button" class="btn block kl-scanbtn" id="shscan">${Ico.mini('camera')}Scan de code</button><small class="kl-err" id="sherr" aria-live="polite"></small></form>
+        <form class="panel sh-card join" id="shjf" autocomplete="off"><b>Naar het huis van een vriend</b>${pin('shc', c, 'Code van het huis')}<button class="btn play block">Naar binnen</button><button type="button" class="btn block kl-scanbtn" id="shscan">${Ico.mini('camera')}Scan de code</button><small class="kl-err" id="sherr" aria-live="polite"></small></form>
       </div>
       <div class="panel sh-friends"><div class="sh-fhd"><h3>${Ico.mini('vrienden')}Vrienden <em class="sh-fcount" hidden></em></h3><span class="sh-mycode"><small>Jouw code</small><b>${myCode(p)}</b></span></div>
         <p class="muted">Geef je code aan een vriend. Met deze code kan je vriend je toevoegen en naar jouw huis komen. Hij blijft altijd hetzelfde.</p>
         <div class="sh-flist" data-fr="start">${friendRows('start')}</div>${addForm()}</div>
       ${roomsPanel(p)}
       <div class="panel sh-rules"><h3>${Ico.mini('slot')}Regels in het Speelhuis</h3><ul><li>Wees aardig. <b>Schelden mag niet</b>: dan word je eruit gezet en mag je <b>een dag</b> niet meer naar binnen.</li><li>Deel nooit je telefoonnummer, adres of andere gegevens.</li><li>Alleen wie jouw code heeft, kan binnenkomen. Geef je code alleen aan vrienden die je kent, en word alleen vrienden met kinderen die je echt kent.</li></ul></div></div>`;
-    presence(); paintFriends();
+    presence(); paintFriends(); pinAll(m);
     fitHero(m); requestAnimationFrame(() => fitHero(m));
     const onR = () => { if (!m.isConnected || !$('.sh-hero-art', m)) return removeEventListener('resize', onR); fitHero(m); }; addEventListener('resize', onR);
     $$('.sh-roombuy', m).forEach(b => b.onclick = async () => {
