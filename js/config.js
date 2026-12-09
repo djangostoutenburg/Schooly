@@ -17,6 +17,8 @@ window.SLIMZY_CONFIG = {
   /* het openbare adres van Slimzy: hier wijst de QR-code van de klas naartoe */
   publicUrl: 'https://djangostoutenburg.github.io/Schooly/',
   price: '4,99',
+  /* false: de prijs hierboven is zonder btw; op de factuur komt de btw erbovenop (4,99 + 21% = 6,04) */
+  prijsInclBtw: false,
   /* beheeraccounts (gebruikers-ID uit Firebase Authentication): zij openen #/beheer. Zet hetzelfde ID ook in firestore.rules bij isAdmin(). */
   beheer: ['i6TNu1fQwRX7PJsQmBssmQitkE62'],
   /* bedrijfsgegevens voor de voorwaarden, privacyverklaring en contactpagina (#/welkom/voorwaarden enz.).

@@ -44,7 +44,9 @@ const Beheer = (() => {
   const SC = { betaald: '#1e9e63', proef: '#3d7be0', lifetime: '#c97200', verlopen: '#a8509a', beheer: '#6c4cf5' };
   const SN = { betaald: 'Betalend', proef: 'Proef', verlopen: 'Verlopen', beheer: 'Beheer, gratis', lifetime: 'Lifetime' };
   const euro = n => '€' + n.toFixed(2).replace('.', ',');
-  const prijs = () => parseFloat(String(CFG.price || '4,99').replace(',', '.')) || 0;
+  /* prijs per maand die de klant betaalt. Staat prijsInclBtw op false, dan is CFG.price zonder btw en komt de btw erbovenop. */
+  const prijsEx = () => parseFloat(String(CFG.price || '4,99').replace(',', '.')) || 0;
+  const prijs = () => CFG.prijsInclBtw === false ? Math.round(prijsEx() * (1 + btwPct() / 100) * 100) / 100 : prijsEx();
   const tile = (ic, n, t, sub, c, go) => `<button class="bh-tile" style="--c:${c}" ${go ? `data-go="${go}"` : ''}><i class="bh-tic">${Ico.mini(ic)}</i><span><b>${n}</b><small>${t}</small>${sub ? `<em>${sub}</em>` : ''}</span></button>`;
   function groet() { const u = new Date().getHours(); return u < 6 ? 'Goedenacht' : u < 12 ? 'Goedemorgen' : u < 18 ? 'Goedemiddag' : 'Goedenavond'; }
   /* nieuwe accounts per dag, laatste 14 dagen: één reeks, dus geen legenda */
@@ -208,7 +210,7 @@ const Beheer = (() => {
   const B = () => CFG.bedrijf || {};
   const btwPct = () => { const v = parseFloat(String(B().btwPct ?? 21).replace(',', '.')); return isNaN(v) ? 21 : v; };
   const r2 = n => Math.round(n * 100) / 100;
-  const bedragen = (incl, pct) => { const ex = r2(incl / (1 + pct / 100)); return { incl: r2(incl), ex, btw: r2(incl - ex) }; };
+  const bedragen = (incl, pct, ex0) => { const ex = ex0 != null ? r2(ex0) : r2(incl / (1 + pct / 100)); return { incl: r2(incl), ex, btw: r2(incl - ex) }; };
   function volgNr() {
     const y = new Date().getFullYear(), pre = `SLZ-${y}-`;
     const nrs = (D.facturen || []).map(f => String(f.nummer || f.id)).filter(n => n.startsWith(pre)).map(n => parseInt(n.slice(pre.length), 10) || 0);
@@ -216,7 +218,7 @@ const Beheer = (() => {
   }
   async function maakFactuur(x, van, tot) {
     const nummer = volgNr(), f = { nummer, uid: x.id, email: x.email || '', datum: F.Timestamp.fromMillis(Date.now()), van: F.Timestamp.fromMillis(van), tot: F.Timestamp.fromMillis(tot - DAY),
-      omschrijving: 'Slimzy abonnement, 1 maand', bedrag: prijs(), btwPct: btwPct(), status: 'betaald' };
+      omschrijving: 'Slimzy abonnement, 1 maand', bedrag: prijs(), ex: CFG.prijsInclBtw === false ? prijsEx() : null, btwPct: btwPct(), status: 'betaald' };
     await F.setDoc(F.doc(Cloud.db, 'facturen', nummer), f);
     D.facturen.unshift({ id: nummer, ...f });
     return f;
@@ -224,7 +226,7 @@ const Beheer = (() => {
   const dlang = v => { const t = ms(v); return t ? new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'; };
   const gegevensOpen = () => ['naam', 'adres', 'kvk', 'btw', 'email', 'iban'].filter(k => !B()[k]);
   function factuurHTML(f, demo) {
-    const b = B(), v = k => b[k] ? esc(b[k]) : '<span class="fa-leeg">[invullen]</span>', pct = f.btwPct ?? btwPct(), g = bedragen(f.bedrag, pct);
+    const b = B(), v = k => b[k] ? esc(b[k]) : '<span class="fa-leeg">[invullen]</span>', pct = f.btwPct ?? btwPct(), g = bedragen(f.bedrag, pct, f.ex);
     const e = n => '€ ' + n.toFixed(2).replace('.', ',');
     return `<article class="fa-doc">${demo ? '<span class="fa-demo">Voorbeeld</span>' : ''}
       <header class="fa-kop"><div class="fa-logo">${Art.owl('happy', 54)}<div><b>Slimzy</b><small>Leren met spelletjes</small></div></div>
@@ -247,11 +249,11 @@ const Beheer = (() => {
   }
   function demoFactuur() {
     const van = Date.now(), d = new Date(van); d.setMonth(d.getMonth() + 1);
-    return { nummer: `SLZ-${new Date().getFullYear()}-0001`, klant: 'Familie de Vries', email: 'familie.devries@voorbeeld.nl', datum: van, van, tot: d.getTime() - DAY, omschrijving: 'Slimzy abonnement, 1 maand', bedrag: prijs(), btwPct: btwPct(), status: 'betaald' };
+    return { nummer: `SLZ-${new Date().getFullYear()}-0001`, klant: 'Familie de Vries', email: 'familie.devries@voorbeeld.nl', datum: van, van, tot: d.getTime() - DAY, omschrijving: 'Slimzy abonnement, 1 maand', bedrag: prijs(), ex: CFG.prijsInclBtw === false ? prijsEx() : null, btwPct: btwPct(), status: 'betaald' };
   }
   function facturen() {
     const y = new Date().getFullYear(), dit = D.facturen.filter(f => new Date(ms(f.datum)).getFullYear() === y);
-    const tot = dit.reduce((s, f) => s + (f.bedrag || 0), 0), btw = dit.reduce((s, f) => s + bedragen(f.bedrag || 0, f.btwPct ?? btwPct()).btw, 0), open = gegevensOpen();
+    const tot = dit.reduce((s, f) => s + (f.bedrag || 0), 0), btw = dit.reduce((s, f) => s + bedragen(f.bedrag || 0, f.btwPct ?? btwPct(), f.ex).btw, 0), open = gegevensOpen();
     const NM = { naam: 'bedrijfsnaam', adres: 'adres', kvk: 'KvK-nummer', btw: 'btw-nummer', email: 'e-mailadres', iban: 'IBAN' };
     return `<div class="bh-panel fa-intro"><div><h3>Zo werken facturen</h3><p>Klik je bij een account op <b>Betaald +1 mnd</b>, dan maakt Slimzy meteen een factuur met btw en een eigen nummer. Je kunt elke factuur openen en als PDF bewaren of mailen.</p></div>
         <button class="bh-btn fa-demob" id="fademo">Demo-factuur bekijken</button></div>
