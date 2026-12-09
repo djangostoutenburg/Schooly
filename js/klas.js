@@ -327,10 +327,12 @@ const Klas = (() => {
   /* leest een QR-code van het bord of het huiswerkbriefje; gebruikt BarcodeDetector waar dat kan, anders jsQR */
   function codeTarget(txt) {
     const t = String(txt || '').trim();
+    const sm = t.match(/#\/samen\/(\d{5})/);
+    if (sm) return '#/samen/' + sm[1];
     const u = t.match(/#\/klas\/(mee|hw)\/([^\s?]+)/);
     if (u) return '#/klas/' + u[1] + '/' + u[2];
     const c = cleanCode(t);
-    if (/^\d{5}$/.test(c)) return '#/klas/mee/' + c;
+    if (/^\d{5}$/.test(c)) return (kindNow === 'samen' ? '#/samen/' : '#/klas/mee/') + c;
     if (c && (isCustomCode(c) || hwDecode(c))) return '#/klas/hw/' + c;
     return null;
   }
@@ -347,10 +349,12 @@ const Klas = (() => {
     const r = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' });
     return r ? r.data : null;
   }
+  let kindNow = '';
   function scanModal(kind) {
+    kindNow = kind;
     const box = document.createElement('div'); box.className = 'kl-modal kl-scan';
     box.innerHTML = `<div class="kl-modal-in panel pop-in"><button class="round-btn kl-x" aria-label="Sluiten">${Art.icons.kruis}</button>
-      <h2>${Ico.mini('camera')}Scan de code</h2><p class="muted">Richt de camera op de QR-code van ${kind === 'hw' ? 'je huiswerk' : 'het bord'}.</p>
+      <h2>${Ico.mini('camera')}Scan de code</h2><p class="muted">Richt de camera op de QR-code van ${kind === 'hw' ? 'je huiswerk' : kind === 'samen' ? 'de speelkamer' : 'het bord'}.</p>
       <div class="kl-scan-v"><video playsinline muted autoplay></video><span class="kl-scan-f"><i></i><i></i><i></i><i></i></span><b class="kl-scan-msg" hidden></b></div>
       <label class="btn play block kl-scan-foto">${Ico.mini('camera')}Maak een foto van de code<input type="file" accept="image/*" capture="environment" hidden></label>
       <small class="kl-err" aria-live="polite"></small></div>`;
@@ -1254,7 +1258,7 @@ const Klas = (() => {
   return {
     allowed, teaches, joinUrl, get host() { return H; }, get student() { return S; },
     /* voor het docentenportaal (js/juf.js) */
-    api: { LS, qrSvg, pickDate, iso, fromIso, dueLabel, dayOf, fmtDay, hwList, hwSave, hwLink, hwTitle, hwPull, hwForget, niceCode, customQs, customQ, qBlock, bindQ, hwCreateCustom, openRoom, OPS, numFmt, LEVEL, fsReady }
+    api: { genQ, scanModal, LS, qrSvg, pickDate, iso, fromIso, dueLabel, dayOf, fmtDay, hwList, hwSave, hwLink, hwTitle, hwPull, hwForget, niceCode, customQs, customQ, qBlock, bindQ, hwCreateCustom, openRoom, OPS, numFmt, LEVEL, fsReady }
   };
 })();
 

@@ -628,6 +628,7 @@ const App = {
   vGames(m) {
     const p = Store.profile;
     m.innerHTML = `${head('Spellenpark', 'Speel, leer en verdien munten!', Art.icons.spellen, '#e84393')}
+      ${typeof Samen !== 'undefined' ? `<a class="panel sm-gamecard" href="#/samen"><span class="sm-gc-art">${Art.kidHead(p.look, 54)}${Art.owl('cheer', 64)}${Art.kidHead({ ...Art.defaultLook(), shirt: '#ff6b6b' }, 54)}</span><span class="sm-gc-t"><b>Samen spelen</b><small>Race online tegen je klasgenoten</small></span><span class="btn play">Spelen</span></a>` : ''}
       <div class="game-grid">${GAMES.map(g => `<a class="game-card" href="#/game/${g.id}" style="--c:${g.color}">
         <span class="gc-top"><i>${Art.game[g.id]}</i></span>
         <span class="gc-body"><b>${g.name}</b><small>${g.desc}</small>
