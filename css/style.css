@@ -4002,3 +4002,32 @@ body[data-view="beheer"] #main { max-width: none; padding: 0 !important; view-tr
   .ln-oss { grid-template-columns: 1fr 1fr; gap: 24px; }
 }
 .profile-card.add.full { cursor: default; opacity: .75; box-shadow: 0 0 0 3px #e6e2f2 inset; } .profile-card.add.full .plus { font-size: 1.6rem; }
+/* ouderportaal: tabbladen */
+.pt-wrap { margin-top: 4px; }
+.pt-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; margin-bottom: 16px; background: #fff; border-radius: 20px; box-shadow: 0 4px 0 #ecebf7; }
+.pt-tabs button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 4px 8px; border-radius: 15px; font-weight: 700; font-size: .86rem; color: #6b6590; transition: background .15s, color .15s; }
+.pt-tabs button i { display: flex; width: 26px; height: 26px; } .pt-tabs button i svg, .pt-tabs button i .ico { width: 100%; height: 100%; }
+.pt-tabs button.on { background: #6c4cf5; color: #fff; box-shadow: 0 3px 0 #4a2fd0; }
+.pt-pane[hidden] { display: none !important; }
+.pt-pane > * + * { margin-top: 16px; }
+.pt-pane .kpi-row { margin-bottom: 0; }
+.pt-fold > summary, .pt-acc > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; }
+.pt-fold > summary::-webkit-details-marker, .pt-acc > summary::-webkit-details-marker { display: none; }
+.pt-fold > summary::after, .pt-acc > summary::after { content: ''; flex: none; width: 10px; height: 10px; border-right: 3px solid #8a84b0; border-bottom: 3px solid #8a84b0; transform: rotate(45deg); margin: -4px 4px 0 0; transition: transform .2s; }
+.pt-fold[open] > summary::after, .pt-acc[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+.pt-fold > summary { font-size: 1.15rem; }
+.pt-fold[open] > summary { margin-bottom: 12px; }
+.pt-sets { padding: 6px 16px; }
+.pt-acc { border-bottom: 2px solid #f1eff9; }
+.pt-acc:last-child { border-bottom: 0; }
+.pt-acc > summary { padding: 16px 2px; font-size: 1.05rem; }
+.pt-acc > summary .ico, .pt-acc > summary svg { width: 22px; height: 22px; vertical-align: -4px; margin-right: 4px; }
+.pt-acc.danger > summary { color: #d63a4a; }
+.pt-body { padding: 0 2px 16px; }
+.pt-body > .set-sec { margin-top: 0; padding-top: 0; border-top: 0; }
+.pt-body > .set-sec > h4 { display: none; }
+.pt-body > .lbl:first-child { margin-top: 0; }
+.pt-inl { border-top: 0; margin-top: 10px; padding-top: 0; }
+.pt-inl + .pt-inl { border-top: 2px dashed #ecebf7; padding-top: 16px; }
+.pt-lock { margin-top: 20px; }
+.pt-pane .kpi-row { grid-template-columns: repeat(4, 1fr); gap: 8px; } .pt-pane .kpi { padding: 14px 6px; } .pt-pane .kpi b { font-size: 1.35rem; white-space: nowrap; } .pt-pane .kpi small { font-size: .72rem; line-height: 1.2; display: block; }

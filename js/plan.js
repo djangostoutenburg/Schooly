@@ -116,3 +116,67 @@ App.vParents = function (m) {
   $$('.pl-del', m).forEach(b => b.onclick = () => { pl.topics = (pl.topics || []).filter(x => x !== b.dataset.t); save(); });
   const add = $('#pladd', m); if (add) add.onchange = () => { if (add.value) { pl.topics = [...(pl.topics || []), add.value]; save('Toegevoegd aan het plan'); } };
 };
+
+/* ================= ouderportaal overzichtelijk: tabbladen en inklapbare instellingen =================
+   De losse blokken (van app.js, slim.js, doorstroom.js en hierboven) worden na het opbouwen in vier tabbladen gezet. */
+const _parentsTabs = App.vParents;
+App.vParents = function (m) {
+  _parentsTabs.call(this, m);
+  if (!this.parentOk) return;
+  try { parentTabs(m); } catch (e) { console.error(e); }
+};
+function parentTabs(m) {
+  const kids = [...m.children], headEl = m.querySelector('.band-head');
+  const h3 = k => { const e = k.querySelector(':scope > h3'); return e ? e.textContent : ''; };
+  const byH = txt => kids.find(k => k.classList.contains('panel') && h3(k).startsWith(txt));
+  const sets = byH('Instellingen'); if (!sets) return;
+  const TABS = [['overzicht', 'Overzicht', 'trofee'], ['leren', 'Leren', 'toets'], ['regels', 'Afspraken', 'klok'], ['instellingen', 'Instellingen', 'slot']];
+  const SS = 'slimzy-ptab', cur = TABS.some(t => t[0] === sessionStorage.getItem(SS)) ? sessionStorage.getItem(SS) : 'overzicht';
+  const nav = h(`<div class="pt-tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button role="tab" data-pt="${k}" class="${k === cur ? 'on' : ''}" aria-selected="${k === cur}"><i>${Ico.mini(ic)}</i><span>${l}</span></button>`).join('')}</div>`);
+  const panes = Object.fromEntries(TABS.map(([k]) => [k, h(`<div class="pt-pane" data-pane="${k}"${k === cur ? '' : ' hidden'}></div>`)]));
+  const put = (k, el) => { if (el) panes[k].appendChild(el); };
+  /* overzicht */
+  put('overzicht', m.querySelector('.kpi-row')); put('overzicht', m.querySelector('.week-rep')); put('overzicht', byH('Activiteit'));
+  /* leren */
+  put('leren', byH('Per vak')); put('leren', m.querySelector('.plan-panel')); put('leren', byH('Doorstroomtoets'));
+  const all = byH('Alle onderwerpen');
+  if (all) {
+    const d = h(`<details class="panel pt-fold"><summary>Alle onderwerpen</summary></details>`);
+    [...all.childNodes].forEach(n => { if (!(n.nodeType === 1 && n.tagName === 'H3')) d.appendChild(n); });
+    all.replaceWith(d); put('leren', d);
+  }
+  /* afspraken: schermtijd, weekdoel, speelhuis en klas */
+  put('regels', byH('Schermtijd')); put('regels', byH('Weekdoel'));
+  const extra = [...sets.querySelectorAll(':scope > .set-sec')].filter(s => /Speelhuis|Klas/.test((s.querySelector('h4') || {}).textContent || ''));
+  if (extra.length) { const p = h(`<div class="panel"><h3>Speelhuis${extra.length > 1 ? ' en klas' : ''}</h3></div>`); extra.forEach(s => { s.classList.add('pt-inl'); p.appendChild(s); }); put('regels', p); }
+  /* instellingen: elk onderdeel apart inklapbaar */
+  const lock = sets.querySelector('#slock'), foot = lock && lock.nextElementSibling;
+  const fold = (title, nodes, cls = '') => { const d = h(`<details class="pt-acc ${cls}"><summary>${title}</summary><div class="pt-body"></div></details>`); const b = d.querySelector('.pt-body'); nodes.forEach(n => b.appendChild(n)); return d; };
+  const nodes = [...sets.childNodes].filter(n => n !== lock && n !== foot && !(n.nodeType === 1 && n.tagName === 'H3'));
+  const split = nodes.findIndex(n => n.nodeType === 1 && n.classList.contains('lbl') && /Geluid en voorlezen/.test(n.textContent));
+  let firstSec = nodes.findIndex(n => n.nodeType === 1 && n.classList.contains('set-sec')); if (firstSec < 0) firstSec = nodes.length;
+  const list = h(`<div class="pt-accs"></div>`);
+  if (split > 0) { list.appendChild(fold('Naam en groep', nodes.slice(0, split))); list.appendChild(fold('Geluid en voorleesstem', nodes.slice(split + 1, firstSec))); nodes[split].hidden = true; }
+  nodes.slice(firstSec).forEach(n => {
+    if (n.nodeType !== 1 || !n.classList.contains('set-sec')) return;
+    const t = ((n.querySelector('h4') || {}).textContent || 'Instelling').trim();
+    list.appendChild(fold(t, [n], n.classList.contains('danger-zone') ? 'danger' : ''));
+  });
+  sets.textContent = ''; sets.classList.add('pt-sets'); sets.appendChild(list); put('instellingen', sets);
+  /* wat nog over is (onbekende blokken) komt in het overzicht */
+  [...m.children].forEach(k => { if (k !== headEl && k.classList.contains('panel')) put('overzicht', k); });
+  const wrap = h(`<div class="pt-wrap"></div>`); wrap.appendChild(nav); Object.values(panes).forEach(p => wrap.appendChild(p));
+  if (headEl) headEl.after(wrap); else m.prepend(wrap);
+  if (lock) { lock.classList.add('pt-lock'); wrap.after(lock); if (foot) lock.after(foot); }
+  /* open/dicht onthouden zolang de app open is */
+  const OPEN = 'slimzy-pacc', open = new Set(JSON.parse(sessionStorage.getItem(OPEN) || '[]'));
+  m.querySelectorAll('.pt-acc, .pt-fold').forEach(d => {
+    const k = d.querySelector('summary').textContent; if (open.has(k)) d.open = true;
+    d.addEventListener('toggle', () => { if (d.open) open.add(k); else open.delete(k); sessionStorage.setItem(OPEN, JSON.stringify([...open])); });
+  });
+  nav.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => {
+    sessionStorage.setItem(SS, b.dataset.pt); Sound.click();
+    nav.querySelectorAll('[data-pt]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    Object.entries(panes).forEach(([k, p]) => { p.hidden = k !== b.dataset.pt; });
+  });
+}
