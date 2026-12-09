@@ -1,5 +1,5 @@
 {
-  "name": "Slimzy Beheer",
+  "name": "Slimzy (Beheer)",
   "short_name": "Beheer",
   "description": "Beheer van Slimzy: accounts, meldingen, opzeggingen en reviews",
   "start_url": "./beheer.html#/beheer",

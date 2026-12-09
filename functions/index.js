@@ -32,6 +32,8 @@ const webpush = require('web-push');
 /* beheerders: dezelfde gebruikers-ID's als in js/config.js en firestore.rules */
 const BEHEER = ['i6TNu1fQwRX7PJsQmBssmQitkE62'];
 const REGIO = 'europe-west1';
+/* de titel is precies de naam van de app: dan zet de iPhone er geen "from ..." onder */
+const APPNAAM = 'Slimzy (Beheer)';
 const euro = n => '€' + Number(n || 0).toFixed(2).replace('.', ',');
 
 async function sleutels() {
@@ -53,7 +55,7 @@ async function stuur(soort, title, body, tab) {
   await Promise.all(snap.docs.map(async d => {
     const x = d.data();
     if (soort !== 'test' && x.soorten && x.soorten[soort] === false) return;
-    try { await webpush.sendNotification(x.sub, JSON.stringify({ title, body, tab, tag: soort + '-' + Date.now() })); }
+    try { await webpush.sendNotification(x.sub, JSON.stringify({ title: APPNAAM, body: title === APPNAAM ? body : `${title}. ${body}`, tab, tag: soort + '-' + Date.now() })); }
     catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await d.ref.delete(); }
   }));
 }
@@ -62,7 +64,7 @@ async function stuur(soort, title, body, tab) {
 exports.pushSleutel = onCall({ region: REGIO }, async (req) => {
   if (!(await isBeheer(req.auth && req.auth.uid))) throw new HttpsError('permission-denied', 'Alleen voor beheer');
   const k = await sleutels();
-  if (req.data && req.data.test) await stuur('test', 'Slimzy Beheer', 'Testbericht van de server. Het werkt!', 'overzicht');
+  if (req.data && req.data.test) await stuur('test', APPNAAM, 'Testbericht van de server. Het werkt!', 'overzicht');
   return { key: k.publicKey };
 });
 

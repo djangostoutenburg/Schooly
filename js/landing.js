@@ -368,7 +368,7 @@
   /* knop "App downloaden": installeren als web-app (of uitleg per toestel) */
   App.installApp = async function () {
     if (this.installEvt) { const e = this.installEvt; this.installEvt = null; e.prompt(); try { await e.userChoice; } catch (x) { } return; }
-    const NM = /beheer\.html$/.test(location.pathname) ? 'Slimzy Beheer' : 'Slimzy';
+    const NM = /beheer\.html$/.test(location.pathname) ? 'Slimzy (Beheer)' : 'Slimzy';
     const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const android = /android/i.test(ua), framed = (() => { try { return window.top !== window; } catch (e) { return true; } })();
     const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';

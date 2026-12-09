@@ -289,10 +289,13 @@ const Beheer = (() => {
     return (await r.json()).result;
   }
   /* een bericht op dit apparaat laten zien (voor de test en de demo) */
+  const APPNAAM = 'Slimzy (Beheer)';
   async function lokaal(soort, title, body) {
     if (!kanPush() || Notification.permission !== 'granted') return false;
     if (soort && pPref()[soort] === false) return false;
     const reg = await swReg();
+    /* de titel is precies de naam van de app: dan zet de iPhone er geen "from ..." onder */
+    if (title !== APPNAAM) { body = `${title}. ${body}`; title = APPNAAM; }
     await reg.showNotification(title, { body, icon: 'icons/beheer-192.png', badge: 'icons/beheer-192.png', tag: 'slimzy-' + (soort || 'test') + '-' + Date.now(), data: { tab: { betaling: 'betalingen', account: 'accounts', melding: 'meldingen', opzegging: 'opzeggingen', review: 'reviews' }[soort] || 'overzicht' } });
     return true;
   }
@@ -336,7 +339,7 @@ const Beheer = (() => {
   function bindPush(m) {
     const on = (id, f) => { const b = $(id, m); if (b) b.onclick = f; };
     on('#psaan', () => pushAan(m)); on('#psuit', () => pushUit(m)); on('#psinst', () => installBeheer());
-    on('#pstest', async () => { if (await lokaal('', 'Slimzy Beheer', 'Zo ziet een pushbericht eruit. Tik erop om het beheer te openen.')) toast('Testbericht verstuurd'); else toast('Geen toestemming voor meldingen', 3000); });
+    on('#pstest', async () => { if (await lokaal('', APPNAAM, 'Zo ziet een pushbericht eruit. Tik erop om het beheer te openen.')) toast('Testbericht verstuurd'); else toast('Geen toestemming voor meldingen', 3000); });
     on('#psserver', async () => { try { await roep('pushSleutel', { test: true }); toast('De server stuurt een testbericht'); } catch (e) { pSave({ server: false }); toast('De serverfunctie is nog niet geïnstalleerd', 3500); view(m); } });
     $$('[data-ps]', m).forEach(c => c.onchange = async () => {
       const pref = pPref(); pref[c.dataset.ps] = c.checked; pSave({ soorten: pref });
