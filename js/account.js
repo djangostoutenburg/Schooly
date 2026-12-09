@@ -29,6 +29,8 @@ const Cloud = (() => {
     /* na inloggen: proefperiode controleren en de gegevens van het account ophalen */
     async afterLogin(quiet) {
       const st = await this.fetchStatus();
+      /* beheeraccounts houden altijd toegang (zie SLIMZY_CONFIG.beheer en firestore.rules) */
+      if (!st.access && (cfg.beheer || []).includes(this.user.uid)) st.access = true;
       if (!st.access) { await this.signOut(true); this.notice = 'verlopen'; if (!quiet) throw new Error('verlopen'); return false; }
       await this.load();
       return true;

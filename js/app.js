@@ -77,7 +77,7 @@ const App = {
     try { if (!sessionStorage.getItem('slimzy_bezoek')) { sessionStorage.setItem('slimzy_bezoek', '1'); Store.data.current = null; Store.save(); fresh = true;
       /* elk nieuw bezoek begint op de landingspagina (ook in de web-app op het beginscherm).
          Ben je nog ingelogd met je account? Dan gaat Slimzy hieronder meteen de app in. */
-      if (!/^#\/welkom\/\w+$/.test(location.hash)) history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
+      if (!/^#\/(welkom\/\w+|beheer)$/.test(location.hash)) history.replaceState(null, '', '#/welkom'); } } catch (e) { history.replaceState(null, '', '#/welkom'); }
     if (Cloud.on) {
       /* met accounts: de spelers komen uit het account; zonder inloggen is er niets */
       const cur = Store.data.current; Store.key = 'slimzy_gast'; Store.data = Store.empty();
@@ -216,13 +216,13 @@ const App = {
     if (this.cleanup) { try { this.cleanup(); } catch (e) { } this.cleanup = null; }
     const p = Store.profile, [view, a, b] = (location.hash.slice(2) || 'home').split('/');
     /* niet ingelogd: eerst de landingspagina */
-    const PUB = ['welkom', 'aanmelden', 'inloggen', 'wachtwoord', 'nieuw-wachtwoord'];
+    const PUB = ['welkom', 'aanmelden', 'inloggen', 'wachtwoord', 'nieuw-wachtwoord', 'beheer'];
     if (Cloud.on && !Cloud.ready) return;
     if (Cloud.on && !Cloud.user && !PUB.includes(view)) return this.go(view === 'profiles' ? '#/inloggen' : '#/welkom');
     if (!p && view !== 'profiles' && !PUB.includes(view)) return this.go('#/welkom');
     if (p) this.touchStreak();
     const focus = ['play', 'daily', 'review', 'game', 'pauze'].includes(view) || (view === 'avontuur' && a === 'speel') || (view === 'toets' && a === 'start') || (view === 'doorstroom' && ['lezen', 'taal', 'rekenen'].includes(a));
-    const fn = { welkom: this.vWelkom, aanmelden: this.vAanmelden, inloggen: this.vInloggen, wachtwoord: this.vWachtwoord, 'nieuw-wachtwoord': this.vNieuwWachtwoord, profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents, toets: this.vToets, lezen: this.vLezen, pauze: this.vPauze, doorstroom: this.vDoorstroom, avontuur: this.vAvontuur, stad: this.vStad }[view] || this.vHome;
+    const fn = { beheer: this.vBeheer, welkom: this.vWelkom, aanmelden: this.vAanmelden, inloggen: this.vInloggen, wachtwoord: this.vWachtwoord, 'nieuw-wachtwoord': this.vNieuwWachtwoord, profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents, toets: this.vToets, lezen: this.vLezen, pauze: this.vPauze, doorstroom: this.vDoorstroom, avontuur: this.vAvontuur, stad: this.vStad }[view] || this.vHome;
     const dir = this.direction(view);
     this.prevView = view;
     if (view !== 'parents') this.parentOk = false;

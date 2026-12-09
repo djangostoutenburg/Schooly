@@ -1,0 +1,164 @@
+/* Slimzy – beheerpagina (#/beheer): accounts, meldingen, opzeggingen en reviews op één plek.
+   Alleen voor beheeraccounts: hun gebruikers-ID staat in SLIMZY_CONFIG.beheer en in firestore.rules (isAdmin).
+   De beveiliging zit in firestore.rules; deze pagina toont alleen wat Firestore een beheerder laat lezen. */
+const Beheer = (() => {
+  const F = window.SlimzyFirebase, CFG = window.SLIMZY_CONFIG || {};
+  const isAdmin = () => !!(typeof Cloud !== 'undefined' && Cloud.user && (CFG.beheer || []).includes(Cloud.user.uid));
+  const DAY = 864e5;
+  const ms = v => v && v.toDate ? v.toDate().getTime() : v ? new Date(v).getTime() : 0;
+  const dt = (v, time) => { const t = ms(v); return t ? new Date(t).toLocaleString('nl-NL', time ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; };
+  const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
+  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster']];
+  let D = null, tab = 'overzicht', q = '';
+
+  async function all(name) {
+    const snap = await F.getDocs(F.collection(Cloud.db, name));
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  }
+  async function load() {
+    const [accounts, data, meldingen, opzeggingen, reviews] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
+    if (!accounts && !meldingen && !reviews) throw new Error('geen toegang');
+    const byId = new Map((data || []).map(d => [d.id, d]));
+    const now = Date.now();
+    const acc = (accounts || []).map(a => {
+      const d = byId.get(a.id) || {}, paid = ms(a.paidUntil), trial = ms(a.trialEndsAt);
+      return { ...a, email: d.email || '', kids: Array.isArray(d.kinderen) ? d.kinderen : [], seen: ms(d.updatedAt), paid, trial, made: ms(a.createdAt),
+        state: paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
+    }).sort((x, y) => y.made - x.made);
+    const byTime = (x, y) => ms(y.when) - ms(x.when);
+    D = { acc, meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
+  }
+
+  /* ---------- de onderdelen ---------- */
+  const stat = (n, t, c, go) => `<button class="bh-stat" style="--c:${c}" ${go ? `data-go="${go}"` : ''}><b>${n}</b><small>${t}</small></button>`;
+  function overzicht() {
+    const now = Date.now(), A = D.acc, cnt = s => A.filter(a => a.state === s).length;
+    const nieuw = A.filter(a => a.made > now - 7 * DAY).length, kids = A.reduce((s, a) => s + a.kids.length, 0);
+    const openM = D.meldingen.filter(m => !m.handled).length, openO = D.opzeggingen.filter(o => !o.verwerkt).length, openR = D.reviews.filter(r => !r.approved).length;
+    const loopt = A.filter(a => a.state === 'proef' && a.trial - now < 3 * DAY);
+    return `<div class="bh-stats">
+        ${stat(A.length, 'accounts', '#6c4ef2', 'accounts')}${stat(cnt('proef'), 'in proefperiode', '#4c9aff', 'accounts')}${stat(cnt('betaald'), 'betalend', '#22b573', 'accounts')}${stat(cnt('verlopen'), 'verlopen', '#9a94b5', 'accounts')}
+        ${stat(nieuw, 'nieuw deze week', '#ff9f43', 'accounts')}${stat(kids, 'kinderen', '#a259ff', 'accounts')}</div>
+      <h3>Te doen</h3>
+      <div class="bh-todo">
+        <button data-go="meldingen" class="${openM ? 'hot' : ''}"><i>${Ico.mini('hand')}</i><b>${openM}</b> open ${openM === 1 ? 'melding' : 'meldingen'}</button>
+        <button data-go="opzeggingen" class="${openO ? 'hot' : ''}"><i>${Ico.mini('kalender')}</i><b>${openO}</b> ${openO === 1 ? 'opzegging' : 'opzeggingen'} te verwerken</button>
+        <button data-go="reviews" class="${openR ? 'hot' : ''}"><i>${Ico.mini('ster')}</i><b>${openR}</b> ${openR === 1 ? 'review' : 'reviews'} te keuren</button></div>
+      ${loopt.length ? `<h3>Proefperiode stopt binnen 3 dagen</h3><div class="bh-list">${loopt.map(accRow).join('')}</div>` : ''}
+      <p class="bh-note">Bedrag per maand bij ${cnt('betaald')} betalende ${cnt('betaald') === 1 ? 'account' : 'accounts'}: <b>€${(cnt('betaald') * parseFloat(String(CFG.price || '4,99').replace(',', '.'))).toFixed(2).replace('.', ',')}</b></p>`;
+  }
+  const badge = s => `<span class="bh-badge ${s}">${{ betaald: 'Betalend', proef: 'Proef', verlopen: 'Verlopen' }[s]}</span>`;
+  function accRow(a) {
+    return `<div class="bh-card" data-acc="${esc(a.id)}"><div class="bh-row"><b class="bh-mail">${esc(a.email || '(nog geen gegevens)')}</b>${badge(a.state)}</div>
+      <div class="bh-meta"><span>Aangemaakt ${dt(a.made)}</span><span>${a.state === 'betaald' ? `Betaald tot ${dt(a.paid)}` : `Proef tot ${dt(a.trial)}`}</span><span>${a.kids.length} ${a.kids.length === 1 ? 'kind' : 'kinderen'}${a.kids.length ? ': ' + a.kids.map(k => `${esc(k.naam || '?')} (gr ${k.groep || '?'})`).join(', ') : ''}</span>${a.seen ? `<span>Laatst actief ${dt(a.seen, 1)}</span>` : ''}</div>
+      <div class="bh-acts"><button data-a="proef">Proef +14 dagen</button><button data-a="maand">Betaald +1 maand</button>${a.paid > Date.now() ? '<button data-a="stop" class="warn">Betaling stoppen</button>' : ''}</div></div>`;
+  }
+  function accounts() {
+    const s = q.toLowerCase(), list = D.acc.filter(a => !s || a.email.toLowerCase().includes(s) || a.id.toLowerCase().includes(s) || a.kids.some(k => String(k.naam || '').toLowerCase().includes(s)));
+    return `<input class="field bh-search" id="bhq" placeholder="Zoek op e-mail of naam van een kind" value="${esc(q)}">
+      <p class="bh-count">${list.length} van ${D.acc.length} accounts</p>
+      <div class="bh-list">${list.map(accRow).join('') || '<p class="bh-empty">Niets gevonden.</p>'}</div>`;
+  }
+  function meldingen() {
+    if (!D.meldingen.length) return '<p class="bh-empty">Nog geen meldingen. Mooi zo!</p>';
+    return `<div class="bh-list">${D.meldingen.map(m => `<div class="bh-card ${m.handled ? 'done' : ''}" data-mel="${esc(m.id)}">
+      <div class="bh-row"><b>${esc(m.reden || 'Melding')}</b>${m.handled ? '<span class="bh-badge betaald">Afgehandeld</span>' : '<span class="bh-badge open">Open</span>'}</div>
+      <div class="bh-meta"><span>${dt(m.when, 1)}</span><span>Gemeld: <b>${esc(m.over || '?')}</b></span><span>Door: ${esc(m.door || '?')}</span><span>${esc(m.waar || '')} ${esc(m.huis || '')}</span></div>
+      ${Array.isArray(m.chat) && m.chat.length ? `<div class="bh-chat">${m.chat.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
+      <div class="bh-acts"><button data-a="${m.handled ? 'heropen' : 'klaar'}">${m.handled ? 'Weer open zetten' : 'Afgehandeld'}</button><button data-a="weg" class="warn">Verwijderen</button></div></div>`).join('')}</div>`;
+  }
+  function opzeggingen() {
+    if (!D.opzeggingen.length) return '<p class="bh-empty">Nog geen opzeggingen.</p>';
+    return `<p class="bh-note">Stuur na een opzegging een bevestiging per e-mail en stop de betaling bij je betaaldienst. Zet hem daarna op "Verwerkt".</p>
+      <div class="bh-list">${D.opzeggingen.map(o => `<div class="bh-card ${o.verwerkt ? 'done' : ''}" data-opz="${esc(o.id)}">
+      <div class="bh-row"><b class="bh-mail">${esc(o.email || o.id)}</b>${o.verwerkt ? '<span class="bh-badge betaald">Verwerkt</span>' : '<span class="bh-badge open">Te verwerken</span>'}</div>
+      <div class="bh-meta"><span>Opgezegd ${dt(o.when, 1)}</span>${o.tot ? `<span>Loopt tot ${dt(o.tot)}</span>` : ''}${o.reden ? `<span>Reden: ${esc(o.reden)}</span>` : ''}</div>
+      <div class="bh-acts">${o.email ? `<a class="bh-btn" href="mailto:${encodeURIComponent(o.email)}?subject=${encodeURIComponent('Bevestiging opzegging Slimzy')}&body=${encodeURIComponent(`Hallo,\n\nWe hebben je opzegging van Slimzy ontvangen op ${dt(o.when)}.${o.tot ? ` Je kunt Slimzy nog gebruiken tot ${dt(o.tot)}.` : ''} Daarna wordt er niets meer afgeschreven.\n\nBedankt dat je Slimzy hebt gebruikt!\n\nGroetjes,\nSlimzy`)}">Bevestiging mailen</a>` : ''}
+        <button data-a="${o.verwerkt ? 'heropen' : 'klaar'}">${o.verwerkt ? 'Weer open zetten' : 'Verwerkt'}</button></div></div>`).join('')}</div>`;
+  }
+  function reviews() {
+    if (!D.reviews.length) return '<p class="bh-empty">Nog geen reviews.</p>';
+    const open = D.reviews.filter(r => !r.approved), ok = D.reviews.filter(r => r.approved);
+    const card = r => `<div class="bh-card ${r.approved ? 'done' : ''}" data-rev="${esc(r.id)}">
+      <div class="bh-row"><b>${esc(r.name || '?')} <small>${ROLE[r.role] || ''}</small></b><span class="bh-stars">${typeof Reviews !== 'undefined' ? Reviews.stars(r.stars || 0, 18) : (r.stars || 0) + '/5'}</span></div>
+      <p class="bh-text">${esc(r.text || '')}</p><div class="bh-meta"><span>${dt(r.when, 1)}</span></div>
+      <div class="bh-acts">${r.approved ? '<button data-a="uit">Van de website halen</button>' : '<button data-a="ok" class="good">Goedkeuren</button>'}<button data-a="weg" class="warn">Verwijderen</button></div></div>`;
+    return `${open.length ? `<h3>Te keuren (${open.length})</h3><div class="bh-list">${open.map(card).join('')}</div>` : ''}
+      ${ok.length ? `<h3>Op de website (${ok.length})</h3><div class="bh-list">${ok.map(card).join('')}</div>` : ''}
+      <p class="bh-note">Keur ook minder positieve reviews goed, zolang ze netjes zijn. Dat staat zo op de website.</p>`;
+  }
+  const PARTS = { overzicht, accounts, meldingen, opzeggingen, reviews };
+
+  /* ---------- acties ---------- */
+  async function save(col, id, data) { await F.setDoc(F.doc(Cloud.db, col, id), data, { merge: true }); }
+  async function act(card, a) {
+    const ts = F.Timestamp.fromMillis;
+    if (card.dataset.acc) {
+      const x = D.acc.find(z => z.id === card.dataset.acc), now = Date.now();
+      if (a === 'proef') await save('accounts', x.id, { trialEndsAt: ts(Math.max(now, x.trial) + 14 * DAY) });
+      if (a === 'maand') { const d = new Date(Math.max(now, x.paid)); d.setMonth(d.getMonth() + 1); await save('accounts', x.id, { paidUntil: ts(d.getTime()) }); }
+      if (a === 'stop') { if (!await ask(`Betaling van ${esc(x.email)} nu stoppen? Het account heeft dan meteen geen toegang meer (tenzij de proefperiode nog loopt).`, 'Stoppen', 'Annuleren')) return false; await save('accounts', x.id, { paidUntil: ts(now) }); }
+    }
+    if (card.dataset.mel) {
+      if (a === 'weg') { if (!await ask('Deze melding verwijderen?', 'Verwijderen', 'Annuleren')) return false; await F.deleteDoc(F.doc(Cloud.db, 'meldingen', card.dataset.mel)); }
+      else await save('meldingen', card.dataset.mel, { handled: a === 'klaar' });
+    }
+    if (card.dataset.opz) await save('opzeggingen', card.dataset.opz, { verwerkt: a === 'klaar' });
+    if (card.dataset.rev) {
+      if (a === 'weg') { if (!await ask('Deze review verwijderen?', 'Verwijderen', 'Annuleren')) return false; await F.deleteDoc(F.doc(Cloud.db, 'reviews', card.dataset.rev)); }
+      else await save('reviews', card.dataset.rev, { approved: a === 'ok' });
+    }
+    return true;
+  }
+
+  /* ---------- de pagina ---------- */
+  function shell(m, inner) {
+    m.innerHTML = `<div class="bh"><header class="bh-top"><div class="bh-in">
+        <span class="bh-brand">${Art.owl('happy', 38)}<b>Slimzy<small>Beheer</small></b></span>
+        ${Cloud.user ? `<span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button>` : ''}</div></header>
+      <div class="bh-in bh-body">${inner}</div></div>`;
+    const o = $('#bhout', m); if (o) o.onclick = async () => { await Cloud.signOut(true); D = null; App.route(); };
+  }
+  function login(m, msg) {
+    shell(m, `<div class="bh-login panel">${Art.owl('think', 90)}<h1>Beheer</h1><p class="muted">Log in met het beheeraccount.</p>
+      <form id="bhf"><input class="field" id="bhe" type="email" autocomplete="username" placeholder="E-mailadres" required>
+      <input class="field" id="bhp" type="password" autocomplete="current-password" placeholder="Wachtwoord" required>
+      <p class="kl-err" id="bherr">${msg || ''}</p><button class="btn primary block">Inloggen</button></form>
+      <a class="bh-back" href="#/welkom">Naar de website</a></div>`);
+    $('#bhf', m).onsubmit = async e => {
+      e.preventDefault(); const err = $('#bherr', m); err.textContent = 'Inloggen...';
+      try {
+        if (Cloud.user) await Cloud.signOut(true);
+        const r = await F.signInWithEmailAndPassword(Cloud.auth, $('#bhe', m).value.trim(), $('#bhp', m).value);
+        Cloud.user = r.user; App.route();
+      } catch (x) { err.textContent = /invalid|wrong|not-found/.test(x && x.code || '') ? 'E-mailadres of wachtwoord klopt niet.' : 'Inloggen lukte niet. Controleer je internet.'; }
+    };
+  }
+  async function view(m) {
+    document.body.classList.add('bh-on');
+    App.cleanup = () => document.body.classList.remove('bh-on');
+    if (!Cloud.on || !Cloud.db) return shell(m, '<div class="bh-login panel"><h1>Beheer</h1><p class="muted">Firebase is niet ingesteld of niet bereikbaar.</p></div>');
+    if (!Cloud.user) return login(m);
+    if (!isAdmin()) return login(m, `Het account ${esc(Cloud.user.email || '')} is geen beheeraccount.`);
+    if (!D) {
+      shell(m, '<p class="bh-empty">Gegevens laden...</p>');
+      try { await load(); } catch (e) { return shell(m, `<div class="bh-login panel"><h1>Geen toegang</h1><p class="muted">Firestore laat dit account de gegevens niet lezen. Heb je de nieuwe regels uit <b>firestore.rules</b> gepubliceerd in de Firebase-console?</p><button class="btn" id="bhre">Opnieuw proberen</button></div>`), $('#bhre', m).onclick = () => App.route(); }
+    }
+    const n = { meldingen: D.meldingen.filter(x => !x.handled).length, opzeggingen: D.opzeggingen.filter(x => !x.verwerkt).length, reviews: D.reviews.filter(x => !x.approved).length };
+    shell(m, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i>${t}${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}
+        <button class="bh-reload" id="bhre" aria-label="Vernieuwen">${Ico.mini('herhaal')}</button></nav>
+      ${D.partial ? '<p class="bh-warn">Niet alles kon worden geladen. Publiceer de nieuwe regels uit firestore.rules in de Firebase-console.</p>' : ''}
+      <section class="bh-part">${PARTS[tab]()}</section>`);
+    $$('.bh-tabs [data-t]', m).forEach(b => b.onclick = () => { tab = b.dataset.t; Sound.click(); view(m); });
+    $$('[data-go]', m).forEach(b => b.onclick = () => { tab = b.dataset.go; Sound.click(); view(m); });
+    $('#bhre', m).onclick = () => { D = null; view(m); };
+    const s = $('#bhq', m); if (s) s.oninput = () => { q = s.value; const p = s.selectionStart; view(m).then(() => { const n2 = $('#bhq', m); if (n2) { n2.focus(); n2.setSelectionRange(p, p); } }); };
+    $$('.bh-card [data-a]', m).forEach(b => b.onclick = async () => {
+      const card = b.closest('.bh-card'); b.disabled = true;
+      try { if (await act(card, b.dataset.a)) { toast('Opgeslagen'); D = null; await view(m); } else b.disabled = false; }
+      catch (e) { b.disabled = false; toast('Dat lukte niet: ' + ((e && e.code) || 'onbekende fout'), 3500); }
+    });
+  }
+  return { view, isAdmin };
+})();
+App.vBeheer = function (m) { return Beheer.view(m); };
