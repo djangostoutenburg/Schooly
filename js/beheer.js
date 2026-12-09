@@ -31,7 +31,7 @@ const Beheer = (() => {
     const acc = (accounts || []).map(a => {
       const d = byId.get(a.id) || {}, paid = ms(a.paidUntil), trial = ms(a.trialEndsAt);
       return { ...a, email: d.email || '', kids: Array.isArray(d.kinderen) ? d.kinderen : [], seen: ms(d.updatedAt), paid, trial, made: ms(a.createdAt),
-        state: paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
+        state: (CFG.beheer || []).includes(a.id) ? 'beheer' : paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
     }).sort((x, y) => y.made - x.made);
     const byTime = (x, y) => ms(y.when) - ms(x.when);
     const NAMES = ['accounts', 'voortgang en e-mailadressen', 'meldingen', 'opzeggingen', 'reviews', 'verwijderde accounts'];
@@ -42,7 +42,8 @@ const Beheer = (() => {
   /* ---------- de onderdelen ---------- */
   const stat = (n, t, c, go) => `<button class="bh-stat" style="--c:${c}" ${go ? `data-go="${go}"` : ''}><b>${n}</b><small>${t}</small></button>`;
   function overzicht() {
-    const now = Date.now(), A = D.acc, cnt = s => A.filter(a => a.state === s).length;
+    let now = Date.now(), A = D.acc, cnt = s => A.filter(a => a.state === s).length;
+    A = A.filter(a => a.state !== 'beheer');
     const nieuw = A.filter(a => a.made > now - 7 * DAY).length, kids = A.reduce((s, a) => s + a.kids.length, 0);
     const openM = D.meldingen.filter(m => !m.handled).length, openO = D.opzeggingen.filter(o => !o.verwerkt).length, openR = D.reviews.filter(r => !r.approved).length;
     const loopt = A.filter(a => a.state === 'proef' && a.trial - now < 3 * DAY);
@@ -57,8 +58,9 @@ const Beheer = (() => {
       ${loopt.length ? `<h3>Proefperiode stopt binnen 3 dagen</h3><div class="bh-list">${loopt.map(accRow).join('')}</div>` : ''}
       <p class="bh-note">Bedrag per maand bij ${cnt('betaald')} betalende ${cnt('betaald') === 1 ? 'account' : 'accounts'}: <b>€${(cnt('betaald') * parseFloat(String(CFG.price || '4,99').replace(',', '.'))).toFixed(2).replace('.', ',')}</b></p>`;
   }
-  const badge = s => `<span class="bh-badge ${s}">${{ betaald: 'Betalend', proef: 'Proef', verlopen: 'Verlopen' }[s]}</span>`;
+  const badge = s => `<span class="bh-badge ${s}">${{ betaald: 'Betalend', proef: 'Proef', verlopen: 'Verlopen', beheer: 'Beheer, gratis' }[s]}</span>`;
   function accRow(a) {
+    if (a.state === 'beheer') return `<div class="bh-card" data-acc="${esc(a.id)}"><div class="bh-row"><b class="bh-mail">${esc(a.email || (Cloud.user && Cloud.user.uid === a.id ? Cloud.user.email : '') || 'Beheeraccount')}</b>${badge('beheer')}</div><div class="bh-meta"><span>Beheeraccount: hoeft nooit te betalen en telt niet mee in het overzicht.</span></div></div>`;
     return `<div class="bh-card" data-acc="${esc(a.id)}"><div class="bh-row"><b class="bh-mail">${esc(a.email || '(nog geen gegevens)')}</b>${badge(a.state)}</div>
       <div class="bh-meta"><span>Aangemaakt ${dt(a.made)}</span><span>${a.state === 'betaald' ? `Betaald tot ${dt(a.paid)}` : `Proef tot ${dt(a.trial)}`}</span><span>${a.kids.length} ${a.kids.length === 1 ? 'kind' : 'kinderen'}${a.kids.length ? ': ' + a.kids.map(k => `${esc(k.naam || '?')} (gr ${k.groep || '?'})`).join(', ') : ''}</span>${a.seen ? `<span>Laatst actief ${dt(a.seen, 1)}</span>` : ''}</div>
       <div class="bh-acts"><button data-a="proef">Proef +14 dagen</button>${a.state === 'proef' ? '<button data-a="proefstop" class="warn">Proef stoppen</button>' : ''}<button data-a="maand">Betaald +1 maand</button>${a.paid > Date.now() ? '<button data-a="stop" class="warn">Betaling stoppen</button>' : ''}<button data-a="wis" class="warn">Verwijderen</button></div></div>`;

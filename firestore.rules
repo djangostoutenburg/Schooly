@@ -51,7 +51,7 @@ service cloud.firestore {
           || ('paidUntil' in acc() && acc().paidUntil > request.time);
       }
       allow read, write: if request.auth != null && request.auth.uid == uid
-        && exists(/databases/$(database)/documents/accounts/$(uid)) && hasAccess();
+        && (isAdmin() || (exists(/databases/$(database)/documents/accounts/$(uid)) && hasAccess()));
     }
     // je eigen gegevens mag je altijd wissen (account verwijderen), ook als de proefperiode voorbij is
     match /app_data/{uid} {

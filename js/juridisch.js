@@ -187,7 +187,7 @@ const Legal = (() => {
   /* ---------- in het ouderportaal: abonnement opzeggen en account verwijderen ---------- */
   const longDate = d => new Date(d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
   function portal() {
-    if (typeof Cloud === 'undefined' || !Cloud.user) return '';
+    if (typeof Cloud === 'undefined' || !Cloud.user || (Cloud.beheer && Cloud.beheer())) return '';
     const st = Store.data.settings || {}, paid = Cloud.paid(), until = Cloud.status && Cloud.status.paid_until;
     const sub = !paid ? `<p class="muted">Je zit in de gratis proefperiode. Je hoeft niets op te zeggen: de proefperiode stopt vanzelf en er wordt niets afgeschreven.</p>`
       : st.opgezegd ? `<p class="lg-done">${Ico.mini('check')}Opgezegd op ${longDate(st.opgezegd)}. Je abonnement stopt${until ? ` op ${longDate(until)}` : ' aan het einde van de betaalde maand'}. Er wordt daarna niets meer afgeschreven.</p>`
