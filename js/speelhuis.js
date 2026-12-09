@@ -371,27 +371,84 @@ const Speelhuis = (() => {
     { adj: 'Nachtblauwe', wl: '#2a3566', wr: '#232d5a', cap: '#4a5a9a', edge: '#161d3d', f: ['#3a4580', '#33407a'], pat: 'stars', pc: '#ffd32a', dark: 1 },
     { adj: 'Feestelijke', wl: '#fff4d6', wr: '#ffeab0', cap: '#fffaf0', edge: '#e07aa8', f: ['#ffc2da', '#b5e2ff'], pat: 'stars', pc: '#ff8fc7' }
   ];
-  const NOUNS = ['kamer', 'zolder', 'hut', 'lounge', 'studio', 'club', 'speelhoek', 'zaal'];
+  /* extra kleuren voor de kamer van de dag */
+  THEMES.push(
+    { adj: 'Turkooise', wl: '#bff3f0', wr: '#a6ebe6', cap: '#ebfcfb', edge: '#2aa79b', f: ['#e6fbf9', '#c3f0ec'], pat: 'dots', pc: W1 },
+    { adj: 'Kersenrode', wl: '#ffc9c9', wr: '#ffb3b3', cap: '#fff0f0', edge: '#d64545', f: ['#f3d0b0', '#ebc39f'], pat: 'stripes', pc: '#ffdede' },
+    { adj: 'Kleurrijke', wl: '#fff4d6', wr: '#e6f4ff', cap: '#ffffff', edge: '#6c4ef2', f: ['#ffd1e6', '#c9f2e3', '#fff1b8', '#bfe3ff'], pat: 'stars', pc: '#ff8fc7' },
+    { adj: 'Lila', wl: '#ead9ff', wr: '#dfc7ff', cap: '#f7f0ff', edge: '#9a6cf0', f: ['#fff0f7', '#efe1ff'], pat: 'stars', pc: '#ffd1e6' },
+    { adj: 'Citroengele', wl: '#fff7a8', wr: '#fff07a', cap: '#fffde0', edge: '#c9a400', f: ['#e3f2ff', '#cfe6ff'], pat: 'dots', pc: '#ffffff' },
+    { adj: 'Chique', wl: '#2f2a4a', wr: '#27223f', cap: '#4a4370', edge: '#16122a', f: ['#c98b4e', '#bf8146'], pat: 'stripes', pc: '#3a3460', dark: 1 },
+    { adj: 'Glinsterende', wl: '#1d2350', wr: '#181d46', cap: '#3a438a', edge: '#0d1130', f: ['#2b3170', '#252a66'], pat: 'stars', pc: '#fff3a0', dark: 1 }
+  );
+  /* buiten: gras, heg en een sfeer */
+  const GTHEMES = [
+    { adj: 'Zonnige', f: ['#8fd46b', '#86cb62'], hedge: '#3cb45a', edge: '#6aa84f' },
+    { adj: 'Herfstige', f: ['#e3b15c', '#d9a54f'], hedge: '#d9773a', edge: '#a86a2f' },
+    { adj: 'Bloemrijke', f: ['#9fdc7a', '#94d36f'], hedge: '#ff8fc7', edge: '#5f9e48' },
+    { adj: 'Zomerse', f: ['#b4e36b', '#a8da5f'], hedge: '#2e9e4f', edge: '#6aa84f' }
+  ];
+  const SNOW = { adj: 'Besneeuwde', f: ['#ffffff', '#eef6ff'], hedge: '#dcebff', edge: '#9fb8d6' };
+  /* elke dag een ander soort kamer: eigen naam, eigen spullen en passende meubels uit de winkel */
+  const glij = (x, y) => ({ k: 'glijbaan', x, y, d: 3, seat: 1, name: 'Van de glijbaan', spots: [{ t: [x, y + 1], act: 'glij', glide: [[x + .5, y + .4, 82], [x + .5, y + 2.85, 6]] }] });
+  const CONCEPTS = [
+    { id: 'spel', noun: 'spelletjeshal', price: 60, cats: ['spel', 'spel', 'zit'], sig: (C, pk) => [T.arcade(1, 0), T.arcade(3, 0), pk([() => T.ballenbak(4, 3), () => T.tramp(4, 4)])(), T.paard(8, 6)] },
+    { id: 'dans', noun: 'danszaal', price: 60, cats: ['licht', 'zit'], sig: (C, pk) => [T.deco('speaker', 2, 0), T.dj(4, 0), T.deco('speaker', 8, 0), T.dansvloer(3, 3, 4, 3), T.deco('discobal', 0, 0, { top: 1 })] },
+    { id: 'snoep', noun: 'snoepwinkel', price: 55, cats: ['eten', 'eten', 'zit'], sig: (C, pk) => [T.snoepauto(1, 0), T.snoepauto(2, 0), T.deco('lolly', 4, 0), T.taart(4, 4), T.ijskar(7, 7)] },
+    { id: 'lees', noun: 'leeskamer', price: 45, cats: ['zit', 'plant', 'licht', 'tafel'], sig: (C, pk) => [T.kast(0, 1, 2), T.kast(0, 4, 2), T.bank(4, 0, 3, C()), T.deco('lamp', 8, 0)] },
+    { id: 'dier', noun: 'dierenkamer', price: 50, cats: ['dier', 'dier', 'plant'], sig: (C, pk) => [T.aquarium(1, 0, 2), T.deco('kat', 5, 5), T.deco('plant', 8, 0), T.deco('vlinder', 0, 0, { top: 1 })] },
+    { id: 'ruimte', noun: 'ruimtebasis', price: 70, dark: 1, cats: ['spel', 'licht', 'extra'], sig: (C, pk) => [T.stuur(4, 0), T.teleport(4, 4), T.deco('robot', 8, 0), T.deco('robot', 0, 9)] },
+    { id: 'ridder', noun: 'ridderzaal', price: 70, cats: ['extra', 'licht', 'tafel'], sig: (C, pk) => [T.deco('harnas', 2, 0), T.troon(4, 0), T.troon(5, 0), T.deco('harnas', 7, 0), T.schatkist(8, 4), T.deco('kroon', 0, 0, { top: 1 })] },
+    { id: 'film', noun: 'filmzaal', price: 55, cats: ['eten', 'licht'], sig: (C, pk) => { const c1 = C(), c2 = C(); return [T.popcorn(0, 2, [1, 2]), ...rng(5, i => T.stoel(3 + i, 5, c1)), ...rng(5, i => T.stoel(3 + i, 7, c2))]; } },
+    { id: 'feest', noun: 'feestzaal', price: 55, cats: ['eten', 'extra', 'licht'], sig: (C, pk) => [T.deco('lolly', 1, 0), T.taart(4, 1), T.dansvloer(5, 5, 3, 3), T.deco('discobal', 0, 0, { top: 1 })] },
+    { id: 'slaap', noun: 'logeerkamer', price: 50, cats: ['slaap', 'slaap', 'licht', 'kleed'], sig: (C, pk) => [T.haard(4, 0), T.deco('lamp', 8, 0), T.deco('beer', 0, 9)] },
+    { id: 'zwem', noun: 'zwemzaal', price: 60, cats: ['plant', 'zit'], sig: (C, pk) => [T.bad(3, 3), T.bad(6, 6), T.handdoek(1, 2, C()), T.deco('plant', 0, 0), T.deco('plant', 9, 0)] },
+    { id: 'speeltuin', noun: 'speeltuin', price: 65, garden: 1, cats: ['plant', 'spel'], sig: (C, pk) => [T.schommel(2, 1), glij(5, 1), T.tramp(6, 6), T.deco('boom', 0, 0), T.deco('vlinder', 0, 0, { top: 1 })] },
+    { id: 'picknick', noun: 'picknickweide', price: 55, garden: 1, cats: ['eten', 'plant'], sig: (C, pk) => [T.handdoek(3, 3, C()), T.handdoek(4, 3, C()), T.ijskar(6, 1), T.deco('boom', 1, 1), T.deco('boom', 8, 7), T.deco('vlinder', 0, 0, { top: 1 })] },
+    { id: 'winter', noun: 'wintertuin', price: 70, garden: 1, snow: 1, cats: ['licht', 'plant'], sig: (C, pk) => [T.deco('boom', 1, 1), T.deco('boom', 8, 2), T.boomstam(4, 3), T.boomstam(3, 4), T.deco('vuur', 4, 4), T.boomstam(5, 4), T.boomstam(4, 5)] }
+  ];
+  /* elke 14 dagen komt elk soort kamer precies een keer langs, steeds in een andere volgorde */
+  const conceptOf = id => {
+    const s = String(id).slice(3), n = Math.round((Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)) - Date.UTC(2026, 0, 1)) / 864e5), L = CONCEPTS.length;
+    const cyc = Math.floor(n / L), rr = seeded((cyc * 977 + 31) % 233279 || 3), order = CONCEPTS.map((c, i) => i);
+    for (let i = L - 1; i > 0; i--) { const j = Math.floor(rr() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    return CONCEPTS[order[((n % L) + L) % L]];
+  };
   function genRoom(id) {
     const rr = seeded((+id.slice(3) % 233279) || 7); for (let i = 0; i < 5; i++) rr();
-    const pick = a => a[Math.floor(rr() * a.length)], C = () => pick(DISCO), t = pick(THEMES);
-    const items = [
-      pick([() => T.bank(1, 0, 2, C()), () => T.aquarium(1, 0, 2), () => T.haard(1, 0)])(),
-      pick([() => T.dj(4, 0), () => T.bank(4, 0, 3, C()), () => T.stuur(4, 0), () => T.snoepauto(5, 0)])(),
-      T.deco(pick(['plant', 'lamp', 'speaker', 'robot', 'lolly', 'harnas']), 8, 0, { c: C() }),
-      pick([() => T.kast(0, 1, 2), () => T.lounge(0, 1, 2, C())])(),
-      pick([() => T.kast(0, 4, 2), () => T.lounge(0, 4, 2, C()), () => T.arcade(0, 4)])(),
-      T.deco(pick(['beer', 'plant', 'lolly', 'robot']), 0, 9, { c: C() }),
-      pick([() => T.ballenbak(3, 3), () => T.dansvloer(3, 3), () => T.tramp(3, 3), () => T.bad(3, 3), () => T.taart(3, 4), () => T.teleport(4, 4)])(),
-      pick([() => T.tafel(6, 7), () => T.ijskar(6, 7), () => T.taart(6, 7), () => T.popcorn(7, 7)])(),
-      pick([() => T.paard(8, 4), () => T.zitzak(8, 4, C()), () => T.deco('kat', 8, 4), () => T.schatkist(8, 4), () => T.troon(8, 4)])(),
-      pick([() => T.zitzak(2, 8, C()), () => T.deco('plant', 2, 8), () => T.deco('lamp', 2, 8)])()
-    ];
-    if (rr() < .4) items.push(T.deco('discobal', 0, 0, { top: 1 }));
-    const d = new Date(+id.slice(3, 7), +id.slice(7, 9) - 1, +id.slice(9, 11));
+    const pick = a => a[Math.floor(rr() * a.length)], C = () => pick(DISCO), K = conceptOf(id);
+    const items = K.sig(C, pick);
+    /* bezette vakjes: de vaste spullen, hun plekken om iets te doen en de deur */
+    const busy = new Set(['0,7', '1,7', '2,7', '1,6', '1,8']);
+    const take = (x, y, w, d) => { for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) busy.add((x + a) + ',' + (y + b)); };
+    const free = (x, y, w, d) => { if (x < 0 || y < 0 || x + w > N || y + d > N) return false; for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) if (busy.has((x + a) + ',' + (y + b))) return false; return true; };
+    items.forEach(it => { if (it.top) return; take(it.x, it.y, it.w || 1, it.d || 1); (it.spots || []).forEach(sp => take(sp.t[0], sp.t[1], 1, 1)); });
+    /* meubels uit de winkel erbij, passend bij de kamer */
+    const pool = c => Object.values(FURNI).filter(F => F.cat === c && !F.wall && !(K.garden && F.cat === 'kleed'));
+    const tries = 6 + Math.floor(rr() * 3);
+    for (let n = 0; n < tries; n++) {
+      const list = pool(pick(K.cats)); if (!list.length) continue;
+      const F = pick(list);
+      for (let t = 0; t < 24; t++) {
+        const x = Math.floor(rr() * (N - F.w + 1)), y = Math.floor(rr() * (N - F.d + 1));
+        if (!free(x, y, F.w, F.d)) continue;
+        const use = F.base.use ? F.base.use(x, y) : {};
+        if ((use.spots || []).some(sp => !free(sp.t[0], sp.t[1], 1, 1) && !(sp.t[0] >= x && sp.t[0] < x + F.w && sp.t[1] >= y && sp.t[1] < y + F.d))) continue;
+        take(x, y, F.w, F.d); (use.spots || []).forEach(sp => take(sp.t[0], sp.t[1], 1, 1));
+        items.push({ k: '_f', f: F.id, x, y, w: F.w, d: F.d, ...(F.flat ? { flat: 1 } : {}), ...use });
+        break;
+      }
+    }
+    const d = new Date(+id.slice(3, 7), +id.slice(7, 9) - 1, +id.slice(9, 11)), day = d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' });
+    if (K.garden) {
+      const g = K.snow ? SNOW : pick(GTHEMES);
+      return { name: `${g.adj} ${K.noun}`, concept: K.id, price: K.price, day, garden: 1, right: 'hedge', hedge: g.hedge, edge: g.edge, doors: back, tile: (x, y) => g.f[(x + y) % 2], deco: () => '', items };
+    }
+    const dk = THEMES.filter(t => t.dark), t = K.dark ? pick(dk) : pick(THEMES.filter(t => !(K.id === 'feest' && t.adj === 'Feestelijke'))), fp = pick(['ruit', 'ruit', 'streep', 'groot']);
+    const tile = fp === 'streep' ? (x, y) => t.f[x % t.f.length] : fp === 'groot' ? (x, y) => t.f[((x >> 1) + (y >> 1)) % t.f.length] : (x, y) => t.f[(x + y) % t.f.length];
     return {
-      name: `${t.adj} ${pick(NOUNS)}`, day: d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' }), wl: t.wl, wr: t.wr, cap: t.cap, edge: t.edge, dark: t.dark, doors: back,
-      tile: (x, y) => t.f[(x + y) % 2], deco: () => wallPat(t.pat, t.pc) + (t.dark ? '' : windowR(1.2, 2.8, 92, 136)), items
+      name: `${t.adj} ${K.noun}`, concept: K.id, price: K.price, day, wl: t.wl, wr: t.wr, cap: t.cap, edge: t.edge, dark: t.dark || K.dark, doors: back,
+      tile, deco: () => wallPat(t.pat, t.pc) + (t.dark ? '' : windowR(1.2, 2.8, 92, 136)), items
     };
   }
   function room(id) {
@@ -1145,8 +1202,38 @@ const Speelhuis = (() => {
     const [x, y] = tileAt(e); placeAt(x, y);
   }
 
+  /* ---------- kamers kopen ---------- */
+  const roomPrice = id => id === dayId() ? (room(id).price || DAYPRICE) : ((SHOP.find(r => r[0] === id) || [])[1] || 0);
+  async function buyRoom(id, from) {
+    const p = Store.profile, R = room(id), cost = roomPrice(id); if (!R || !cost) return false;
+    if (houseRooms(p).includes(id)) { toast(`De ${R.name} is al van jou!`); return false; }
+    if (id.startsWith('dag') && id !== dayId()) { Sound.bad(); toast('Deze kamer is niet meer te koop.'); return false; }
+    if (p.coins < cost) { Sound.bad(); toast(`Je hebt nog ${cost - p.coins} munten tekort voor de ${R.name}. Oefen nog even!`); return false; }
+    if (!await ask(`Wil je de <b>${esc(R.name)}</b> kopen voor <b>${cost} munten</b>?`, 'Kopen!', 'Nee')) return false;
+    owned(p).push(id); p.coins -= cost; Store.save(); Sound.good(); try { App.updateTop(); } catch (e) { }
+    try { if (from) confetti.buy(from); } catch (e) { }
+    toast(`De ${R.name} is van jou! Ga naar je huis en neem je vrienden mee.`, 3500);
+    return true;
+  }
+  /* wat er vandaag nieuw is: voor de melding en het beginscherm */
+  const seenToday = p => H(p).nieuw === dayId();
+  function todayCard(p) {
+    if (!p || !on()) return '';
+    const id = dayId(), R = room(id), have = houseRooms(p).includes(id);
+    return `<a class="quest nieuw sh-qroom" href="#/speelhuis/winkel"><span class="q-ic sh-qpic">${roomPic(id)}</span><span class="q-txt"><b>Nieuwe kamer${seenToday(p) ? '' : '<em class="nw-badge">Nieuw</em>'}</b><small>${esc(R.name)} · ${have ? 'Is van jou!' : `<i class="q-coin">${Art.icons.munt}</i>${R.price} munten`}</small></span><span class="go">Kijk</span></a>`;
+  }
+  function newsModal(p, toShop) {
+    const id = dayId(), R = room(id), fs = dayFurni().slice(0, 5); H(p).nieuw = id; Store.save();
+    const b = modal(`<div class="sh-news"><span class="nw-badge">Nieuw vandaag</span><h2>Er is weer iets nieuws in het Speelhuis!</h2>
+      <div class="sh-newsroom">${roomPic(id)}</div><b class="sh-newsname">${esc(R.name)}</b><small class="muted">De kamer van vandaag. Alleen vandaag te koop voor ${R.price} munten!</small>
+      <div class="sh-newsf">${fs.map(f => `<span>${furniPic(f)}</span>`).join('')}<em>+20 nieuwe meubels</em></div>
+      <div class="sh-askb"><button class="btn" data-n>Later</button><button class="btn play" data-y>Naar de winkel</button></div></div>`, 'sh-newsbox');
+    $('[data-n]', b).onclick = () => { Sound.click(); b.remove(); };
+    $('[data-y]', b).onclick = () => { Sound.click(); b.remove(); toShop(); };
+  }
+
   /* ---------- de meubelwinkel ---------- */
-  function shopModal(after) {
+  function shopModal(after, startTab = 'dag') {
     const p = Store.profile, left = (() => { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.ceil((e - n) / 36e5); return h <= 1 ? 'nog maar even' : `nog ${h} uur`; })();
     const REP = { zit: 'fauteuil-paars', tafel: 'ladekast-geel', slaap: 'bed-blauw', licht: 'lavalamp-rood', plant: 'plant', spel: 'arcade', eten: 'snoepautomaat', dier: 'kat', kleed: 'rondkleed-geel', muur: 'schilderij-geel', extra: 'schatkist' };
     const old = $('.sh-store'); if (old) old.remove();
@@ -1154,15 +1241,15 @@ const Speelhuis = (() => {
     box.innerHTML = `<div class="sh-stop"><div class="sh-sbar">
         <button class="round-btn back" id="shsx" aria-label="Terug">${Art.icons.terug}</button>
         <span class="bh-ic sh-sic">${Ico.meubel}</span>
-        <div class="sh-stxt"><h1>Meubelwinkel</h1><p>Richt je kamers in</p></div>
+        <div class="sh-stxt"><h1>Winkel</h1><p>Kamers en meubels voor je huis</p></div>
         <span class="sh-scoins" id="shcoinsw"><i>${Art.icons.munt}</i><b id="shcoins">${p.coins}</b></span></div>
         <div class="sh-awning" aria-hidden="true"></div></div>
       <div class="sh-sscroll" id="shbody"><div class="sh-swrap">
-        <div class="sh-stabs" role="tablist"><button class="on" data-t="dag" role="tab"><i>${Ico.ster}</i>Vandaag</button>${FCATS.map(([k, t]) => `<button data-t="${k}" role="tab"><i>${furniPic(REP[k])}</i>${t}</button>`).join('')}</div>
+        <div class="sh-stabs" role="tablist"><button data-t="dag" role="tab"><i>${Ico.ster}</i>Vandaag</button><button data-t="kamers" role="tab"><i>${Ico.huis}</i>Kamers</button>${FCATS.map(([k, t]) => `<button data-t="${k}" role="tab"><i>${furniPic(REP[k])}</i>${t}</button>`).join('')}</div>
         <div id="shcontent"></div></div></div>`;
     document.body.appendChild(box); document.body.classList.add('sh-storeopen');
     requestAnimationFrame(() => box.classList.add('in'));
-    let tab = 'dag', gone = false;
+    let tab = startTab, gone = false;
     const close = () => { if (gone) return; gone = true; Sound.click(); box.classList.remove('in'); box.classList.add('out'); document.removeEventListener('keydown', esc_); setTimeout(() => { box.remove(); if (!$('.sh-store')) document.body.classList.remove('sh-storeopen'); }, 260); };
     const esc_ = e => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', esc_);
@@ -1171,19 +1258,33 @@ const Speelhuis = (() => {
       return `<button class="sh-item ${poor ? 'poor' : ''}" data-f="${f}">${I[f] ? `<em class="sh-have">${I[f]} in opslag</em>` : ''}
         <span class="sh-iprev">${furniPic(f)}</span><span class="sh-itxt"><b>${esc(F.name)}</b><small>${F.wall ? 'Aan de muur' : F.rug ? 'Vloerkleed' : `${F.w} bij ${F.d} vakjes`}${F.base.use ? ' · te gebruiken' : ''}</small></span>
         <span class="sh-iprice"><i>${Art.icons.munt}</i>${F.price}</span></button>`; };
+    const mine = () => houseRooms(p);
+    const rcard = (id, big) => { const R = room(id), cost = roomPrice(id), have = mine().includes(id), day = id === dayId();
+      return `<button class="sh-room ${big ? 'big' : ''} ${have ? 'have' : p.coins < cost ? 'poor' : ''}" data-r="${id}">${day ? '<em class="nw-badge">Kamer van vandaag</em>' : ''}<span class="sh-rprev">${roomPic(id)}</span>
+        <span class="sh-rtxt"><b>${esc(R.name)}</b><small>${day ? (have ? 'Deze kamer is van jou!' : `Alleen vandaag te koop, ${left}`) : have ? 'Deze kamer is van jou' : 'Altijd te koop'}</small>
+        ${have ? `<span class="sh-iprice own">${Ico.mini('check')}Van jou</span>` : `<span class="sh-iprice"><i>${Art.icons.munt}</i>${cost}</span>`}</span></button>`; };
     const paint = () => {
       const I = inv(p), c = $('#shcontent', box);
       if (tab === 'dag') {
-        const ids = dayFurni(), top = ids.reduce((a, f) => FURNI[f].price > FURNI[a].price ? f : a, ids[0]), T = FURNI[top];
-        c.innerHTML = `<div class="sh-sday"><div><b>Elke dag 20 nieuwe meubels!</b><small>Alleen vandaag te koop</small></div><span class="sh-sclock">${Ico.mini('klok')}Nieuwe meubels over ${left.replace('nog ', '')}</span></div>
-          <button class="sh-hero ${p.coins < T.price ? 'poor' : ''}" data-f="${top}"><em class="nw-badge">Topper van vandaag</em><span class="sh-hprev">${furniPic(top)}</span>
-            <span class="sh-htxt"><b>${esc(T.name)}</b><small>${T.wall ? 'Hangt aan de muur' : T.rug ? 'Een vloerkleed' : `Neemt ${T.w} bij ${T.d} vakjes in`}${T.base.use ? '. Je kunt het ook gebruiken!' : '.'}</small>${I[top] ? `<em class="sh-have">${I[top]} in opslag</em>` : ''}<span class="sh-iprice"><i>${Art.icons.munt}</i>${T.price}</span></span></button>
-          <h3 class="sh-shead">Ook vandaag in de winkel</h3><div class="sh-sgrid">${ids.filter(f => f !== top).map(f => card(f, I)).join('')}</div>
-          <p class="muted sh-snote">Morgen liggen hier weer 20 andere meubels. De gewone meubels vind je altijd in de andere tabbladen.</p>`;
+        const ids = dayFurni();
+        c.innerHTML = `<div class="sh-sday"><div><b>Elke dag nieuw: een kamer en 20 meubels!</b><small>Alleen vandaag te koop</small></div><span class="sh-sclock">${Ico.mini('klok')}Nieuwe spullen over ${left.replace('nog ', '')}</span></div>
+          ${rcard(dayId(), 1)}
+          <h3 class="sh-shead">Nieuwe meubels van vandaag<small>${ids.length} stuks</small></h3><div class="sh-sgrid">${ids.map(f => card(f, I)).join('')}</div>
+          <p class="muted sh-snote">Morgen staan hier weer een andere kamer en 20 andere meubels. De gewone meubels en kamers vind je altijd in de andere tabbladen.</p>`;
+      } else if (tab === 'kamers') {
+        const have = mine();
+        c.innerHTML = `<h3 class="sh-shead">Kamers<small>Je hebt er ${have.length}</small></h3><div class="sh-rgrid">${rcard(dayId())}${SHOP.map(([id]) => rcard(id)).join('')}</div>
+          <p class="muted sh-snote">Elke dag is er een nieuwe kamer te koop: een danszaal, een snoepwinkel, een speeltuin, een ridderzaal en nog veel meer. Kom morgen weer kijken!</p>`;
       } else {
         const ids = Object.values(FURNI).filter(F => F.vast && F.cat === tab).sort((x, y) => x.price - y.price).map(F => F.id);
         c.innerHTML = `<h3 class="sh-shead">${FCATS.find(x => x[0] === tab)[1]}<small>Altijd te koop</small></h3><div class="sh-sgrid">${ids.map(f => card(f, I)).join('')}</div>`;
       }
+      $$('[data-r]', c).forEach(b => b.onclick = async () => {
+        if (b.classList.contains('have')) { Sound.click(); toast('Deze kamer is al van jou. Ga naar je huis om erin te spelen!'); return; }
+        if (!await buyRoom(b.dataset.r, b)) return;
+        $('#shcoins', box).textContent = p.coins; const cn = $('#shcoinsw', box); cn.classList.remove('pop'); void cn.offsetWidth; cn.classList.add('pop');
+        const y = $('#shbody', box).scrollTop; paint(); $('#shbody', box).scrollTop = y; if (after) after();
+      });
       $$('[data-f]', c).forEach(b => b.onclick = async () => {
         const F = FURNI[b.dataset.f]; if (!F) return;
         if (p.coins < F.price) { Sound.bad(); toast(`Je hebt nog ${F.price - p.coins} munten tekort. Oefen nog even, dan verdien je ze!`); return; }
@@ -1195,6 +1296,7 @@ const Speelhuis = (() => {
         const y = $('#shbody', box).scrollTop; paint(); $('#shbody', box).scrollTop = y; if (after) after();
       });
     };
+    $$('.sh-stabs button', box).forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     $$('.sh-stabs button', box).forEach(b => b.onclick = () => { if (b.dataset.t === tab) return; Sound.click(); tab = b.dataset.t; $$('.sh-stabs button', box).forEach(x => x.classList.toggle('on', x === b)); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); paint(); $('#shbody', box).scrollTop = 0; });
     paint();
   }
@@ -1203,7 +1305,7 @@ const Speelhuis = (() => {
     return `<div class="panel sh-fshop"><div class="sh-fhd"><h3>${Ico.mini('meubel')}Meubels voor je kamers</h3>${n ? `<span class="sh-own">${n} in je opslag</span>` : ''}</div>
       <p class="muted">Koop meubels met je munten en richt je kamers in. Elke dag liggen er 20 nieuwe meubels in de winkel! Zet ze neer in je huis met de knop <b>Inrichten</b>.</p>
       <div class="sh-fprev">${day.slice(0, 8).map(f => `<span>${furniPic(f)}</span>`).join('')}</div>
-      <button class="btn play block" id="shfshop">Naar de meubelwinkel</button></div>`;
+      <button class="btn play block" id="shfshop">Naar de winkel</button></div>`;
   }
 
   function selfBan() {
@@ -1465,7 +1567,7 @@ const Speelhuis = (() => {
     const left = (() => { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const h = Math.ceil((e - n) / 36e5); return h <= 1 ? 'nog maar even' : `nog ${h} uur`; })();
     const card = (id, cost, extra = '') => { const R = room(id); return `<div class="sh-rc ${extra}">${extra ? `<span class="sh-new">Nieuw vandaag</span>` : ''}<span class="sh-navi">${roomPic(id)}</span><b>${R.name}</b>${have(id) ? `<span class="sh-own">${Ico.mini('check')}Van jou</span>` : `<button class="sh-roombuy ${p.coins < cost ? 'cant' : ''}" data-id="${id}" data-cost="${cost}"><i>${Art.icons.munt}</i>${cost}</button>`}${extra ? `<small>${have(id) ? 'Je hebt de kamer van vandaag!' : `Alleen vandaag te koop, ${left}`}</small>` : ''}</div>`; };
     return `<div class="panel sh-rooms"><h3>Jouw kamers <small>${mine.length}</small></h3><p class="muted">Als je een huis maakt, kunnen je vrienden in al jouw kamers komen.</p><div class="sh-rl">${mine.map(id => `<div class="sh-rc"><span class="sh-navi">${roomPic(id, undefined, places(p)[id])}</span><b>${room(id).name}</b></div>`).join('')}</div></div>
-      <div class="panel sh-rooms sh-shop"><h3>${Ico.mini('huis')}Kamers kopen</h3><p class="muted">Koop nieuwe kamers met je munten. Elke dag is er een nieuwe kamer te koop, maar alleen die dag!</p><div class="sh-rl">${card(dId, DAYPRICE, 'day')}${SHOP.map(([id, c]) => card(id, c)).join('')}</div></div>`;
+      <div class="panel sh-rooms sh-shop"><h3>${Ico.mini('huis')}Kamers kopen</h3><p class="muted">Koop nieuwe kamers met je munten. Elke dag is er een nieuwe kamer te koop, maar alleen die dag!</p><div class="sh-rl">${card(dId, dR.price || DAYPRICE, 'day')}${SHOP.map(([id, c]) => card(id, c)).join('')}</div></div>`;
   }
   /* het huis vervangt de pagina in de geschiedenis: terug (vegen) gaat dan niet weer het huis in */
   const toHuis = () => location.replace('#/speelhuis/huis');
@@ -1496,15 +1598,10 @@ const Speelhuis = (() => {
     $('#shfshop', m).onclick = () => { Sound.click(); shopModal(() => App.route()); };
     fitHero(m); requestAnimationFrame(() => fitHero(m));
     const onR = () => { if (!m.isConnected || !$('.sh-hero-art', m)) return removeEventListener('resize', onR); fitHero(m); }; addEventListener('resize', onR);
-    $$('.sh-roombuy', m).forEach(b => b.onclick = async () => {
-      const id = b.dataset.id, cost = +b.dataset.cost, R = room(id); if (!R) return;
-      if (p.coins < cost) { Sound.bad(); toast(`Je hebt ${cost} munten nodig voor de ${R.name}. Oefen nog even, dan verdien je ze!`); return; }
-      if (!await ask(`De ${R.name} kopen voor ${cost} munten?`, 'Kopen', 'Nee')) return;
-      if (!owned(p).includes(id)) owned(p).push(id);
-      p.coins -= cost; Store.save(); Sound.good(); try { App.updateTop(); } catch (e) { }
-      toast(`De ${R.name} is van jou! Maak een huis en ga er samen in.`, 3500);
-      App.route();
-    });
+    $$('.sh-roombuy', m).forEach(b => b.onclick = async () => { if (await buyRoom(b.dataset.id, b)) App.route(); });
+    const toShop = () => shopModal(() => App.route());
+    if (code === 'winkel') { H(p).nieuw = dayId(); Store.save(); try { history.replaceState(history.state, '', '#/speelhuis'); } catch (e) { } setTimeout(toShop, 120); }
+    else if (!seenToday(p)) setTimeout(() => { if (m.isConnected && !G && location.hash === '#/speelhuis') newsModal(p, toShop); }, 700);
     $$('.sh-buyb', m).forEach(b => b.onclick = async () => {
       const min = +b.dataset.min, cost = +b.dataset.cost;
       if (p.coins < cost) { Sound.bad(); toast(`Je hebt ${cost} munten nodig. Oefen nog even, dan verdien je ze!`); return; }
@@ -1631,5 +1728,5 @@ const Speelhuis = (() => {
     vStart.call(this, m, a); enter(bi || (from === 'speelhuis' ? 'enter-fade' : 'enter-fwd'));
   };
 
-  return { isBad, isPrivate, get room() { return G; }, get view() { return V; }, leave, ROOMS, FURNI, furniPic, dayFurni };
+  return { isBad, isPrivate, get room() { return G; }, get view() { return V; }, leave, ROOMS, FURNI, furniPic, dayFurni, roomOf: room, roomPic, dayId, todayCard };
 })();

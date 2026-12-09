@@ -3336,3 +3336,47 @@ body.sh-storeopen #toast { z-index: 400; }
 .sh-iprev { aspect-ratio: 6 / 5; }
 @media (max-width: 560px) { .sh-stxt p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sh-item { padding: 8px 8px 11px; gap: 5px; } .sh-itxt b { font-size: .92rem; } }
 @media (max-width: 560px) { .sh-iprev { aspect-ratio: 4 / 3; } }
+
+/* ---------- kamers in de winkel, melding en beginscherm ---------- */
+.sh-room { position: relative; display: flex; flex-direction: column; border: 0; cursor: pointer; font: inherit; color: var(--ink); text-align: left; background: #fff; border-radius: 22px; padding: 10px; box-shadow: 0 6px 0 rgba(43, 42, 74, .12); transition: transform .12s; animation: shfrin .3s ease-out; overflow: visible; }
+.sh-rprev { display: block; width: 100%; aspect-ratio: 688 / 504; border-radius: 16px; overflow: hidden; background: #e8f4ff; }
+.sh-rprev svg { width: 100%; height: 100%; display: block; }
+.sh-rtxt { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 4px 2px; }
+.sh-rtxt b { font-size: 1.05rem; line-height: 1.15; } .sh-rtxt small { color: var(--muted); font-weight: 600; font-size: .8rem; }
+.sh-room .nw-badge { position: absolute; top: -10px; left: 16px; margin: 0; z-index: 1; font-size: .8rem; padding: 3px 10px; }
+.sh-room.poor .sh-iprice { background: #eeeaf7; color: var(--muted); }
+.sh-iprice.own { background: #d8f7e3; color: #15964a; }
+.sh-iprice.own .ico.mini, .sh-iprice.own svg { width: 1.2em; height: 1.2em; }
+.sh-room.big { margin-top: 22px; flex-direction: row; align-items: center; gap: 16px; padding: 14px; background: linear-gradient(135deg, #fff7d6, #ffe3f1); box-shadow: 0 7px 0 #e3b3d6; }
+.sh-room.big .sh-rprev { width: 56%; flex: none; border-radius: 18px; box-shadow: 0 4px 0 rgba(43, 42, 74, .1); }
+.sh-room.big .sh-rtxt { flex: 1; gap: 8px; }
+.sh-room.big .sh-rtxt b { font-size: 1.5rem; }
+.sh-room.big .sh-iprice { font-size: 1.2rem; padding: 8px 18px; }
+.sh-room.big .nw-badge { font-size: .88rem; padding: 4px 12px; top: -12px; }
+.sh-rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; padding-top: 10px; }
+.sh-room:active { transform: translateY(3px) scale(.98); }
+@media (hover: hover) { .sh-room:hover { transform: translateY(-3px); } }
+@media (max-width: 560px) {
+  .sh-room.big { flex-direction: column; align-items: stretch; gap: 8px; }
+  .sh-room.big .sh-rprev { width: 100%; }
+  .sh-room.big .sh-rtxt { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 2px 4px; }
+  .sh-room.big .sh-rtxt b { font-size: 1.2rem; width: 100%; } .sh-room.big .sh-rtxt small { flex: 1; }
+  .sh-rgrid { grid-template-columns: 1fr 1fr; gap: 12px; } .sh-rtxt b { font-size: .92rem; } .sh-rtxt small { font-size: .72rem; }
+}
+.kl-modal-in.sh-newsbox { width: min(440px, 100%); }
+.sh-news { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.sh-news > .nw-badge { margin: 0; font-size: .85rem; padding: 4px 12px; }
+.sh-news h2 { margin: 2px 30px 4px; font-size: 1.3rem; line-height: 1.2; }
+.sh-newsroom { width: 100%; aspect-ratio: 688 / 504; border-radius: 20px; overflow: hidden; box-shadow: 0 6px 0 rgba(43, 42, 74, .12); animation: shnewsin .6s cubic-bezier(.2, .9, .3, 1.3); }
+.sh-newsroom svg { width: 100%; height: 100%; display: block; }
+.sh-newsname { font-size: 1.35rem; margin-top: 4px; }
+.sh-newsf { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; background: #f4f0ff; border-radius: 18px; padding: 8px 12px; margin-top: 4px; }
+.sh-newsf span { width: 44px; height: 44px; background: #fff; border-radius: 12px; display: block; }
+.sh-newsf span svg { width: 100%; height: 100%; display: block; }
+.sh-newsf em { font-style: normal; font-weight: 700; color: #7b3fe0; margin-left: 4px; }
+.sh-news .sh-askb { width: 100%; margin-top: 6px; }
+@keyframes shnewsin { from { transform: scale(.7) rotate(-3deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.sh-qroom .sh-qpic { overflow: hidden; border-radius: 14px; padding: 0; background: #e8f4ff; }
+.sh-qroom .sh-qpic svg { width: 100%; height: 100%; display: block; }
+.sh-qroom .sh-qpic { width: 70px; }
+.sh-room.big { width: 100%; } .sh-room.big .sh-rprev { width: min(56%, 520px); }

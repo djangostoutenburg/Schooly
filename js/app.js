@@ -432,6 +432,7 @@ const App = {
             ${dailyDone ? '' : '<span class="go">Start</span>'}</button>
           ${(() => { const sp = Winkel.today().special, has = p.owned.includes(Winkel.key(sp)), nw = Winkel.unseen(p);
             return `<a class="quest nieuw" href="#/shop/vandaag" id="nieuw"><span class="q-ic">${Winkel.icon(sp, p.look)}</span><span class="q-txt"><b>Nieuw vandaag${nw ? '<em class="nw-badge">Nieuw</em>' : ''}</b><small>${esc(sp.label)} · ${has ? 'Heb je al!' : `<i class="q-coin">${Art.icons.munt}</i>${sp.price} munten`}</small></span><span class="go">Kijk</span></a>`; })()}
+          ${typeof Speelhuis !== 'undefined' && Speelhuis.todayCard ? Speelhuis.todayCard(p) : ''}
           <div class="goal-card"><div class="goal-top"><b>Dagdoel</b><span>${Math.min(d.q, goal)}/${goal} vragen</span></div><div class="goalbar"><span style="width:${Math.min(100, d.q / goal * 100)}%"></span></div></div>
           ${this.installEvt ? `<button class="quest small install" id="inst"><span class="q-ic">${Art.icons.cadeau}</span><span class="q-txt"><b>Zet Slimzy op je beginscherm</b><small>Dan open je het als echte app</small></span></button>` : ''}
           <a class="quest small" href="#/review"><span class="q-ic">${Art.icons.ster}</span><span class="q-txt"><b>Fouten oefenen</b><small>${p.mistakes.length ? p.mistakes.length + ' vragen om nog eens te proberen' : 'Nog geen fouten. Knap!'}</small></span></a>
