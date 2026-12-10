@@ -9,7 +9,7 @@ Deze functie doet dat automatisch.
 1. Zet je Firebase-project op het **Blaze-abonnement** (betalen naar gebruik). Voor Slimzy blijft dit
    vrijwel zeker binnen de gratis hoeveelheid, maar Google vraagt er een betaalkaart voor.
    Firebase-console > tandwiel > Gebruik en facturering > Abonnement wijzigen.
-2. Installeer Node.js (nodejs.org, versie 20) en daarna in een terminal:
+2. Installeer Node.js (nodejs.org, versie 22) en daarna in een terminal:
    `npm install -g firebase-tools`
 3. Ga in de terminal naar de map van Slimzy en log in: `firebase login`
 4. Installeer de onderdelen: `cd functions && npm install && cd ..`
