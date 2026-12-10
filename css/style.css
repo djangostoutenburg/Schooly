@@ -4033,11 +4033,11 @@ body[data-view="beheer"] #main { max-width: none; padding: 0 !important; view-tr
 .pt-pane .kpi-row { grid-template-columns: repeat(4, 1fr); gap: 8px; } .pt-pane .kpi { padding: 14px 6px; } .pt-pane .kpi b { font-size: 1.35rem; white-space: nowrap; } .pt-pane .kpi small { font-size: .72rem; line-height: 1.2; display: block; }
 
 /* bovenbalk iets lager: niet meer in de vervaagde strook onder de tijd en batterij */
-.hud-top { padding-top: calc(27px + env(safe-area-inset-top)) !important; }
-#navwrap { top: calc(27px + env(safe-area-inset-top)) !important; }
-body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inloggen"]):not([data-view="wachtwoord"]):not([data-view="nieuw-wachtwoord"]):not([data-view="laden"]) #hudwrap:empty + .container { padding-top: calc(31px + env(safe-area-inset-top)); }
-.bh-top { padding-top: calc(17px + env(safe-area-inset-top)); }
+.hud-top { padding-top: calc(24px + env(safe-area-inset-top)) !important; }
+#navwrap { top: calc(24px + env(safe-area-inset-top)) !important; }
+body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inloggen"]):not([data-view="wachtwoord"]):not([data-view="nieuw-wachtwoord"]):not([data-view="laden"]) #hudwrap:empty + .container { padding-top: calc(28px + env(safe-area-inset-top)); }
+.bh-top { padding-top: calc(14px + env(safe-area-inset-top)); }
 @media (max-width: 820px) {
-  .bh-head { padding-top: calc(27px + env(safe-area-inset-top)); }
-  .bh-side { top: calc(env(safe-area-inset-top) + 91px); }
+  .bh-head { padding-top: calc(24px + env(safe-area-inset-top)); }
+  .bh-side { top: calc(env(safe-area-inset-top) + 88px); }
 }
