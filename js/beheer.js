@@ -310,17 +310,23 @@ const Beheer = (() => {
     try { key = (await roep('pushSleutel')).key; } catch (e) { pSave({ server: false }); toast('Toestemming gegeven. Berichten van de server komen zodra de serverfunctie is geïnstalleerd.', 4500); return view(m); }
     try {
       const reg = await swReg(); await navigator.serviceWorker.ready;
+      /* een oude inschrijving met een andere sleutel (bijv. van een eerdere poging) eerst opruimen */
+      const want = b64(key), same = sub => { try { const k = new Uint8Array(sub.options.applicationServerKey || []); return k.length === want.length && k.every((x, i) => x === want[i]); } catch (e) { return false; } };
       let sub = await reg.pushManager.getSubscription();
-      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+      if (sub && !same(sub)) { await sub.unsubscribe(); sub = null; }
+      if (!sub) {
+        try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want }); }
+        catch (e) { const old = await reg.pushManager.getSubscription(); if (!old) throw e; await old.unsubscribe(); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want }); }
+      }
       const j = sub.toJSON(), id = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(j.endpoint)))).slice(0, 16).map(x => x.toString(16).padStart(2, '0')).join('');
       await F.setDoc(F.doc(Cloud.db, 'push', id), { sub: j, uid: Cloud.user.uid, apparaat: isIOS() ? 'iPhone of iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer', soorten: pPref(), when: F.serverTimestamp() });
-      pSave({ id, server: true, aan: true }); toast('Pushberichten staan aan op dit apparaat'); view(m);
+      pSave({ id, server: true, aan: true, fout: '' }); toast('Pushberichten staan aan op dit apparaat'); view(m);
     } catch (e) { console.warn(e); err('Aanzetten lukte niet: ' + ((e && e.message) || e)); }
   }
   async function pushUit(m) {
     try { const reg = await swReg(), sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { }
     const st = pState(); if (st.id) { try { await F.deleteDoc(F.doc(Cloud.db, 'push', st.id)); } catch (e) { } }
-    pSave({ aan: false, id: '', server: null }); toast('Pushberichten staan uit op dit apparaat'); view(m);
+    pSave({ aan: false, id: '', server: null, fout: '' }); toast('Pushberichten staan uit op dit apparaat'); view(m);
   }
   function pushTab() {
     const st = pState(), pref = pPref(), perm = kanPush() ? Notification.permission : 'nee', ios = isIOS(), los = ios && !standalone();
