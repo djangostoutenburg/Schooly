@@ -4303,4 +4303,4 @@ body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inlo
 .ln-fplay[hidden] { display: none; }
 
 /* landingspagina op de telefoon: bovenbalk 13px lager, net als in de app (niet in de vervaagde strook) */
-@media (max-width: 820px) { .ln-top { padding-top: calc(13px + env(safe-area-inset-top)); } }
+@media (max-width: 820px) { .ln-top { padding-top: calc(18px + env(safe-area-inset-top)); } }
