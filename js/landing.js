@@ -292,9 +292,10 @@
     if (typeof Reviews !== 'undefined') Reviews.mount(m);
     $('[data-price]', m).onclick = () => scrollToEl($('.ln-price', m), 'start', 80);
     /* vaste knop onderaan (telefoon): verschijnt zodra de knoppen bovenaan uit beeld zijn, en verdwijnt bij de prijs onderaan */
-    m.insertAdjacentHTML('beforeend', `<div class="ln-stick" id="lnstick" aria-hidden="true"><div><b>7 dagen gratis proberen</b><small>Geen betaalgegevens nodig</small></div><a class="ln-yel" href="${NEW}" tabindex="-1">Probeer gratis</a></div>`);
+    /* bovenaan een bolletje linksonder; zodra je scrolt ontpopt het tot een balk met de knop */
+    m.insertAdjacentHTML('beforeend', `<div class="ln-stick" id="lnstick"><a class="ln-sti" href="${NEW}" aria-label="7 dagen gratis proberen"><i>${Art.icons.cadeau}</i><em>7</em></a><div class="ln-stt"><b>7 dagen gratis proberen</b><small>Geen betaalgegevens nodig</small></div><a class="ln-yel" href="${NEW}" tabindex="-1">Probeer gratis</a></div>`);
     const stick = $('#lnstick', m), price = $('.ln-price', m);
-    if (!Cloud.on) $('.ln-yel', stick).onclick = e => { e.preventDefault(); this.quickStart(5); };
+    if (!Cloud.on) $$('.ln-yel, .ln-sti', stick).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });
     /* filmpjes: het grote filmpje start pas als je op afspelen tikt; het kleuterfilmpje speelt alleen als het in beeld is */
     const vid = $('.ln-vid', m), fplay = $('.ln-fplay', m);
     if (vid && fplay) {
@@ -313,7 +314,7 @@
     const top = $('.ln-top', m), onScroll = () => {
       top.classList.toggle('sc', Scroller.y > 8);
       const pr = price ? price.getBoundingClientRect() : null, bijPrijs = pr && pr.top < innerHeight && pr.bottom > 0;
-      const aan = Scroller.y > 520 && !bijPrijs; stick.classList.toggle('on', aan); stick.setAttribute('aria-hidden', !aan); $('.ln-yel', stick).tabIndex = aan ? 0 : -1;
+      const open = Scroller.y > 140 && !bijPrijs; stick.classList.toggle('on', open); stick.classList.toggle('weg', !!bijPrijs); $('.ln-yel', stick).tabIndex = open ? 0 : -1;
     };
     const offScroll = Scroller.on(onScroll); onScroll();
     this.cleanup = () => { offScroll(); if (io) io.disconnect(); if (vid) vid.pause(); };

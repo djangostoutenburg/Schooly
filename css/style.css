@@ -4304,3 +4304,19 @@ body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inlo
 
 /* landingspagina op de telefoon: bovenbalk 13px lager, net als in de app (niet in de vervaagde strook) */
 @media (max-width: 820px) { .ln-top { padding-top: calc(18px + env(safe-area-inset-top)); } }
+
+/* vaste knop: eerst een bolletje linksonder, bij scrollen ontpopt hij tot een balk */
+.ln-stick { right: calc(100% - 74px); height: 64px; padding: 6px; gap: 10px; border-radius: 32px; overflow: hidden; transform: none; transition: right .5s cubic-bezier(.3, 1.25, .4, 1), border-radius .5s, transform .3s, opacity .3s; }
+.ln-stick.on { right: 10px; border-radius: 22px; }
+.ln-stick.weg { transform: translateY(150%); opacity: 0; }
+.ln-sti { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; background: #ffd32a; display: grid; place-items: center; box-shadow: 0 3px 0 #d9a900; animation: lnpuls 2.4s ease-in-out infinite; }
+.ln-stick.on .ln-sti { animation: none; }
+.ln-sti i { width: 32px; height: 32px; display: block; } .ln-sti i svg { width: 100%; height: 100%; }
+.ln-sti em { position: absolute; top: -3px; right: -3px; min-width: 22px; height: 22px; border-radius: 11px; background: #ff5a5f; color: #fff; font-style: normal; font-weight: 900; font-size: .8rem; display: grid; place-items: center; border: 2px solid #2d2550; }
+.ln-stick .ln-stt, .ln-stick .ln-yel { opacity: 0; pointer-events: none; white-space: nowrap; transition: opacity .2s; }
+.ln-stick.on .ln-stt, .ln-stick.on .ln-yel { opacity: 1; pointer-events: auto; transition: opacity .3s .25s; }
+.ln-stick .ln-stt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.ln-stick .ln-stt b { display: block; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; } .ln-stick .ln-stt small { color: #c9c2ee; font-size: .8rem; }
+@media (prefers-reduced-motion: reduce) { .ln-stick { transition: none; } .ln-sti { animation: none; } }
+.ln-stick .ln-stt b { font-size: .92rem; } .ln-stick .ln-stt small { font-size: .74rem; }
+.ln-stick .ln-yel { padding: 11px 13px; font-size: .92rem; }
