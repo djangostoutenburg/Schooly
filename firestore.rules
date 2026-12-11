@@ -38,8 +38,49 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['trialEndsAt', 'createdAt'])
         && request.resource.data.trialEndsAt is timestamp
         && request.resource.data.trialEndsAt <= request.time + duration.value(8, 'd');
-      allow update: if false;
+      // verzilveren van een cadeaubon: alleen paidUntil en de lijst bons, één nieuwe bon per keer,
+      // en hooguit 31 dagen per maand van die bon erbij. De bon moet al op naam van dit account verzilverd zijn.
+      allow update: if bonOk(uid);
       allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    function bonOk(uid) {
+      let nieuw = request.resource.data;
+      let oud = resource.data.get('bons', []);
+      let code = nieuw.bons[nieuw.bons.size() - 1];
+      let bon = get(/databases/$(database)/documents/bonnen/$(code)).data;
+      let dur = duration.value(bon.maanden * 31, 'd');
+      return request.auth != null && request.auth.uid == uid
+        && nieuw.diff(resource.data).affectedKeys().hasOnly(['paidUntil', 'bons'])
+        && nieuw.bons is list && code is string
+        && nieuw.bons == oud.concat([code]) && !(code in oud)
+        && bon.verzilverd == true && bon.door == uid
+        && nieuw.paidUntil is timestamp
+        && (nieuw.paidUntil <= request.time + dur || nieuw.paidUntil <= resource.data.get('paidUntil', request.time) + dur
+            || nieuw.paidUntil <= resource.data.get('trialEndsAt', request.time) + dur);
+    }
+
+    // cadeaubestellingen: iemand bestelt op de website een cadeaubon (ook zonder account). Alleen aanmaken; de beheerder handelt ze af.
+    match /cadeaubestellingen/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['maanden', 'thema', 'voor', 'van', 'tekst', 'email', 'status', 'when'])
+        && request.resource.data.maanden in [3, 6, 12]
+        && request.resource.data.thema in ['verjaardag', 'sint', 'kerst', 'zomaar']
+        && request.resource.data.voor is string && request.resource.data.voor.size() >= 1 && request.resource.data.voor.size() <= 30
+        && request.resource.data.van is string && request.resource.data.van.size() >= 1 && request.resource.data.van.size() <= 30
+        && request.resource.data.tekst is string && request.resource.data.tekst.size() <= 140
+        && request.resource.data.email is string && request.resource.data.email.size() <= 100 && request.resource.data.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
+        && request.resource.data.status == 'nieuw'
+        && request.resource.data.when == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+    // bonnen/<code>: gemaakt door de beheerder. Wie de code heeft, kan de bon bekijken (geen lijst).
+    // Verzilveren: een ingelogde gebruiker zet een nog niet gebruikte bon op zijn eigen naam.
+    match /bonnen/{code} {
+      allow get: if true;
+      allow read, write: if isAdmin();
+      allow update: if request.auth != null && resource.data.verzilverd == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verzilverd', 'door', 'email', 'wanneer'])
+        && request.resource.data.verzilverd == true && request.resource.data.door == request.auth.uid
+        && request.resource.data.wanneer == request.time;
     }
 
     // app_data/<uid>: de voortgang van alle kinderen van dit account.

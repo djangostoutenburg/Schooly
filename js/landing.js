@@ -24,6 +24,7 @@
     ['Kan ik meerdere kinderen toevoegen?', 'Ja, tot 3 kinderen. Met één account voor de ouder maak je voor elk kind een eigen figuur, eventueel met een geheime inlogcode. Dat valt allemaal onder hetzelfde abonnement.'],
     ['Waar worden de gegevens bewaard?', 'In je eigen account, beveiligd opgeslagen in de EU. Alleen jij kunt erbij, en je kunt op elk apparaat inloggen en verder gaan waar je was.'],
     ['Kan ik Slimzy als app gebruiken?', 'Ja. Slimzy is een web-app: je zet hem zonder app store op je beginscherm. Op een iPhone of iPad doe je dat in Safari via het deel-icoon en <b>Zet op beginscherm</b>. Op Android tik je in Chrome op het menu en kies je <b>App installeren</b>. Daarna opent Slimzy als gewone app.'],
+    ['Kan ik Slimzy cadeau geven?', 'Ja, met een cadeaubon voor 3, 6 of 12 maanden. Je kiest een ontwerp (verjaardag, Sinterklaas, kerst of zomaar) en schrijft er een berichtje bij. Na betaling krijg je de bon met een code per e-mail. De ontvanger maakt een account en vult de code in bij het ouderportaal. Na de periode stopt Slimzy vanzelf; er wordt niets automatisch verlengd. <a href="#/welkom/cadeaubon">Cadeaubon bestellen</a>'],
     ['Werkt het zonder internet?', 'Ja. Als je eenmaal bent ingelogd, kun je ook zonder internet oefenen. Je voortgang wordt opgeslagen zodra er weer verbinding is.']
   ];
   /* gekleurde badges voor de voordelenlijst */
@@ -155,6 +156,8 @@
 
   App.vWelkom = function (m, sub) {
     const NEW = Cloud.on ? '#/aanmelden' : '#/profiles/nieuw', LOGIN = Cloud.on ? '#/inloggen' : '#/profiles';
+    sub = String(sub || '').split('?')[0];
+    if (sub === 'cadeaubon' && typeof Cadeau !== 'undefined') return Cadeau.page(this, m, arguments[2], NEW, LOGIN);
     if (/^groep[357]$/.test(sub || '')) return groupPage.call(this, m, +sub.slice(5), NEW, LOGIN);
     if (typeof Legal !== 'undefined' && Legal.has(sub)) return Legal.page(this, m, sub, NEW, LOGIN);
     const phone = `<div class="ln-phone"><div class="ln-screen">${World.scene('sky')}
@@ -249,6 +252,8 @@
         <div class="kl-lbtns"><a class="ln-yel" href="#/klas">Les starten</a><a class="kl-lalt" href="#/klas/mee">Meedoen met een code</a></div>
       </div></section>` : ''}
 
+      ${typeof Cadeau !== 'undefined' ? Cadeau.section() : ''}
+
       ${appSection()}
 
       <section class="ln-blk ln-price"><div class="ln-in"><div class="ln-ptxt">
@@ -279,7 +284,7 @@
         <span class="d1">${Art.obj.appel}</span><span class="d2">${Art.owl('happy', 110)}</span><span class="d3">${Art.obj.bal}</span><span class="d4">${Art.obj.bloem}</span></div>
       <footer class="ln-foot"><div class="ln-in">
         <div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
-        <nav><a href="${LOGIN}">Inloggen</a><button data-price>Prijs</button><button data-faq>Veelgestelde vragen</button></nav>
+        <nav><a href="${LOGIN}">Inloggen</a><button data-price>Prijs</button><a href="#/welkom/cadeaubon">Cadeaubon</a><button data-faq>Veelgestelde vragen</button></nav>
         ${typeof Legal !== 'undefined' ? Legal.foot() : ''}
         <small>Voor groep 1 t/m 8 · €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand excl. btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw), de eerste 7 dagen gratis · Zonder reclame</small></div></footer></div>`;
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */

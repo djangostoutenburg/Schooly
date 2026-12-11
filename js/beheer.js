@@ -10,7 +10,7 @@ const Beheer = (() => {
   const ms = v => v && v.toDate ? v.toDate().getTime() : v ? new Date(v).getTime() : 0;
   const dt = (v, time) => { const t = ms(v); return t ? new Date(t).toLocaleString('nl-NL', time ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; };
   const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
-  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['facturen', 'Facturen', 'toets'], ['mollie', 'Mollie (demo)', 'slot'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster'], ['push', 'Pushberichten', 'bericht']];
+  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['facturen', 'Facturen', 'toets'], ['cadeau', 'Cadeaubonnen', 'cadeau'], ['mollie', 'Mollie (demo)', 'slot'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster'], ['push', 'Pushberichten', 'bericht']];
   let D = null, tab = (new URLSearchParams(location.search).get('tab') || 'overzicht'), q = '', filt = 'alle', mon = 0, soort = 'alle';
   const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const onBeheerPage = () => /beheer\.html$/.test(location.pathname);
@@ -26,7 +26,7 @@ const Beheer = (() => {
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
   }
   async function load() {
-    const [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews', 'verwijderd', 'facturen'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
+    const [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen, cadeau, bonnen] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews', 'verwijderd', 'facturen', 'cadeaubestellingen', 'bonnen'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
     if (!accounts && !meldingen && !reviews) { const e = new Error('geen toegang'); e.code = 'permission-denied'; throw e; }
     const byId = new Map((data || []).map(d => [d.id, d]));
     const now = Date.now();
@@ -36,9 +36,9 @@ const Beheer = (() => {
         state: (CFG.beheer || []).includes(a.id) ? 'beheer' : a.lifetime && paid > now ? 'lifetime' : paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
     }).sort((x, y) => y.made - x.made);
     const byTime = (x, y) => ms(y.when) - ms(x.when);
-    const NAMES = ['accounts', 'voortgang en e-mailadressen', 'meldingen', 'opzeggingen', 'reviews', 'verwijderde accounts', 'facturen'];
-    const failed = [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen].map((x, k) => x ? '' : NAMES[k]).filter(Boolean);
-    D = { failed, acc, facturen: (facturen || []).sort((x, y) => ms(y.datum) - ms(x.datum)), weg: (verwijderd || []).sort(byTime), meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
+    const NAMES = ['accounts', 'voortgang en e-mailadressen', 'meldingen', 'opzeggingen', 'reviews', 'verwijderde accounts', 'facturen', 'cadeaubestellingen', 'cadeaubonnen'];
+    const failed = [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen, cadeau, bonnen].map((x, k) => x ? '' : NAMES[k]).filter(Boolean);
+    D = { failed, acc, cadeau: (cadeau || []).sort(byTime), bonnen: (bonnen || []).sort((x, y) => ms(y.made) - ms(x.made)), facturen: (facturen || []).sort((x, y) => ms(y.datum) - ms(x.datum)), weg: (verwijderd || []).sort(byTime), meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
   }
 
   /* ---------- de onderdelen ---------- */
@@ -153,6 +153,48 @@ const Beheer = (() => {
       <div class="bh-meta"><span>Opgezegd ${dt(o.when, 1)}</span>${o.tot ? `<span>Loopt tot ${dt(o.tot)}</span>` : ''}${o.reden ? `<span>Reden: ${esc(o.reden)}</span>` : ''}</div>
       <div class="bh-acts">${o.email ? `<a class="bh-btn" href="mailto:${encodeURIComponent(o.email)}?subject=${encodeURIComponent('Bevestiging opzegging Slimzy')}&body=${encodeURIComponent(`Hallo,\n\nWe hebben je opzegging van Slimzy ontvangen op ${dt(o.when)}.${o.tot ? ` Je kunt Slimzy nog gebruiken tot ${dt(o.tot)}.` : ''} Daarna wordt er niets meer afgeschreven.\n\nBedankt dat je Slimzy hebt gebruikt!\n\nGroetjes,\nSlimzy`)}">Bevestiging mailen</a>` : ''}
         <button data-a="${o.verwerkt ? 'heropen' : 'klaar'}">${o.verwerkt ? 'Weer open zetten' : 'Verwerkt'}</button></div></div>`).join('')}</div>`;
+  }
+  /* cadeaubonnen: bestellingen van de website. Eerst een betaalverzoek sturen, na betaling de bon met code maken en mailen. */
+  const TH = { verjaardag: 'Verjaardag', sint: 'Sinterklaas', kerst: 'Kerst', zomaar: 'Zomaar' };
+  function cadeau() {
+    if (typeof Cadeau === 'undefined') return '';
+    const bons = new Map(D.bonnen.map(b => [b.id, b])), accBy = new Map(D.acc.map(a => [a.id, a])), BB = CFG.bedrijf || {};
+    const toegepast = b => { const a = b && b.door && accBy.get(b.door); return !!(a && Array.isArray(a.bons) && a.bons.includes(b.id)); };
+    const mail = (to, onderwerp, tekst) => `mailto:${encodeURIComponent(to || '')}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(tekst)}`;
+    const verz = b => b && b.verzilverd ? `<span>Verzilverd ${dt(b.wanneer, 1)}${b.email ? ` door <b>${esc(b.email)}</b>` : ''}</span>${toegepast(b) ? '' : '<span class="bh-red">Maanden nog niet bij het account</span>'}` : '';
+    const card = o => {
+      const P = Cadeau.bon(o.maanden), b = o.code ? bons.get(o.code) : null, st = o.status === 'nieuw' ? ['open', 'Wacht op betaling'] : b && b.verzilverd ? ['betaald', 'Verzilverd'] : ['verlopen', 'Bon verstuurd'];
+      const betaal = `Hallo ${o.van || ''},\n\nBedankt voor je bestelling van een Slimzy-cadeaubon van ${P.n} maanden voor ${o.voor || ''}.\n\nHet bedrag is €${P.incl} (inclusief btw).\n${BB.iban ? `Je kunt dit overmaken naar ${BB.iban}${BB.naam ? ` t.n.v. ${BB.naam}` : ''}, onder vermelding van "Cadeaubon ${o.id.slice(0, 6)}".` : 'Betalen kan via deze link: [betaallink]'}\n\nZodra we je betaling hebben ontvangen, sturen we je de cadeaubon met de code.\n\nGroetjes,\nSlimzy`;
+      const bonMail = o.code ? `Hallo ${o.van || ''},\n\nBedankt voor je betaling! Hier is de cadeaubon voor ${o.voor || ''}:\n${Cadeau.link(o.code)}\n\nDe code is: ${o.code}\n\nVia de link kun je de bon bekijken, printen of doorsturen. De ontvanger maakt een account op Slimzy en vult de code in bij het ouderportaal (Instellingen). Slimzy loopt dan ${P.n} maanden langer en stopt daarna vanzelf.\n\nVeel plezier!\nSlimzy` : '';
+      return `<div class="bh-card ${st[0] === 'betaald' && toegepast(b) ? 'done' : ''}" data-cb="${esc(o.id)}"${o.code ? ` data-bon="${esc(o.code)}"` : ''}>
+        <div class="bh-row"><b class="bh-mail">${esc(o.email || '?')}</b><span class="bh-badge ${st[0]}">${st[1]}</span></div>
+        <div class="bh-meta"><span>${dt(o.when, 1)}</span><span><b>${P.n} maanden</b> · €${P.incl}</span><span>Voor ${esc(o.voor || '?')}</span><span>Van ${esc(o.van || '?')}</span><span>${TH[o.thema] || ''}</span>${o.code ? `<span>Code <b>${esc(o.code)}</b></span>` : ''}${verz(b)}</div>
+        ${o.tekst ? `<p class="bh-text">${esc(o.tekst)}</p>` : ''}
+        <div class="bh-acts">${o.status === 'nieuw' ? `<a class="bh-btn" href="${mail(o.email, 'Betaalverzoek Slimzy-cadeaubon', betaal)}">Betaalverzoek mailen</a><button data-a="betaald" class="good">Betaald: bon maken</button><button data-a="weg" class="warn">Verwijderen</button>`
+          : `<a class="bh-btn" href="${mail(o.email, 'Je Slimzy-cadeaubon', bonMail)}">Bon mailen</a><a class="bh-btn" href="${Cadeau.link(o.code)}" target="_blank" rel="noopener">Bon bekijken</a>${b && b.verzilverd && !toegepast(b) ? '<button data-a="toepassen" class="good">Maanden toevoegen</button>' : ''}`}</div></div>`;
+    };
+    const los = D.bonnen.filter(b => !b.bestelling);
+    const losCard = b => `<div class="bh-card ${b.verzilverd && toegepast(b) ? 'done' : ''}" data-bon="${esc(b.id)}"><div class="bh-row"><b>${esc(b.id)}</b><span class="bh-badge ${b.verzilverd ? 'betaald' : 'open'}">${b.verzilverd ? 'Verzilverd' : 'Nog niet gebruikt'}</span></div>
+      <div class="bh-meta"><span>${dt(b.made, 1)}</span><span><b>${Cadeau.bon(b.maanden).n} maanden</b></span><span>Voor ${esc(b.voor || '?')}</span>${verz(b)}</div>
+      <div class="bh-acts"><a class="bh-btn" href="${Cadeau.link(b.id)}" target="_blank" rel="noopener">Bon bekijken</a>${b.verzilverd && !toegepast(b) ? '<button data-a="toepassen" class="good">Maanden toevoegen</button>' : ''}</div></div>`;
+    const nieuw = D.cadeau.filter(o => o.status === 'nieuw'), rest = D.cadeau.filter(o => o.status !== 'nieuw');
+    return `<p class="bh-note">Zo werkt het: een klant bestelt op de website. Stuur een betaalverzoek (bijvoorbeeld een Tikkie of je rekeningnummer). Is er betaald, tik dan op "Betaald: bon maken" en mail de bon. De ontvanger vult de code in het ouderportaal in; dan loopt het account vanzelf zoveel maanden langer.</p>
+      <div class="bh-panel bh-cbnew"><div class="bh-ph"><div><h3>Zelf een bon maken</h3><small>Bijvoorbeeld om weg te geven of voor een winactie</small></div></div>
+        <div class="bh-cbf"><select class="field" id="cbm">${Cadeau.BONNEN.map(b => `<option value="${b.n}"${b.n === 12 ? ' selected' : ''}>${b.n} maanden</option>`).join('')}</select><select class="field" id="cbt">${Object.entries(TH).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+        <input class="field" id="cbv" maxlength="30" placeholder="Voor (naam)"><button class="bh-btn" id="cbmaak">Bon maken</button></div></div>
+      ${nieuw.length ? `<h3>Wacht op betaling (${nieuw.length})</h3><div class="bh-list">${nieuw.map(card).join('')}</div>` : ''}
+      ${rest.length ? `<h3>Betaald (${rest.length})</h3><div class="bh-list">${rest.map(card).join('')}</div>` : ''}
+      ${los.length ? `<h3>Zelf gemaakte bonnen (${los.length})</h3><div class="bh-list">${los.map(losCard).join('')}</div>` : ''}
+      ${D.cadeau.length || los.length ? '' : '<p class="bh-empty">Nog geen cadeaubonnen besteld.</p>'}`;
+  }
+  async function maakBon(d) {
+    for (let i = 0; i < 5; i++) {
+      const code = Cadeau.nieuweCode(), ref = F.doc(Cloud.db, 'bonnen', code);
+      if ((await F.getDoc(ref)).exists()) continue;
+      await F.setDoc(ref, { maanden: +d.maanden, thema: d.thema || 'zomaar', voor: d.voor || '', van: d.van || 'Slimzy', tekst: d.tekst || '', bestelling: d.bestelling || '', verzilverd: false, made: F.serverTimestamp() });
+      return code;
+    }
+    throw new Error('geen vrije code');
   }
   function reviews() {
     if (!D.reviews.length) return '<p class="bh-empty">Nog geen reviews.</p>';
@@ -451,7 +493,7 @@ const Beheer = (() => {
       mdSave(x); view(m);
     });
   }
-  const PARTS = { push: pushTab, overzicht, accounts, betalingen, facturen, mollie, meldingen, opzeggingen, reviews };
+  const PARTS = { push: pushTab, overzicht, accounts, betalingen, facturen, cadeau, mollie, meldingen, opzeggingen, reviews };
 
   /* ---------- acties ---------- */
   async function save(col, id, data) { await F.setDoc(F.doc(Cloud.db, col, id), data, { merge: true }); }
@@ -477,6 +519,22 @@ const Beheer = (() => {
       if (!await ask(w.blok ? `Blokkade van ${esc(w.email || w.id)} opheffen? Met dit e-mailadres kan dan weer een nieuw account met proefperiode worden gemaakt.` : 'Uit de lijst met verwijderde accounts halen?', 'Ja', 'Annuleren')) return false;
       if (w.email) { try { await F.deleteDoc(F.doc(Cloud.db, 'blokkade', String(w.email).toLowerCase())); } catch (e) { } }
       await F.deleteDoc(F.doc(Cloud.db, 'verwijderd', w.id));
+    }
+    if (card.dataset.cb && a !== 'toepassen') {
+      const o = D.cadeau.find(z => z.id === card.dataset.cb), P = Cadeau.bon(o.maanden);
+      if (a === 'weg') { if (!await ask('Deze bestelling verwijderen?', 'Verwijderen', 'Annuleren')) return false; await F.deleteDoc(F.doc(Cloud.db, 'cadeaubestellingen', o.id)); }
+      if (a === 'betaald') {
+        if (!await ask(`Is de betaling van €${P.incl} van ${esc(o.email)} binnen? Dan maak je nu de cadeaubon met code.`, 'Bon maken', 'Annuleren')) return false;
+        const code = await maakBon({ ...o, bestelling: o.id });
+        await save('cadeaubestellingen', o.id, { status: 'betaald', code, betaald: F.serverTimestamp() });
+        setTimeout(() => toast(`Bon ${code} gemaakt. Tik op "Bon mailen".`, 4000), 1200);
+      }
+    }
+    if (card.dataset.bon && a === 'toepassen') {
+      const b = D.bonnen.find(z => z.id === card.dataset.bon), x = b && D.acc.find(z => z.id === b.door);
+      if (!x) { toast('Het account van deze bon bestaat niet meer.', 3500); return false; }
+      const van = Math.max(Date.now(), x.paid, x.trial), d = new Date(van); d.setMonth(d.getMonth() + (+b.maanden || 0));
+      await save('accounts', x.id, { paidUntil: ts(d.getTime()), bons: [...(Array.isArray(x.bons) ? x.bons : []), b.id] });
     }
     if (card.dataset.opz) await save('opzeggingen', card.dataset.opz, { verwerkt: a === 'klaar' });
     if (card.dataset.rev) {
@@ -509,8 +567,8 @@ const Beheer = (() => {
   }
 
   /* ---------- de pagina ---------- */
-  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', facturen: 'Facturen', mollie: 'Mollie (demo)', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews', push: 'Pushberichten' };
-  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', facturen: 'Facturen maken, bekijken en als PDF bewaren', mollie: 'Zo werkt betalen straks, om uit te proberen', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website', push: 'Een melding op je telefoon als er iets gebeurt' };
+  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', facturen: 'Facturen', cadeau: 'Cadeaubonnen', mollie: 'Mollie (demo)', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews', push: 'Pushberichten' };
+  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', facturen: 'Facturen maken, bekijken en als PDF bewaren', cadeau: 'Bestellingen afhandelen en bonnen maken', mollie: 'Zo werkt betalen straks, om uit te proberen', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website', push: 'Een melding op je telefoon als er iets gebeurt' };
   function shell(m, inner, nav) {
     const user = Cloud.user ? `<div class="bh-user"><span class="bh-av" style="--c:#ffd32a">${esc(((Cloud.user.email || '?')[0] || '?').toUpperCase())}</span><span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button></div>` : '';
     const dl = standalone() ? '' : `<button class="bh-dl" id="bhdl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>`;
@@ -557,10 +615,15 @@ const Beheer = (() => {
               <ol class="bh-steps"><li>Open de Firebase-console en kies het project <b>slimzy-6313e</b>.</li><li>Ga naar <b>Firestore Database</b> en dan het tabblad <b>Regels</b>.</li><li>Vervang alles door de inhoud van het bestand <b>firestore.rules</b> en klik op <b>Publiceren</b>.</li><li>Wacht een minuut en klik hieronder op Opnieuw proberen.</li></ol>
               <p class="bh-note">Foutcode: ${esc((e && e.code) || (e && e.message) || '-')}</p><button class="btn primary" id="bhre">Opnieuw proberen</button></div>`), $('#bhre', m).onclick = () => App.route(); }
     }
-    const n = { meldingen: D.meldingen.filter(x => !x.handled).length, opzeggingen: D.opzeggingen.filter(x => !x.verwerkt).length, reviews: D.reviews.filter(x => !x.approved).length };
+    const n = { meldingen: D.meldingen.filter(x => !x.handled).length, opzeggingen: D.opzeggingen.filter(x => !x.verwerkt).length, reviews: D.reviews.filter(x => !x.approved).length, cadeau: D.cadeau.filter(x => x.status === 'nieuw').length };
     shell(m, `${D.failed.length ? `<p class="bh-warn">Kon niet laden: ${D.failed.join(', ')}. Net nieuwe regels gepubliceerd? Wacht een minuut en tik op Vernieuwen. Blijft dit staan, publiceer dan de nieuwste regels uit firestore.rules. <button class="bh-btn" id="bhre2">Vernieuwen</button></p>` : ''}
       <section class="bh-part bh-p-${tab}">${PARTS[tab]()}</section>`, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i><span>${t}</span>${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</nav>`);
     bindMollie(m); bindPush(m);
+    const cbm = $('#cbmaak', m); if (cbm) cbm.onclick = async () => {
+      cbm.disabled = true;
+      try { const code = await maakBon({ maanden: $('#cbm', m).value, thema: $('#cbt', m).value, voor: $('#cbv', m).value.trim() }); toast(`Bon ${code} gemaakt`, 3500); D = null; await view(m); }
+      catch (e) { cbm.disabled = false; toast('Dat lukte niet: ' + ((e && e.code) || 'publiceer de nieuwste regels uit firestore.rules'), 4000); }
+    };
     const fd = $('#fademo', m); if (fd) fd.onclick = () => toonFactuur(demoFactuur(), true);
     $$('[data-fa]', m).forEach(b => b.onclick = () => { const f = D.facturen.find(z => z.id === b.dataset.fa); if (f) toonFactuur(f); });
     $$('[data-f]', m).forEach(b => b.onclick = () => { filt = b.dataset.f; Sound.click(); view(m); });
