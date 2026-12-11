@@ -4326,3 +4326,8 @@ body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inlo
 .ln-sti { width: 56px; height: 56px; margin: -2px 0 0 -2px; background: radial-gradient(circle at 35% 30%, #fff3a6 0, #ffd32a 45%, #ffb020 100%); box-shadow: 0 4px 0 #e09a00, 0 10px 22px rgba(45, 37, 80, .3); }
 .ln-stick.on .ln-sti { width: 52px; height: 52px; margin: 0; box-shadow: 0 3px 0 #d9a900; }
 .ln-sti em { border: 2px solid #fff; }
+/* bolletje beter zichtbaar: wit randje, rode 7 niet meer afgesneden */
+.ln-stick:not(.on) { overflow: visible; }
+.ln-stick:not(.on) .ln-sti { border: 3px solid #fff; box-shadow: 0 0 0 3px rgba(45, 37, 80, .12), 0 5px 0 #e09a00, 0 12px 26px rgba(45, 37, 80, .4); }
+.ln-sti em { top: -6px; right: -7px; min-width: 26px; height: 26px; border-radius: 13px; font-size: .9rem; box-shadow: 0 2px 6px rgba(45, 37, 80, .35); }
+.ln-stick.on .ln-sti em { top: -3px; right: -3px; min-width: 22px; height: 22px; font-size: .8rem; }
