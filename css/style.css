@@ -4235,3 +4235,22 @@ body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inlo
 .kc-x { pointer-events: none; }
 .kc-svg { padding: 4px; }
 .kc-pal { max-width: 360px; }
+
+/* prijskaart: per maand of per jaar */
+.ln-pkies { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 18px; background: #f1eefc; border-radius: 16px; }
+.ln-pkies button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 9px 6px; border-radius: 12px; font-weight: 800; color: var(--mut); font-size: .98rem; }
+.ln-pkies button em { font-style: normal; font-size: .72rem; font-weight: 800; color: #22b573; }
+.ln-pkies button.on { background: #fff; color: var(--ink); box-shadow: 0 3px 0 #e4dff5; }
+.ln-psave { text-align: center; margin: -8px auto 16px; width: max-content; max-width: 100%; background: #e8f9ef; color: #148a4e; font-weight: 800; font-size: .9rem; padding: 5px 12px; border-radius: 999px; }
+/* ouderportaal: abonnement kiezen */
+.abo { margin-top: 12px; }
+.abo-t { font-weight: 800; margin: 0 0 8px; }
+.abo-l { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.abo-k { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 14px 12px 12px; border-radius: 18px; background: #fff; border: 3px solid #e4dff5; color: #2d2550; }
+.abo-k.on { border-color: var(--primary); background: #f5f2ff; box-shadow: 0 4px 0 var(--primary-d); }
+.abo-k em { position: absolute; top: -11px; right: 10px; font-style: normal; font-size: .72rem; font-weight: 900; color: #fff; background: #22b573; padding: 2px 8px; border-radius: 999px; }
+.abo-k b { font-size: 1rem; }
+.abo-b { font-size: 1.45rem; font-weight: 900; line-height: 1.1; }
+.abo-b small { font-size: .8rem; font-weight: 700; color: #6a6488; margin-left: 2px; }
+.abo-k > small { font-size: .78rem; color: #6a6488; line-height: 1.35; }
+.abo-n { margin: 8px 0 0; font-size: .85rem; }

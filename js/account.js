@@ -7,7 +7,7 @@ const Cloud = (() => {
   const day = 864e5;
   const C = {
     on, auth: null, db: null, user: null, status: null, ready: !on, pending: false, timer: null, notice: '', offline: false,
-    trialDays: cfg.trialDays || 7, price: (cfg.prijs || {}).incl || cfg.price || '4,99', priceEx: (cfg.prijs || {}).ex || cfg.price || '4,99',
+    trialDays: cfg.trialDays || 7, jaar: cfg.prijsJaar || null, price: (cfg.prijs || {}).incl || cfg.price || '4,99', priceEx: (cfg.prijs || {}).ex || cfg.price || '4,99',
 
     async init() {
       if (!on) return;
@@ -211,7 +211,7 @@ const Cloud = (() => {
     if (Cloud.user) return this.go('#/profiles');
     shell(m, {
       title: 'Maak je account aan', sub: `Probeer Slimzy ${Cloud.trialDays} dagen gratis. Je hoeft geen betaalgegevens in te vullen.`,
-      body: `<ul class="auth-perks"><li>${Cloud.trialDays} dagen alles gratis</li><li>Daarna €${Cloud.priceEx} per maand excl. btw (€${Cloud.price} incl. btw)</li><li>Voortgang veilig in je account</li></ul>
+      body: `<ul class="auth-perks"><li>${Cloud.trialDays} dagen alles gratis</li><li>Daarna €${Cloud.priceEx} per maand excl. btw (€${Cloud.price} incl. btw)${Cloud.jaar ? `, of €${Cloud.jaar.ex} per jaar excl. btw: ${Cloud.jaar.gratis} maanden gratis` : ''}</li><li>Voortgang veilig in je account</li></ul>
         <form novalidate>${field('aemail', 'E-mailadres', 'email', 'autocomplete="email" inputmode="email" placeholder="naam@voorbeeld.nl" required')}
         ${field('apw', 'Wachtwoord', 'password', 'autocomplete="new-password" minlength="8" placeholder="Minstens 8 tekens" required')}
         <p class="auth-err" role="alert" hidden></p>
@@ -240,7 +240,7 @@ const Cloud = (() => {
     const expired = Cloud.notice === 'verlopen', removed = Cloud.notice === 'verwijderd'; Cloud.notice = '';
     shell(m, {
       title: 'Inloggen', sub: 'Log in met het e-mailadres van je account.',
-      body: `${removed ? `<div class="auth-note"><b>Dit account is verwijderd</b>Met dit account kun je niet meer inloggen. Denk je dat dit niet klopt? Neem dan contact met ons op.</div>` : ''}${expired ? `<div class="auth-note"><b>Je proefperiode is voorbij</b>De ${Cloud.trialDays} gratis dagen zijn om, dus met dit account kun je niet meer inloggen. Abonneren voor €${Cloud.priceEx} per maand excl. btw (€${Cloud.price} incl. btw) komt binnenkort.</div>` : ''}
+      body: `${removed ? `<div class="auth-note"><b>Dit account is verwijderd</b>Met dit account kun je niet meer inloggen. Denk je dat dit niet klopt? Neem dan contact met ons op.</div>` : ''}${expired ? `<div class="auth-note"><b>Je proefperiode is voorbij</b>De ${Cloud.trialDays} gratis dagen zijn om, dus met dit account kun je niet meer inloggen. Abonneren voor €${Cloud.priceEx} per maand excl. btw (€${Cloud.price} incl. btw)${Cloud.jaar ? ` of €${Cloud.jaar.ex} per jaar excl. btw (${Cloud.jaar.gratis} maanden gratis)` : ''} komt binnenkort.</div>` : ''}
         <form novalidate>${field('lemail', 'E-mailadres', 'email', 'autocomplete="email" inputmode="email" placeholder="naam@voorbeeld.nl" required')}
         ${field('lpw', 'Wachtwoord', 'password', 'autocomplete="current-password" required')}
         <a class="auth-forgot" href="#/wachtwoord">Wachtwoord vergeten?</a>
@@ -285,3 +285,25 @@ const Cloud = (() => {
     });
   };
 })();
+
+/* abonnement kiezen: per maand of per jaar (in het ouderportaal, bij Instellingen > Account).
+   De keuze wordt bewaard bij de instellingen van het account; de betaaldienst gebruikt hem straks bij het afsluiten. */
+const Abo = {
+  plan() { return (Store.data.settings || {}).plan === 'maand' ? 'maand' : 'jaar'; },
+  label(p = this.plan()) { const j = Cloud.jaar; return p === 'jaar' && j ? `per jaar: €${j.ex} excl. btw (€${j.incl} incl. btw)` : `per maand: €${Cloud.priceEx} excl. btw (€${Cloud.price} incl. btw)`; },
+  html() {
+    const j = Cloud.jaar; if (!j || !Cloud.user || Cloud.beheer() || Cloud.lifetime()) return '';
+    const cur = this.plan(), paid = Cloud.paid();
+    const kaart = (id, titel, bedrag, per, onder, tag) => `<button class="abo-k ${cur === id ? 'on' : ''}" data-plan="${id}" aria-pressed="${cur === id}">${tag ? `<em>${tag}</em>` : ''}<b>${titel}</b><span class="abo-b">€${bedrag}<small>${per}</small></span><small>${onder}</small></button>`;
+    return `<div class="abo"><p class="abo-t">${paid ? 'Je abonnement' : 'Kies je abonnement voor na de proefperiode'}</p>
+      <div class="abo-l">${kaart('maand', 'Per maand', Cloud.priceEx, '/maand', `excl. btw · €${Cloud.price} incl. btw<br>Elke maand opzegbaar`)}${kaart('jaar', 'Per jaar', j.ex, '/jaar', `excl. btw · €${j.incl} incl. btw<br>Dat is €${j.maandEx} per maand`, `${j.gratis} maanden gratis`)}</div>
+      <p class="muted abo-n">${paid ? 'Een andere keuze gaat in bij de volgende betaling.' : 'Je betaalt pas als je een abonnement afsluit. Je keuze kun je altijd nog veranderen.'}</p></div>`;
+  },
+  bind(m) {
+    $$('.abo-k', m).forEach(b => b.onclick = () => {
+      Store.data.settings.plan = b.dataset.plan; Store.save(); Sound.click();
+      $$('.abo-k', m).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+      toast(`Gekozen: ${Abo.label(b.dataset.plan)}`);
+    });
+  }
+};

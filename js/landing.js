@@ -15,8 +15,9 @@
     check: LI('<path d="m5 12 5 5L20 7"/>'),
     plus: LI('<path d="M12 5v14M5 12h14"/>')
   };
+  const JR = window.SLIMZY_CONFIG.prijsJaar || { ex: '49,90', incl: '60,38', maandEx: '4,15', gratis: 2, korting: 17 };
   const FAQ = [
-    ['Wat kost Slimzy?', `Slimzy kost €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand exclusief btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} inclusief btw).`+' De eerste 7 dagen zijn gratis en je hoeft daarvoor geen betaalgegevens in te vullen. Na 7 dagen stopt de proefperiode vanzelf; je zit nergens aan vast.'],
+    ['Wat kost Slimzy?', `Slimzy kost €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand exclusief btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} inclusief btw). Kies je voor een jaarabonnement, dan betaal je €${JR.ex} per jaar exclusief btw (€${JR.incl} inclusief btw): ${JR.gratis} maanden gratis.`+' De eerste 7 dagen zijn gratis en je hoeft daarvoor geen betaalgegevens in te vullen. Na 7 dagen stopt de proefperiode vanzelf; je zit nergens aan vast.'],
     ['Wat gebeurt er na de proefperiode?', 'Na 7 dagen kun je met je account niet meer inloggen. Er wordt niets afgeschreven, want je hebt geen betaalgegevens gegeven.'],
     ['Voor welke groepen is het?', 'Voor groep 1 tot en met groep 8. Kleuters (groep 1-2) krijgen een eigen kleuterstand met puzzels en spelletjes, waarbij alles wordt voorgelezen. Bij het aanmaken van een account kies je de groep; de opdrachten passen zich daaraan aan.'],
     ['Welke vakken zitten erin?', 'Rekenen, taal, spelling, Engels en wereldoriëntatie, met in totaal meer dan zestig onderwerpen.'],
@@ -223,9 +224,11 @@
 
       <section class="ln-blk ln-price"><div class="ln-in"><div class="ln-ptxt">
         <h2>Eén abonnement voor het hele gezin</h2>
-        <p>Probeer alles 7 dagen gratis. Bevalt het, dan kost Slimzy daarna €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand exclusief btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} inclusief btw).</p></div>
+        <p>Probeer alles 7 dagen gratis. Bevalt het, dan kies je zelf: per maand of per jaar. Met een jaarabonnement krijg je ${JR.gratis} maanden gratis.</p></div>
         <div class="ln-pcard"><div class="ln-ptag">7 dagen gratis</div>
-          <div class="ln-pamt"><b>€${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'}</b><span>per maand</span></div><div class="ln-pbtw">excl. btw · €${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw</div>
+          <div class="ln-pkies" role="tablist" aria-label="Kies maand of jaar"><button role="tab" data-p="maand" aria-selected="false">Per maand</button><button role="tab" data-p="jaar" class="on" aria-selected="true">Per jaar <em>${JR.gratis} mnd gratis</em></button></div>
+          <div class="ln-pplan" data-p="maand" hidden><div class="ln-pamt"><b>€${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'}</b><span>per maand</span></div><div class="ln-pbtw">excl. btw · €${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw · maandelijks opzegbaar</div></div>
+          <div class="ln-pplan" data-p="jaar"><div class="ln-pamt"><b>€${JR.ex}</b><span>per jaar</span></div><div class="ln-pbtw">excl. btw · €${JR.incl} incl. btw · dat is €${JR.maandEx} per maand</div><div class="ln-psave">Je bespaart ${JR.korting}% ten opzichte van per maand</div></div>
           <ul>${['Alle vakken en alle ' + GAMES.length + ' leerspellen', 'Tot 3 kinderen op één account', 'Voortgang veilig opgeslagen in je account', 'Ouderportaal met voortgang per vak', 'Geen reclame en geen aankopen in de app', 'Geen betaalgegevens nodig om te proberen'].map(x => `<li>${IC.check}${x}</li>`).join('')}</ul>
           <small>Na de proefperiode stopt je account vanzelf. Je zit nergens aan vast.</small></div>
       </div></section>
@@ -254,6 +257,8 @@
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });
     $('#lndl', m).onclick = () => this.installApp();
     const appdl = $('#lnappdl', m); if (appdl) appdl.onclick = () => this.installApp();
+    /* prijskaart: wisselen tussen per maand en per jaar */
+    $$('.ln-pkies button', m).forEach(b => b.onclick = () => { $$('.ln-pkies button', m).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); $$('.ln-pplan', m).forEach(x => x.hidden = x.dataset.p !== b.dataset.p); });
     $('[data-faq]', m).onclick = () => scrollToEl($('.ln-faqs', m), 'start', 80);
     if (typeof Reviews !== 'undefined') Reviews.mount(m);
     $('[data-price]', m).onclick = () => scrollToEl($('.ln-price', m), 'start', 80);
