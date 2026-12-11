@@ -4300,3 +4300,4 @@ body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inlo
 .ln-stick b { display: block; font-size: 1rem; } .ln-stick small { color: #c9c2ee; font-size: .8rem; }
 .ln-stick .ln-yel { flex: none; padding: 12px 16px; }
 @media (min-width: 900px) { .ln-stick { display: none; } }
+.ln-fplay[hidden] { display: none; }

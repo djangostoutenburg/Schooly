@@ -181,7 +181,7 @@
         <div class="ln-ftxt"><h2>Bekijk Slimzy in 30 seconden</h2>
           <p>Geen strijd meer om het oefenen: met Slimzy wil je kind zelf. Kijk hoe het werkt.</p>
           <ul>${['Leren met spellen, voor groep 1 tot en met 8', 'Olli leest alles voor', 'Jij ziet de voortgang in het ouderportaal'].map(x => `<li>${IC.check}${x}</li>`).join('')}</ul></div>
-        <div class="ln-fphone"><video class="ln-vid" src="img/slimzy-film.mp4" poster="img/slimzy-film.jpg" controls playsinline preload="none" width="540" height="960" aria-label="Filmpje over Slimzy"></video>
+        <div class="ln-fphone"><video class="ln-vid" src="img/slimzy-film.mp4" poster="img/slimzy-film.jpg" playsinline preload="none" width="540" height="960" aria-label="Filmpje over Slimzy"></video>
           <button class="ln-fplay" type="button" aria-label="Filmpje afspelen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 L19 12 L8 19Z" fill="currentColor"/></svg></button></div>
       </div></section>
 
@@ -297,7 +297,12 @@
     if (!Cloud.on) $('.ln-yel', stick).onclick = e => { e.preventDefault(); this.quickStart(5); };
     /* filmpjes: het grote filmpje start pas als je op afspelen tikt; het kleuterfilmpje speelt alleen als het in beeld is */
     const vid = $('.ln-vid', m), fplay = $('.ln-fplay', m);
-    if (vid && fplay) { fplay.onclick = () => { fplay.hidden = true; vid.play().catch(() => { }); }; vid.addEventListener('play', () => { fplay.hidden = true; }); }
+    if (vid && fplay) {
+      /* eerst alleen de gele knop; na het starten de gewone knoppen van de telefoon, en aan het eind weer de gele knop */
+      fplay.onclick = () => { fplay.hidden = true; vid.controls = true; vid.currentTime = vid.ended ? 0 : vid.currentTime; vid.play().catch(() => { fplay.hidden = false; }); };
+      vid.addEventListener('play', () => { fplay.hidden = true; vid.controls = true; });
+      vid.addEventListener('ended', () => { fplay.hidden = false; vid.controls = false; });
+    }
     const loop = $('.ln-loop', m), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let io = null;
     if (loop) {
