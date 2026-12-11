@@ -4320,3 +4320,9 @@ body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inlo
 @media (prefers-reduced-motion: reduce) { .ln-stick { transition: none; } .ln-sti { animation: none; } }
 .ln-stick .ln-stt b { font-size: .92rem; } .ln-stick .ln-stt small { font-size: .74rem; }
 .ln-stick .ln-yel { padding: 11px 13px; font-size: .92rem; }
+/* bolletje zonder donkere rand: de donkere balk verschijnt pas bij het openklappen */
+.ln-stick:not(.on) { background: transparent; box-shadow: none; }
+.ln-stick { transition: right .5s cubic-bezier(.3, 1.25, .4, 1), border-radius .5s, background .3s, box-shadow .3s, transform .3s, opacity .3s; }
+.ln-sti { width: 56px; height: 56px; margin: -2px 0 0 -2px; background: radial-gradient(circle at 35% 30%, #fff3a6 0, #ffd32a 45%, #ffb020 100%); box-shadow: 0 4px 0 #e09a00, 0 10px 22px rgba(45, 37, 80, .3); }
+.ln-stick.on .ln-sti { width: 52px; height: 52px; margin: 0; box-shadow: 0 3px 0 #d9a900; }
+.ln-sti em { border: 2px solid #fff; }
