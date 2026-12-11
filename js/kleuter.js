@@ -71,7 +71,7 @@ const Kleuter = (() => {
       <button class="kh-owl" id="khowl" aria-label="Laat Olli praten">${Art.owl('cheer', 110)}<span class="kh-speech"><b>${dp.greet} ${esc(p.name)}!</b><span>Kies een spelletje.</span><i>${Art.icons.speaker}</i></span></button>
       <section class="kh-dag"><h2>Vandaag</h2><div class="kh-dag-l">
         <a class="kd-kaart" href="#/kleuter/${ds.id}" style="--c:${ds.c}"><span class="kh-ic">${ds.ic()}</span><span><small>Spelletje van de dag</small><b>${ds.naam}</b><em>Dubbele munten</em></span></a>
-        <a class="kd-kaart" href="#/kleuter/kleurplaat/dag" style="--c:#ff5a8a"><span class="kh-ic kd-kp"><svg viewBox="0 0 200 200"><g stroke="${O}" stroke-width="6" stroke-linejoin="round" fill="#fff">${KP[kpn][1].replace(/data-r /g, '')}</g></svg></span><span><small>Kleurplaat van de dag</small><b>${cap(KP[kpn][0].replace(/^(de|het) /, ''))}</b><em>Elke dag een andere</em></span></a>
+        <a class="kd-kaart" href="#/kleuter/kleurplaat/dag" style="--c:#ff5a8a"><span class="kh-ic kd-kp"><svg viewBox="0 0 200 200"><g stroke="${O}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="#fff">${kpTeken(KP[kpn][1])}</g></svg></span><span><small>Kleurplaat van de dag</small><b>${cap(KP[kpn][0].replace(/^(de|het) /, ''))}</b><em>Elke dag een andere</em></span></a>
         <button class="kd-kaart" id="kdwoord" style="--c:#4c9aff"><span class="kh-ic">${Pic(dw)}</span><span><small>Woord van de dag</small><b>${dw}</b><em>Tik om te luisteren</em></span></button>
         <div class="kd-kaart kd-doel ${d.beloond ? 'af' : ''}" style="--c:#ffb020"><span class="kh-ic">${Art.icons.cadeau}</span><span><small>Dagopdracht</small><b>${d.beloond ? 'Gelukt!' : `Speel ${DAGDOEL} spelletjes`}</b><span class="kd-dots">${Array.from({ length: DAGDOEL }, (_, i) => `<i class="${i < d.spellen.length ? 'on' : ''}"></i>`).join('')}</span><em>${d.beloond ? `+${DAGBONUS} munten verdiend` : `+${DAGBONUS} munten`}</em></span></div>
       </div></section>
@@ -293,22 +293,133 @@ const Kleuter = (() => {
     });
   }
 
-  /* ---------- 9. kleurplaat ---------- */
+  /* ---------- 9. kleurplaat ----------
+     data-r = vlak om in te kleuren, data-o = donker (ogen), data-w = wit glimlichtje,
+     data-d = lijntje zonder vulling, data-f = vaste kleur (niet in te kleuren) */
+  const boog = (cx, cy, ro, ri) => `M${cx - ro} ${cy} A${ro} ${ro} 0 0 1 ${cx + ro} ${cy} L${cx + ri} ${cy} A${ri} ${ri} 0 0 0 ${cx - ri} ${cy}Z`;
+  const oog = (x, y, r = 4) => `<circle data-o cx="${x}" cy="${y}" r="${r}"/><circle data-w cx="${x + r * .35}" cy="${y - r * .4}" r="${r * .38}"/>`;
+  const wang = (x, y) => `<ellipse data-f cx="${x}" cy="${y}" rx="5" ry="3" fill="#ff9ec4" stroke="none" opacity=".8"/>`;
   const KP = {
-    huis: ['het huis', `<rect data-r x="0" y="150" width="200" height="50"/><rect data-r x="45" y="90" width="90" height="65"/><path data-r d="M35 92 L90 45 L145 92Z"/><rect data-r x="78" y="115" width="24" height="40" rx="3"/><rect data-r x="54" y="102" width="18" height="18" rx="2"/><rect data-r x="108" y="102" width="18" height="18" rx="2"/><circle data-r cx="168" cy="36" r="20"/><rect data-r x="158" y="112" width="10" height="40"/><circle data-r cx="163" cy="100" r="22"/><path data-r d="M10 40 Q22 26 36 36 Q48 28 56 42 Q40 50 10 40Z"/>`],
-    bloem: ['de bloem', `<path data-r d="M60 160 H140 L130 196 H70Z"/><path data-r d="M97 160 V100 H103 V160Z"/><path data-r d="M100 140 Q70 120 66 136 Q80 150 100 146Z"/><path data-r d="M100 128 Q130 108 134 124 Q120 138 100 134Z"/><circle data-r cx="100" cy="40" r="20"/><circle data-r cx="128" cy="58" r="20"/><circle data-r cx="122" cy="88" r="20"/><circle data-r cx="78" cy="88" r="20"/><circle data-r cx="72" cy="58" r="20"/><circle data-r cx="100" cy="66" r="18"/>`],
-    vis: ['de vis', `<rect data-r x="0" y="170" width="200" height="30"/><path data-r d="M140 95 L190 60 L185 130Z"/><ellipse data-r cx="90" cy="95" rx="60" ry="42"/><path data-r d="M70 58 Q95 30 115 58Z"/><path data-r d="M80 125 Q95 150 108 128Z"/><circle data-r cx="58" cy="85" r="10"/><path data-r d="M95 70 Q110 95 95 120 Q85 95 95 70Z"/><circle data-r cx="30" cy="40" r="9"/><circle data-r cx="45" cy="18" r="6"/><path data-r d="M20 170 Q30 140 25 120 Q40 140 35 170Z"/>`],
-    auto: ['de auto', `<rect data-r x="0" y="160" width="200" height="40"/><path data-r d="M20 140 V115 Q20 105 32 104 L58 100 L78 70 H130 L152 100 L176 106 Q184 110 184 120 V140Z"/><path data-r d="M84 78 H104 V100 H66Z"/><path data-r d="M112 78 H126 L142 100 H112Z"/><circle data-r cx="58" cy="148" r="18"/><circle data-r cx="148" cy="148" r="18"/><circle data-r cx="58" cy="148" r="7"/><circle data-r cx="148" cy="148" r="7"/><rect data-r x="168" y="114" width="14" height="10" rx="3"/><circle data-r cx="40" cy="36" r="18"/>`],
-    vlinder: ['de vlinder', `<path data-r d="M96 90 Q50 20 20 50 Q10 90 96 100Z"/><path data-r d="M104 90 Q150 20 180 50 Q190 90 104 100Z"/><path data-r d="M96 106 Q40 110 40 150 Q60 175 96 120Z"/><path data-r d="M104 106 Q160 110 160 150 Q140 175 104 120Z"/><ellipse data-r cx="100" cy="105" rx="8" ry="45"/><circle data-r cx="100" cy="56" r="11"/><circle data-r cx="52" cy="62" r="10"/><circle data-r cx="148" cy="62" r="10"/><circle data-r cx="68" cy="140" r="8"/><circle data-r cx="132" cy="140" r="8"/>`],
-    ijsje: ['het ijsje', `<path data-r d="M68 100 L100 196 L132 100Z"/><circle data-r cx="100" cy="88" r="32"/><circle data-r cx="76" cy="62" r="26"/><circle data-r cx="124" cy="62" r="26"/><circle data-r cx="100" cy="36" r="24"/><circle data-r cx="104" cy="10" r="8"/><path data-r d="M150 150 L170 130 L190 150 L170 170Z"/><path data-r d="M10 40 L20 30 L30 40 L20 50Z"/>`],
-    raket: ['de raket', `<circle data-r cx="40" cy="40" r="6"/><circle data-r cx="160" cy="30" r="5"/><circle data-r cx="170" cy="150" r="6"/><path data-r d="M100 12 Q135 50 130 140 H70 Q65 50 100 12Z"/><circle data-r cx="100" cy="70" r="16"/><path data-r d="M70 110 L42 150 L70 140Z"/><path data-r d="M130 110 L158 150 L130 140Z"/><path data-r d="M78 140 H122 L112 165 H88Z"/><path data-r d="M88 165 Q100 200 112 165Z"/>`],
-    taart: ['de taart', `<rect data-r x="30" y="120" width="140" height="55" rx="6"/><rect data-r x="50" y="80" width="100" height="42" rx="6"/><path data-r d="M30 132 Q47 146 64 132 Q81 146 98 132 Q115 146 132 132 Q150 146 170 132 V122 H30Z"/><rect data-r x="72" y="50" width="10" height="30" rx="3"/><rect data-r x="118" y="50" width="10" height="30" rx="3"/><path data-r d="M77 28 Q86 40 77 48 Q68 40 77 28Z"/><path data-r d="M123 28 Q132 40 123 48 Q114 40 123 28Z"/><rect data-r x="16" y="175" width="168" height="12" rx="6"/>`]
+    vis: ['de vis', `<rect data-r x="4" y="4" width="192" height="192" rx="18"/>
+      <path data-r d="M4 162 Q30 152 56 160 T106 158 T156 162 T196 156 V178 Q196 196 178 196 H22 Q4 196 4 178Z"/>
+      <path data-r d="M22 162 C12 142 30 128 20 108 C12 92 26 82 22 66 C36 80 32 94 36 108 C44 126 30 142 36 162Z"/>
+      <path data-r d="M176 160 C168 144 184 134 176 116 C188 126 188 140 190 160Z"/>
+      <path data-r d="M152 96 C162 80 174 68 188 62 C182 80 182 112 188 130 C174 124 162 112 152 96Z"/>
+      <path data-r d="M84 58 C92 36 116 30 134 40 C126 46 122 52 120 58 C108 54 96 54 84 58Z"/>
+      <path data-r d="M48 96 C52 66 82 52 108 54 C134 56 152 74 156 96 C152 118 134 136 108 138 C82 140 52 126 48 96Z"/>
+      <path data-r d="M96 55 C88 78 88 116 96 137 C102 138 108 138 114 137 C106 114 106 78 114 55 C108 54 102 54 96 55Z"/>
+      <path data-r d="M130 61 C122 80 122 112 130 131 C136 127 141 122 145 116 C141 104 141 88 145 76 C141 70 136 65 130 61Z"/>
+      <path data-r d="M100 104 C106 118 120 122 128 114 C122 108 112 104 100 104Z"/>
+      <circle data-r cx="72" cy="86" r="12"/>${oog(74, 88, 5.5)}
+      <path data-d d="M52 106 Q58 112 65 107"/>${wang(74, 106)}
+      <circle data-r cx="40" cy="50" r="7"/><circle data-r cx="52" cy="30" r="5"/><circle data-r cx="36" cy="20" r="4"/>
+      <path data-r d="${starD(128, 176, 13)}"/>
+      <path data-r d="M154 186 C154 168 182 168 182 186Z"/><path data-d d="M160 184 L164 174 M168 184 V171 M176 184 L172 174"/>`],
+    huis: ['het huis', `<rect data-r x="4" y="4" width="192" height="192" rx="18"/>
+      <path data-r d="M4 134 Q60 106 120 130 T196 120 V196 H4Z"/>
+      <path data-r d="M4 158 Q100 142 196 158 V178 Q196 196 178 196 H22 Q4 196 4 178Z"/>
+      <path data-d d="M150 16 V10 M150 60 V66 M128 38 H122 M172 38 H178 M134 22 L130 18 M166 22 L170 18 M134 54 L130 58 M166 54 L170 58"/>
+      <circle data-r cx="150" cy="38" r="15"/>${oog(144, 35, 2.6)}${oog(156, 35, 2.6)}<path data-d d="M144 43 Q150 48 156 43"/>
+      <path data-r d="M24 52 C16 52 14 40 24 38 C24 26 40 24 45 33 C50 24 66 27 65 38 C74 38 74 52 64 52Z"/>
+      <rect data-r x="108" y="52" width="14" height="30" rx="2"/>
+      <rect data-r x="52" y="96" width="92" height="64" rx="3"/>
+      <path data-r d="M42 100 L98 54 L154 100Z"/>
+      <circle data-r cx="98" cy="82" r="8"/><path data-d d="M90 82 H106 M98 74 V90"/>
+      <path data-r d="M86 160 V130 Q86 118 98 118 Q110 118 110 130 V160Z"/><circle data-o cx="105" cy="142" r="2.4"/>
+      <rect data-r x="60" y="110" width="20" height="20" rx="3"/><path data-d d="M70 110 V130 M60 120 H80"/>
+      <rect data-r x="116" y="110" width="20" height="20" rx="3"/><path data-d d="M126 110 V130 M116 120 H136"/>
+      <path data-r d="M88 160 H108 L118 196 H78Z"/>
+      <path data-r d="M163 162 V130 H175 V162Z"/>
+      <path data-r d="M152 122 C144 106 156 92 168 96 C176 84 194 92 190 108 C196 120 184 130 172 126 C162 132 148 130 152 122Z"/>
+      <circle data-r cx="162" cy="110" r="4.5"/><circle data-r cx="180" cy="116" r="4.5"/><circle data-r cx="174" cy="102" r="4.5"/>
+      <path data-d d="M26 188 V176 M44 190 V178"/><circle data-r cx="26" cy="172" r="7"/><circle data-r cx="44" cy="174" r="7"/>`],
+    bloem: ['de bloem', `<path data-d d="M8 172 H192"/>
+      <path data-r d="M96 96 C94 116 98 132 96 150 H104 C106 132 102 116 104 96Z"/>
+      <path data-r d="M98 132 C80 112 58 116 56 128 C70 138 86 140 98 134Z"/><path data-d d="M60 127 Q80 128 96 133"/>
+      <path data-r d="M102 118 C120 98 142 102 144 114 C130 124 114 126 102 120Z"/><path data-d d="M140 113 Q120 114 104 119"/>
+      ${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse data-r cx="100" cy="40" rx="14" ry="22" transform="rotate(${a} 100 68)"/>`).join('')}
+      <circle data-r cx="100" cy="68" r="20"/>${oog(93, 65, 3.2)}${oog(107, 65, 3.2)}<path data-d d="M93 74 Q100 80 107 74"/>${wang(88, 73)}${wang(112, 73)}
+      <rect data-r x="62" y="148" width="76" height="14" rx="5"/>
+      <path data-r d="M68 162 H132 L124 194 H76Z"/>
+      <path data-r d="M90 170 C90 164 98 164 100 170 C102 164 110 164 110 170 C110 178 100 184 100 184 C100 184 90 178 90 170Z"/>
+      <ellipse data-r cx="150" cy="126" rx="10" ry="8"/><path data-d d="M150 118 V134"/><circle data-o cx="146" cy="124" r="2"/><circle data-o cx="154" cy="129" r="2"/><circle data-r cx="160" cy="123" r="4"/>
+      <circle data-r cx="34" cy="40" r="8"/><circle data-r cx="166" cy="30" r="6"/><path data-r d="${starD(28, 92, 9)}"/><path data-r d="${starD(174, 76, 9)}"/>`],
+    auto: ['de auto', `<rect data-r x="4" y="4" width="192" height="192" rx="18"/>
+      <circle data-r cx="40" cy="40" r="18"/>${oog(34, 37, 2.6)}${oog(46, 37, 2.6)}<path data-d d="M34 45 Q40 50 46 45"/>
+      <path data-r d="M120 44 C112 44 110 32 120 30 C120 18 136 16 141 25 C146 16 162 19 161 30 C170 30 170 44 160 44Z"/>
+      <path data-r d="M4 158 H196 V178 Q196 196 178 196 H22 Q4 196 4 178Z"/>
+      <rect data-r x="26" y="174" width="26" height="7" rx="3"/><rect data-r x="86" y="174" width="26" height="7" rx="3"/><rect data-r x="146" y="174" width="26" height="7" rx="3"/>
+      <path data-r d="M22 146 V122 Q22 110 36 108 L60 104 L80 76 Q84 70 92 70 H128 Q136 70 140 76 L160 104 L172 106 Q184 108 184 122 V146 Q184 150 180 150 H26 Q22 150 22 146Z"/>
+      <path data-r d="M88 78 H106 V104 H68Z"/><path data-r d="M112 78 H128 L146 104 H112Z"/>
+      <path data-d d="M109 104 V146 M92 122 H102"/>
+      <rect data-r x="172" y="114" width="12" height="10" rx="3"/><rect data-r x="22" y="116" width="10" height="9" rx="3"/>
+      <circle data-r cx="58" cy="150" r="18"/><circle data-r cx="58" cy="150" r="7"/>
+      <circle data-r cx="148" cy="150" r="18"/><circle data-r cx="148" cy="150" r="7"/>`],
+    vlinder: ['de vlinder', `<path data-d d="M95 62 Q86 44 78 38 M105 62 Q114 44 122 38"/><circle data-r cx="78" cy="38" r="5"/><circle data-r cx="122" cy="38" r="5"/>
+      <path data-r d="M98 90 C80 40 30 24 20 54 C14 78 50 98 98 102Z"/><path data-r d="M102 90 C120 40 170 24 180 54 C186 78 150 98 102 102Z"/>
+      <path data-r d="M98 106 C70 106 42 122 50 148 C58 168 88 152 98 118Z"/><path data-r d="M102 106 C130 106 158 122 150 148 C142 168 112 152 102 118Z"/>
+      <circle data-r cx="54" cy="58" r="13"/><circle data-r cx="146" cy="58" r="13"/><circle data-r cx="80" cy="80" r="7"/><circle data-r cx="120" cy="80" r="7"/>
+      <circle data-r cx="72" cy="134" r="10"/><circle data-r cx="128" cy="134" r="10"/>
+      <ellipse data-r cx="100" cy="114" rx="9" ry="34"/><path data-d d="M92 104 H108 M92 116 H108 M93 128 H107"/>
+      <circle data-r cx="100" cy="72" r="14"/>${oog(95, 70, 2.6)}${oog(105, 70, 2.6)}<path data-d d="M95 77 Q100 81 105 77"/>
+      <path data-d d="M30 196 V178 M170 196 V178"/><circle data-r cx="30" cy="174" r="8"/><circle data-r cx="170" cy="174" r="8"/>
+      <path data-r d="M30 188 C22 180 14 184 16 190Z"/><path data-r d="M170 188 C178 180 186 184 184 190Z"/>`],
+    ijsje: ['het ijsje', `<path data-r d="M66 108 L100 192 L134 108Z"/>
+      <path data-d d="M83 108 L74.5 129 M100 108 L83 150 M117 108 L91.5 171 M83 108 L108.5 171 M100 108 L117 150 M117 108 L125.5 129"/>
+      <path data-r d="M62 112 C54 102 60 84 76 84 C78 70 98 64 108 74 C120 66 142 76 136 90 C148 94 146 112 136 112 C132 120 124 114 122 120 C116 126 108 118 104 122 C96 128 90 118 84 122 C76 126 70 116 62 112Z"/>
+      <circle data-r cx="100" cy="58" r="24"/>${oog(92, 56, 3.2)}${oog(108, 56, 3.2)}<path data-d d="M93 65 Q100 71 107 65"/>${wang(86, 64)}${wang(114, 64)}
+      <circle data-r cx="108" cy="30" r="8"/><path data-d d="M108 22 Q112 10 124 8"/>
+      <rect data-f x="72" y="94" width="8" height="3.5" rx="1.7" fill="#ff5a5f" stroke="none" transform="rotate(-30 76 96)"/><rect data-f x="96" y="100" width="8" height="3.5" rx="1.7" fill="#4c9aff" stroke="none" transform="rotate(20 100 102)"/><rect data-f x="118" y="92" width="8" height="3.5" rx="1.7" fill="#2ecc71" stroke="none" transform="rotate(-10 122 94)"/>
+      <path data-r d="${starD(32, 44, 12)}"/><path data-r d="${starD(168, 60, 12)}"/><path data-r d="${starD(160, 160, 9)}"/><path data-r d="${starD(40, 150, 9)}"/>
+      <path data-r d="M150 112 C150 106 158 106 160 112 C162 106 170 106 170 112 C170 120 160 126 160 126 C160 126 150 120 150 112Z"/>`],
+    raket: ['de raket', `<rect data-r x="4" y="4" width="192" height="192" rx="18"/>
+      <circle data-r cx="160" cy="44" r="20"/><path data-r d="M132 52 C140 40 180 30 190 36 C186 44 150 58 132 52Z"/>
+      <path data-r d="M24 196 C24 172 46 156 70 160 C60 168 58 184 64 196Z"/>
+      <path data-r d="${starD(34, 34, 9)}"/><path data-r d="${starD(60, 92, 7)}"/><path data-r d="${starD(162, 120, 8)}"/><path data-r d="${starD(150, 170, 6)}"/>
+      <path data-r d="M88 156 Q100 196 112 156Z"/><path data-r d="M93 156 Q100 180 107 156Z"/>
+      <path data-r d="M74 116 L52 150 Q50 156 56 156 L76 146Z"/><path data-r d="M126 116 L148 150 Q150 156 144 156 L124 146Z"/>
+      <path data-r d="M100 18 C124 40 132 90 126 150 H74 C68 90 76 40 100 18Z"/>
+      <path data-r d="M100 18 C110 26 117 36 121 48 H79 C83 36 90 26 100 18Z"/>
+      <circle data-r cx="100" cy="82" r="17"/><circle data-r cx="100" cy="82" r="10"/>${oog(96, 80, 2.4)}${oog(104, 80, 2.4)}<path data-d d="M96 86 Q100 89 104 86"/>
+      <rect data-r x="86" y="146" width="28" height="10" rx="3"/>
+      <path data-d d="M80 124 H120"/>`],
+    taart: ['de taart', `<ellipse data-r cx="100" cy="184" rx="86" ry="10"/>
+      <rect data-r x="26" y="122" width="148" height="58" rx="8"/>
+      <path data-r d="M26 130 Q26 122 34 122 H166 Q174 122 174 130 V136 Q166 146 158 136 Q150 150 140 136 Q130 146 120 136 Q110 150 100 136 Q90 146 80 136 Q70 150 60 136 Q50 146 42 136 Q34 146 26 136Z"/>
+      <rect data-r x="50" y="80" width="100" height="44" rx="8"/>
+      <path data-r d="M50 88 Q50 80 58 80 H142 Q150 80 150 88 V92 Q142 102 134 92 Q126 104 116 92 Q108 102 100 92 Q92 104 84 92 Q76 102 66 92 Q58 102 50 92Z"/>
+      <path data-r d="M90 156 C90 148 100 148 100 156 C100 148 110 148 110 156 C110 166 100 172 100 172 C100 172 90 166 90 156Z"/>
+      <circle data-r cx="50" cy="158" r="6"/><circle data-r cx="150" cy="158" r="6"/><circle data-r cx="70" cy="110" r="5"/><circle data-r cx="130" cy="110" r="5"/>
+      <rect data-r x="66" y="50" width="10" height="30" rx="3"/><rect data-r x="95" y="44" width="10" height="36" rx="3"/><rect data-r x="124" y="50" width="10" height="30" rx="3"/>
+      <path data-r d="M71 26 Q80 38 71 46 Q62 38 71 26Z"/><path data-r d="M100 20 Q109 32 100 40 Q91 32 100 20Z"/><path data-r d="M129 26 Q138 38 129 46 Q120 38 129 26Z"/>
+      <path data-r d="${starD(26, 40, 10)}"/><path data-r d="${starD(174, 36, 10)}"/>`],
+    regenboog: ['de regenboog', `<rect data-r x="4" y="4" width="192" height="192" rx="18"/>
+      <path data-r d="M4 160 Q100 144 196 160 V178 Q196 196 178 196 H22 Q4 196 4 178Z"/>
+      <path data-r d="${boog(100, 150, 82, 70)}"/><path data-r d="${boog(100, 150, 70, 58)}"/><path data-r d="${boog(100, 150, 58, 46)}"/><path data-r d="${boog(100, 150, 46, 34)}"/><path data-r d="${boog(100, 150, 34, 22)}"/>
+      <path data-r d="M8 158 C0 158 0 142 12 140 C12 128 30 124 36 134 C44 126 60 132 56 144 C66 146 64 160 54 160Z"/>
+      <path data-r d="M146 160 C138 160 136 146 148 142 C148 130 166 126 172 136 C180 128 196 134 192 146 C200 150 198 162 188 160Z"/>
+      ${oog(22, 148, 2.4)}${oog(34, 148, 2.4)}<path data-d d="M23 154 Q28 158 33 154"/>${oog(162, 150, 2.4)}${oog(174, 150, 2.4)}<path data-d d="M163 156 Q168 160 173 156"/>
+      <circle data-r cx="42" cy="40" r="14"/><path data-d d="M42 18 V12 M42 62 V68 M20 40 H14 M64 40 H70 M26 24 L22 20 M58 24 L62 20 M26 56 L22 60 M58 56 L62 60"/>
+      <path data-r d="M150 36 C144 36 142 28 150 26 C150 18 162 16 166 22 C170 16 182 18 180 28 C188 28 188 36 180 36Z"/>`],
+    kat: ['de kat', `<path data-r d="M148 170 C178 166 186 130 168 112 C162 106 154 110 158 116 C170 130 166 156 146 160Z"/>
+      <path data-r d="M56 178 C48 140 60 110 100 110 C140 110 152 140 144 178Z"/>
+      <path data-r d="M80 178 C80 150 90 136 100 136 C110 136 120 150 120 178Z"/>
+      <path data-r d="M66 178 C60 170 70 162 80 168 C84 172 84 178 80 178Z"/><path data-r d="M134 178 C140 170 130 162 120 168 C116 172 116 178 120 178Z"/>
+      <path data-r d="M58 54 L50 16 L84 38Z"/><path data-r d="M142 54 L150 16 L116 38Z"/>
+      <path data-r d="M62 48 L58 26 L76 40Z"/><path data-r d="M138 48 L142 26 L124 40Z"/>
+      <circle data-r cx="100" cy="76" r="44"/>
+      <ellipse data-r cx="82" cy="72" rx="10" ry="12"/><ellipse data-r cx="118" cy="72" rx="10" ry="12"/>${oog(83, 74, 5)}${oog(119, 74, 5)}
+      <path data-r d="M94 88 H106 L100 95Z"/><path data-d d="M100 95 Q94 104 88 100 M100 95 Q106 104 112 100"/>
+      <path data-d d="M40 84 L70 88 M40 98 L70 94 M160 84 L130 88 M160 98 L130 94"/>${wang(76, 94)}${wang(124, 94)}
+      <path data-r d="M74 116 Q100 130 126 116 L124 124 Q100 138 76 124Z"/><circle data-r cx="100" cy="134" r="7"/>
+      <path data-d d="M8 186 H192"/>`]
   };
-  const KLEUREN = ['#ff5a5f', '#ff9f43', '#ffd32a', '#2ecc71', '#4c9aff', '#a259ff', '#ff9ec4', '#8d5a3b', '#2d2550', '#ffffff'];
+  const kpTeken = svg => svg.replace(/data-r /g, 'class="kc-r" ').replace(/data-o /g, 'fill="#2d2550" class="kc-x" ').replace(/data-w /g, 'fill="#fff" stroke="none" class="kc-x" ').replace(/data-d /g, 'fill="none" stroke-width="3" class="kc-x" ').replace(/data-f /g, 'class="kc-x" ');
+  const KLEUREN = ['#ff5a5f', '#ff9f43', '#ffd32a', '#2ecc71', '#4c9aff', '#a259ff', '#ff9ec4', '#8d5a3b', '#9be3ff', '#bdf28a', '#2d2550', '#ffffff'];
   function kleurplaat(c) {
     const naam = c.dag ? dagKeuze('kp', Object.keys(KP)) : c.vers('kleurplaat', Object.keys(KP), 1)[0], [lw2, svg] = KP[naam];
     c.vraag(`Kleur ${lw2} in. Kies een kleur en tik op een vlak.`);
-    c.stage.innerHTML = `<div class="kc"><svg viewBox="0 0 200 200" class="kc-svg"><g stroke="${O}" stroke-width="3.5" stroke-linejoin="round" fill="#fff">${svg.replace(/data-r /g, 'class="kc-r" ')}</g></svg>
+    c.stage.innerHTML = `<div class="kc"><svg viewBox="0 0 200 200" class="kc-svg"><g stroke="${O}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="#fff">${kpTeken(svg)}</g></svg>
       <div class="kc-pal">${KLEUREN.map((k, i) => `<button class="kc-k ${i === 0 ? 'on' : ''}" data-k="${k}" style="--k:${k}" aria-label="Kleur"></button>`).join('')}</div>
       <button class="btn primary big kc-klaar" id="kcklaar" disabled>Klaar!</button></div>`;
     let kleur = KLEUREN[0];
