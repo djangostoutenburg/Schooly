@@ -177,12 +177,28 @@
         <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="#/welkom/groep${[3, 5, 7][k]}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p><span class="ln-play"><i></i>Filmpje en uitleg</span></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
+      <section class="ln-blk ln-film" id="lnfilm"><div class="ln-in">
+        <div class="ln-ftxt"><h2>Bekijk Slimzy in 30 seconden</h2>
+          <p>Geen strijd meer om het oefenen: met Slimzy wil je kind zelf. Kijk hoe het werkt.</p>
+          <ul>${['Leren met spellen, voor groep 1 tot en met 8', 'Olli leest alles voor', 'Jij ziet de voortgang in het ouderportaal'].map(x => `<li>${IC.check}${x}</li>`).join('')}</ul></div>
+        <div class="ln-fphone"><video class="ln-vid" src="img/slimzy-film.mp4" poster="img/slimzy-film.jpg" controls playsinline preload="none" width="540" height="960" aria-label="Filmpje over Slimzy"></video>
+          <button class="ln-fplay" type="button" aria-label="Filmpje afspelen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 L19 12 L8 19Z" fill="currentColor"/></svg></button></div>
+      </div></section>
+
 
       <section class="ln-blk ln-duo"><div class="ln-in">
         <div class="ln-ill ln-stairs" aria-hidden="true"><div class="ln-st">${steps}</div><span class="ln-st-owl">${Art.owl('cheer', 96)}</span></div>
         <h2>Slimzy groeit met je kind mee</h2>
         <p>Van groep 1 tot en met groep 8. Kleuters krijgen een eigen kleuterstand met puzzels en spelletjes. De opdrachten passen bij de groep van je kind, en wat nog lastig is komt vanzelf terug. Extra oefenen of juist iets moeilijkers? Het kan allebei.</p>
         <ul class="ln-badges">${BADGES.map(([c, ic, t, d]) => `<li><i style="--c:${c}">${ic}</i><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ul>
+      </div></section>
+
+      <section class="ln-blk ln-duo flip ln-kl" id="lnkleuter"><div class="ln-in">
+        <div class="ln-ill ln-klfilm"><div class="ln-klphone"><video class="ln-loop" src="img/kleuter-film.mp4" poster="img/kleuter-film.jpg" muted loop playsinline preload="none" width="390" height="700" aria-label="Filmpje van de kleuterspelletjes: puzzel, memory en kleurplaat"></video></div>
+          <span class="ln-kltag">Groep 1-2</span></div>
+        <h2>Ook voor kleuters</h2>
+        <p>Voor groep 1 en 2 heeft Slimzy een eigen kleuterstand. Olli leest alles voor, dus lezen hoeft nog niet. Er is geen tijdsdruk en een fout geeft alleen een zacht "probeer nog eens". Elke dag is er een nieuw spelletje van de dag, een kleurplaat en een woord van de dag. En hoe vaker je kind speelt, hoe moeilijker het wordt.</p>
+        <div class="ln-klgames">${(typeof Kleuter !== 'undefined' ? Kleuter.SPELLEN : []).map(g => `<span style="--c:${g.c}"><i>${g.ic()}</i>${g.naam}</span>`).join('')}</div>
       </div></section>
 
       <section class="ln-blk ln-duo flip"><div class="ln-in">
@@ -275,10 +291,27 @@
     $('[data-faq]', m).onclick = () => scrollToEl($('.ln-faqs', m), 'start', 80);
     if (typeof Reviews !== 'undefined') Reviews.mount(m);
     $('[data-price]', m).onclick = () => scrollToEl($('.ln-price', m), 'start', 80);
+    /* vaste knop onderaan (telefoon): verschijnt zodra de knoppen bovenaan uit beeld zijn, en verdwijnt bij de prijs onderaan */
+    m.insertAdjacentHTML('beforeend', `<div class="ln-stick" id="lnstick" aria-hidden="true"><div><b>7 dagen gratis proberen</b><small>Geen betaalgegevens nodig</small></div><a class="ln-yel" href="${NEW}" tabindex="-1">Probeer gratis</a></div>`);
+    const stick = $('#lnstick', m), price = $('.ln-price', m);
+    if (!Cloud.on) $('.ln-yel', stick).onclick = e => { e.preventDefault(); this.quickStart(5); };
+    /* filmpjes: het grote filmpje start pas als je op afspelen tikt; het kleuterfilmpje speelt alleen als het in beeld is */
+    const vid = $('.ln-vid', m), fplay = $('.ln-fplay', m);
+    if (vid && fplay) { fplay.onclick = () => { fplay.hidden = true; vid.play().catch(() => { }); }; vid.addEventListener('play', () => { fplay.hidden = true; }); }
+    const loop = $('.ln-loop', m), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let io = null;
+    if (loop) {
+      if (calm) loop.controls = true;
+      else if ('IntersectionObserver' in window) { io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { loop.preload = 'auto'; loop.play().catch(() => { }); } else loop.pause(); }), { threshold: .35 }); io.observe(loop); }
+    }
     /* koptekst krijgt een schaduw zodra je scrolt */
-    const top = $('.ln-top', m), onScroll = () => top.classList.toggle('sc', Scroller.y > 8);
+    const top = $('.ln-top', m), onScroll = () => {
+      top.classList.toggle('sc', Scroller.y > 8);
+      const pr = price ? price.getBoundingClientRect() : null, bijPrijs = pr && pr.top < innerHeight && pr.bottom > 0;
+      const aan = Scroller.y > 520 && !bijPrijs; stick.classList.toggle('on', aan); stick.setAttribute('aria-hidden', !aan); $('.ln-yel', stick).tabIndex = aan ? 0 : -1;
+    };
     const offScroll = Scroller.on(onScroll); onScroll();
-    this.cleanup = offScroll;
+    this.cleanup = () => { offScroll(); if (io) io.disconnect(); if (vid) vid.pause(); };
   };
 
   /* ---------- inloggen ---------- */
