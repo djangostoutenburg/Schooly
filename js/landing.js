@@ -18,7 +18,7 @@
   const FAQ = [
     ['Wat kost Slimzy?', `Slimzy kost €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand exclusief btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} inclusief btw).`+' De eerste 7 dagen zijn gratis en je hoeft daarvoor geen betaalgegevens in te vullen. Na 7 dagen stopt de proefperiode vanzelf; je zit nergens aan vast.'],
     ['Wat gebeurt er na de proefperiode?', 'Na 7 dagen kun je met je account niet meer inloggen. Er wordt niets afgeschreven, want je hebt geen betaalgegevens gegeven.'],
-    ['Voor welke groepen is het?', 'Voor groep 3 tot en met groep 8. Bij het aanmaken van een account kies je de groep; de opdrachten passen zich daaraan aan.'],
+    ['Voor welke groepen is het?', 'Voor groep 1 tot en met groep 8. Kleuters (groep 1-2) krijgen een eigen kleuterstand met puzzels en spelletjes, waarbij alles wordt voorgelezen. Bij het aanmaken van een account kies je de groep; de opdrachten passen zich daaraan aan.'],
     ['Welke vakken zitten erin?', 'Rekenen, taal, spelling, Engels en wereldoriëntatie, met in totaal meer dan zestig onderwerpen.'],
     ['Kan ik meerdere kinderen toevoegen?', 'Ja, tot 3 kinderen. Met één account voor de ouder maak je voor elk kind een eigen figuur, eventueel met een geheime inlogcode. Dat valt allemaal onder hetzelfde abonnement.'],
     ['Waar worden de gegevens bewaard?', 'In je eigen account, beveiligd opgeslagen in de EU. Alleen jij kunt erbij, en je kunt op elk apparaat inloggen en verder gaan waar je was.'],
@@ -144,7 +144,7 @@
       <footer class="ln-foot"><div class="ln-in"><div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
         <nav><a href="#/welkom">Home</a><a href="${LOGIN}">Inloggen</a></nav>
         ${typeof Legal !== 'undefined' ? Legal.foot() : ''}
-        <small>Voor groep 3 t/m 8 · €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand excl. btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw), de eerste 7 dagen gratis · Zonder reclame</small></div></footer></div>`;
+        <small>Voor groep 1 t/m 8 · €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand excl. btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw), de eerste 7 dagen gratis · Zonder reclame</small></div></footer></div>`;
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(g); });
     const opts = { loop: true, sound: false }, film = Intro.play($('#gpfilm', m), g, opts), sb = $('#gpsnd', m);
     sb.onclick = () => { opts.sound = !opts.sound; sb.setAttribute('aria-pressed', opts.sound); sb.classList.toggle('on', opts.sound); $('span', sb).textContent = opts.sound ? 'Geluid uit' : 'Geluid aan'; };
@@ -180,7 +180,7 @@
       <section class="ln-blk ln-duo"><div class="ln-in">
         <div class="ln-ill ln-stairs" aria-hidden="true"><div class="ln-st">${steps}</div><span class="ln-st-owl">${Art.owl('cheer', 96)}</span></div>
         <h2>Slimzy groeit met je kind mee</h2>
-        <p>Van groep 3 tot en met groep 8. De opdrachten passen bij de groep van je kind, en wat nog lastig is komt vanzelf terug. Extra oefenen of juist iets moeilijkers? Het kan allebei.</p>
+        <p>Van groep 1 tot en met groep 8. Kleuters krijgen een eigen kleuterstand met puzzels en spelletjes. De opdrachten passen bij de groep van je kind, en wat nog lastig is komt vanzelf terug. Extra oefenen of juist iets moeilijkers? Het kan allebei.</p>
         <ul class="ln-badges">${BADGES.map(([c, ic, t, d]) => `<li><i style="--c:${c}">${ic}</i><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ul>
       </div></section>
 
@@ -249,7 +249,7 @@
         <div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
         <nav><a href="${LOGIN}">Inloggen</a><button data-price>Prijs</button><button data-faq>Veelgestelde vragen</button></nav>
         ${typeof Legal !== 'undefined' ? Legal.foot() : ''}
-        <small>Voor groep 3 t/m 8 · €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand excl. btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw), de eerste 7 dagen gratis · Zonder reclame</small></div></footer></div>`;
+        <small>Voor groep 1 t/m 8 · €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand excl. btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw), de eerste 7 dagen gratis · Zonder reclame</small></div></footer></div>`;
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });
     $('#lndl', m).onclick = () => this.installApp();
@@ -272,7 +272,7 @@
       ${Cloud.user && !Cloud.paid() ? `<div class="trial-pill">${Art.icons.ster || ''}<span>Gratis proefperiode: nog <b>${Cloud.daysLeft()} ${Cloud.daysLeft() === 1 ? 'dag' : 'dagen'}</b></span></div>` : ''}
       ${ps.length ? `<div class="panel"><h2>Tik op jouw figuur</h2>
         <div class="profile-grid">
-          ${ps.map(p => `<button class="profile-card" data-id="${p.id}"><span class="pc-av">${Art.kid(p.look, 92)}</span><b>${esc(p.name)}</b><small>Groep ${p.group} · Level ${levelInfo(p.xp).level}</small>${p.code ? `<span class="pc-lock" title="Met inlogcode">${Art.icons.slot}</span>` : ''}</button>`).join('')}
+          ${ps.map(p => `<button class="profile-card" data-id="${p.id}"><span class="pc-av">${Art.kid(p.look, 92)}</span><b>${esc(p.name)}</b><small>${grpName(p.group)} · Level ${levelInfo(p.xp).level}</small>${p.code ? `<span class="pc-lock" title="Met inlogcode">${Art.icons.slot}</span>` : ''}</button>`).join('')}
           ${Store.kidsFull ? `<div class="profile-card add full" aria-disabled="true"><span class="plus">${Store.maxKids}</span><b>Maximaal ${Store.maxKids} kinderen</b><small>per account</small></div>` : `<button class="profile-card add" id="add"><span class="plus">+</span><b>${Cloud.user ? 'Kind toevoegen' : 'Nieuw account'}</b><small>${(n => `Nog ${n} ${n === 1 ? 'plek' : 'plekken'} vrij (max. ${Store.maxKids})`)(Store.maxKids - Store.data.profiles.length)}</small></button>`}
         </div></div>` : ''}
       <div id="newp"></div></div>`;

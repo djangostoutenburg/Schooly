@@ -9,6 +9,7 @@ const uniq = arr => [...new Set(arr)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
 const today = () => new Date().toISOString().slice(0, 10);
+const grpName = g => (+g <= 2 ? 'Groep 1-2' : 'Groep ' + g);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* Getal in NL-notatie (komma) zonder floating-point-ruis */

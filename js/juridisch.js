@@ -176,7 +176,7 @@ const Legal = (() => {
       <footer class="ln-foot"><div class="ln-in"><div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
         <nav><a href="#/welkom">Home</a><a href="${LOGIN}">Inloggen</a><a href="${NEW}">Account aanmaken</a></nav>
         ${foot()}
-        <small>Voor groep 3 t/m 8 · ${PEX ? `€${PEX} per maand excl. btw (€${PRICE} incl. btw)` : `€${PRICE} per maand incl. btw`}, de eerste ${TRIAL} dagen gratis · Zonder reclame</small></div></footer></div>`;
+        <small>Voor groep 1 t/m 8 · ${PEX ? `€${PEX} per maand excl. btw (€${PRICE} incl. btw)` : `€${PRICE} per maand incl. btw`}, de eerste ${TRIAL} dagen gratis · Zonder reclame</small></div></footer></div>`;
     if (!Cloud.on) $$('.ln-foot a[href="' + NEW + '"]', m).forEach(a => a.onclick = e => { e.preventDefault(); app.quickStart(5); });
     const on = $('.lg-tabs .on', m); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     Scroller.to(0);

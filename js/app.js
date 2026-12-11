@@ -223,8 +223,8 @@ const App = {
     if (Cloud.on && !Cloud.user && !PUB.includes(view)) return this.go(view === 'profiles' ? '#/inloggen' : '#/welkom');
     if (!p && view !== 'profiles' && !PUB.includes(view)) return this.go('#/welkom');
     if (p) this.touchStreak();
-    const focus = ['play', 'daily', 'review', 'game', 'pauze'].includes(view) || (view === 'avontuur' && a === 'speel') || (view === 'toets' && a === 'start') || (view === 'doorstroom' && ['lezen', 'taal', 'rekenen'].includes(a));
-    const fn = { beheer: this.vBeheer, welkom: this.vWelkom, aanmelden: this.vAanmelden, inloggen: this.vInloggen, wachtwoord: this.vWachtwoord, 'nieuw-wachtwoord': this.vNieuwWachtwoord, profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents, toets: this.vToets, lezen: this.vLezen, pauze: this.vPauze, doorstroom: this.vDoorstroom, avontuur: this.vAvontuur, stad: this.vStad }[view] || this.vHome;
+    const focus = (view === 'kleuter' && !!a) || ['play', 'daily', 'review', 'game', 'pauze'].includes(view) || (view === 'avontuur' && a === 'speel') || (view === 'toets' && a === 'start') || (view === 'doorstroom' && ['lezen', 'taal', 'rekenen'].includes(a));
+    const fn = { beheer: this.vBeheer, welkom: this.vWelkom, aanmelden: this.vAanmelden, inloggen: this.vInloggen, wachtwoord: this.vWachtwoord, 'nieuw-wachtwoord': this.vNieuwWachtwoord, profiles: this.vProfiles, home: this.vHome, subject: this.vSubject, play: this.vPlay, daily: this.vDaily, review: this.vReview, games: this.vGames, game: this.vGame, shop: this.vShop, kamer: this.vRoom, badges: this.vBadges, parents: this.vParents, toets: this.vToets, lezen: this.vLezen, pauze: this.vPauze, doorstroom: this.vDoorstroom, avontuur: this.vAvontuur, stad: this.vStad, kleuter: (m, a) => this.vKleuter(m, a) }[view] || this.vHome;
     const dir = this.direction(view);
     this.prevView = view;
     if (view !== 'parents') this.parentOk = false;
@@ -372,11 +372,11 @@ const App = {
   vProfiles(m) {
     const ps = Store.data.profiles;
     m.innerHTML = `
-      <div class="logo-wrap pop-in">${Art.owl('cheer', 120)}<h1 class="logo">Slimzy</h1><p class="logo-sub">Spelend leren voor groep 3 t/m 8</p></div>
+      <div class="logo-wrap pop-in">${Art.owl('cheer', 120)}<h1 class="logo">Slimzy</h1><p class="logo-sub">Spelend leren voor groep 1 t/m 8</p></div>
       <div class="panel">
         <h2>Wie gaat er spelen?</h2>
         <div class="profile-grid">
-          ${ps.map(p => `<button class="profile-card" data-id="${p.id}"><span class="pc-av">${Art.kid(p.look, 92)}</span><b>${esc(p.name)}</b><small>Groep ${p.group} · Level ${levelInfo(p.xp).level}</small></button>`).join('')}
+          ${ps.map(p => `<button class="profile-card" data-id="${p.id}"><span class="pc-av">${Art.kid(p.look, 92)}</span><b>${esc(p.name)}</b><small>${grpName(p.group)} · Level ${levelInfo(p.xp).level}</small></button>`).join('')}
           ${Store.kidsFull ? `<div class="profile-card add full" aria-disabled="true"><span class="plus">${Store.maxKids}</span><b>Maximaal ${Store.maxKids} kinderen</b><small>per account</small></div>` : `<button class="profile-card add" id="add"><span class="plus">+</span><b>Nieuwe speler</b><small>${(n => `Nog ${n} ${n === 1 ? 'plek' : 'plekken'} vrij (max. ${Store.maxKids})`)(Store.maxKids - Store.data.profiles.length)}</small></button>`}
         </div>
       </div><div id="newp"></div>`;
@@ -394,7 +394,7 @@ const App = {
         <h2>Maak je eigen figuur</h2>
         <label class="lbl" for="pname">Hoe heet je?</label><input id="pname" class="field" maxlength="16" placeholder="Je voornaam" autocomplete="off">
         <label class="lbl">In welke groep zit je?</label>
-        <div class="chips" id="pgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>
+        <div class="chips" id="pgroup">${[2, 3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === group ? 'on' : ''}">${grpName(g)}</button>`).join('')}</div>
         <label class="lbl" for="pcode">Geheime inlogcode <small class="muted">(4 cijfers, mag je overslaan)</small></label><input id="pcode" class="field" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Bijvoorbeeld 1234" autocomplete="off">
         <label class="lbl">Huidskleur</label>${sw('skin', Art.SKIN)}
         <label class="lbl">Haar</label><div class="chips" id="phair">${Art.HAIR.map(([v, l]) => `<button data-v="${v}" class="chipbtn ${L.hair === v ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -835,7 +835,7 @@ const App = {
     const subj = SUBJECTS.map(s => { const ts = TOPICS.filter(t => t.s === s.id); const r = ts.reduce((a, t) => a + (p.stats[t.id]?.r || 0), 0), w = ts.reduce((a, t) => a + (p.stats[t.id]?.w || 0), 0); return { s, r, w, acc: r + w ? Math.round(r / (r + w) * 100) : null }; });
     const rows = TOPICS.filter(t => p.stats[t.id]).map(t => { const st = p.stats[t.id]; return { t, st, acc: st.r + st.w ? Math.round(st.r / (st.r + st.w) * 100) : 0 }; }).sort((a, b) => a.acc - b.acc);
     const weak = rows.filter(x => x.st.r + x.st.w >= 8 && x.acc < 65);
-    m.innerHTML = `${head('Ouderportaal', `${esc(p.name)} · groep&nbsp;${p.group}`, Art.icons.ouders, '#607d8b')}
+    m.innerHTML = `${head('Ouderportaal', `${esc(p.name)} · ${grpName(p.group).replace(" ", "&nbsp;").toLowerCase()}`, Art.icons.ouders, '#607d8b')}
       <div class="kpi-row">
         <div class="kpi panel"><b>${totR + totW}</b><small>vragen gemaakt</small></div>
         <div class="kpi panel"><b>${acc}%</b><small>goed beantwoord</small></div>
@@ -851,7 +851,7 @@ const App = {
         ${rows.map(x => `<tr><td>${x.t.name}</td><td>${x.st.r + x.st.w}</td><td>${x.acc}%</td><td>${p.levels[x.t.id] || 1}/3</td><td>${Ico.mini('ster').repeat(p.stars[x.t.id] || 0)}</td></tr>`).join('')}</table></div>` : '<p>Nog niets geoefend.</p>'}</div>
       <div class="panel"><h3>Instellingen</h3>
         <label class="lbl" for="sname">Naam</label><input class="field" id="sname" value="${esc(p.name)}" maxlength="16">
-        <label class="lbl">Groep</label><div class="chips" id="sgroup">${[3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === p.group ? 'on' : ''}">Groep ${g}</button>`).join('')}</div>
+        <label class="lbl">Groep</label><div class="chips" id="sgroup">${[2, 3, 4, 5, 6, 7, 8].map(g => `<button data-g="${g}" class="chipbtn ${g === p.group ? 'on' : ''}">${grpName(g)}</button>`).join('')}</div>
         <button class="btn primary block" id="ssave">Naam en groep opslaan</button>
         <label class="lbl">Geluid en voorlezen</label>
         <div class="row" style="margin-top:0"><label class="toggle"><input type="checkbox" id="ssound" ${Store.data.settings.sound !== false ? 'checked' : ''}> Geluidjes en trillen aan</label><button class="btn" id="svoice">${Art.icons.speaker.replaceAll('#fff', '#6c4ef2')} Geluidstest</button></div>
