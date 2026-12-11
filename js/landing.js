@@ -212,6 +212,19 @@
         <p>In het ouderportaal, beveiligd met een pincode, zie je de voortgang per vak. Je stelt er ook de groep, de voorleesstem en een inlogcode per kind in. Tot 3 kinderen kunnen op één apparaat oefenen.</p>
       </div></section>
 
+      <section class="ln-blk ln-duo ln-sh" id="lnspeelhuis"><div class="ln-in">
+        <figure class="ln-ill kl-lphoto ln-shphoto"><img src="img/speelhuis-tablet.jpg" srcset="img/speelhuis-tablet-640.jpg 640w, img/speelhuis-tablet.jpg 1100w" sizes="(min-width: 1000px) 540px, 92vw" width="1100" height="825" alt="Vier kinderen zitten samen op de grond en spelen in het Speelhuis van Slimzy op hun tablet" loading="lazy" decoding="async">
+          <div class="kl-lbadge ln-shbadge" aria-hidden="true"><span class="ln-shmunt">${Art.icons.munt}</span><div><b>5 minuten spelen</b><small>voor 20 munten</small></div></div></figure>
+        <h2>Eerst leren, dan samen ontspannen</h2>
+        <p>Met de munten die je kind verdient door te oefenen, koopt het speeltijd in het Speelhuis. Daar speelt het samen met klasgenootjes, vriendjes en vriendinnetjes in gezellige speelkamers: dansen in de disco, van de glijbaan, op de trampoline of gewoon samen kletsen. En in een eigen huis richt je kind de kamers in met meubels.</p>
+        <ul class="ln-shl">
+          <li><i>${Ico.klok}</i><span><b>Speeltijd kopen met munten</b>5, 10 of 15 minuten. Zo blijft schermtijd beperkt en komt leren eerst.</span></li>
+          <li><i>${Ico.vrienden}</i><span><b>Samen met vrienden</b>Voeg vriendjes uit de klas toe met hun code en speel samen in elkaars huis.</span></li>
+          <li><i>${Pic('stoel')}</i><span><b>Je eigen kamer inrichten</b>Koop meubels en nieuwe kamers, en maak je huis helemaal zoals jij het wilt.</span></li>
+          <li><i>${Ico.slot}</i><span><b>Veilig</b>Schelden mag niet, en telefoonnummers en links worden niet verstuurd. Als ouder zet je het Speelhuis of de chat zelf aan of uit.</span></li>
+        </ul>
+      </div></section>
+
       ${typeof Klas !== 'undefined' && Klas.allowed() ? `<section class="ln-blk ln-duo flip ln-klas"><div class="ln-in">
         <figure class="ln-ill kl-lphoto"><img src="img/klas-tablet.jpg" srcset="img/klas-tablet-640.jpg 640w, img/klas-tablet.jpg 1100w" sizes="(min-width: 1000px) 540px, 92vw" width="1100" height="825" alt="Een jongen in de klas tikt op het goede antwoord in Slimzy op een tablet" loading="lazy" decoding="async">
           <div class="kl-lbadge" aria-hidden="true"><span class="kl-lqr">${(() => { try { const q = qrcode(0, 'L'); q.addData(Klas.joinUrl('00000')); q.make(); return q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); } catch (e) { return ''; } })()}</span><div><b>Doe mee!</b><small>Scan de code</small></div></div></figure>
