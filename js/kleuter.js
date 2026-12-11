@@ -37,8 +37,6 @@ const Kleuter = (() => {
     m.innerHTML = `<div class="kh">
       <button class="kh-owl" id="khowl" aria-label="Laat Olli praten">${Art.owl('cheer', 110)}<span class="kh-speech"><b>${dp.greet} ${esc(p.name)}!</b><span>Kies een spelletje.</span><i>${Art.icons.speaker}</i></span></button>
       <div class="kh-grid">${SPELLEN.map((s, i) => `<a class="kh-tile" href="#/kleuter/${s.id}" style="--c:${s.c};--i:${i}"><span class="kh-ic">${s.ic()}</span><b>${s.naam}</b><small>${s.sub}</small>${st[s.id] ? `<em>${Ico.mini('ster')} ${st[s.id].n}x gespeeld</em>` : ''}</a>`).join('')}</div>
-      <div class="kh-more"><a class="quest small" href="#/shop"><span class="q-ic">${Art.icons.figuur}</span><span class="q-txt"><b>Mijn figuur</b><small>Koop leuke spullen met je munten</small></span></a>
-      <a class="quest small" href="#/badges"><span class="q-ic">${Art.icons.prijzen}</span><span class="q-txt"><b>Mijn prijzen</b><small>${p.badges.length} verdiend</small></span></a></div>
     </div>`;
     const btn = $('#khowl', m), talk = () => say(`${dp.greet} ${p.name}! Welk spelletje wil je doen? Je kunt kiezen uit: ${SPELLEN.map(s => s.naam).join(', ')}.`, btn);
     btn.onclick = () => { if (Speech.busy) Speech.stop(); else talk(); };
