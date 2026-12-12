@@ -172,9 +172,25 @@
     this.cleanup = () => { film.stop(); off(); };
   }
 
+  /* de landingspagina in tabbladen: Home, Spellen, Voor ouders en Prijs */
+  const TABS_L = [['home', 'Home', 'huis'], ['spellen', 'Spellen', 'gamepad'], ['ouders', 'Voor ouders', 'vrienden'], ['prijs', 'Prijs', 'geldzak']];
+  const tabUrl = k => k === 'home' ? '#/welkom' : '#/welkom/' + k;
+  const TKOP = {
+    home: ['Slimzy', 'Probeer het meteen en bekijk het filmpje'],
+    spellen: ['Leren met spellen', 'Echte leerspellen, oefenen met de stof van school, een eigen kleuterstand en het Speelhuis om samen te spelen.', 'Spellen, kleuterstand en het Speelhuis'],
+    ouders: ['Voor ouders', 'Jij kijkt mee: elke week een rapport, een oefenplan dat zich aanpast en Slimzy als app op je telefoon of tablet.', 'Weekrapport, oefenplan en de app'],
+    prijs: ['Prijs', '7 dagen gratis proberen. Daarna kies je zelf: per maand of per jaar. Of geef Slimzy cadeau.', 'Per maand, per jaar of als cadeaubon']
+  };
+  const TDEEL = {
+    home: ['.ln-hero:not(.ln-thero)', '#lndemo', '#lnfilm', '#lngroei', '.ln-next'],
+    spellen: ['.ln-thero', '#lnspellen', '#lnschool', '#lnplezier', '#lnkleuter', '#lnspeelhuis', '.ln-next'],
+    ouders: ['.ln-thero', '#lnrapport', '#lnapp', '.ln-klas', '#lnrev', '.ln-next'],
+    prijs: ['.ln-thero', '.ln-price', '.ln-terms', '#lncadeau', '.ln-faqs', '.ln-next']
+  };
   App.vWelkom = function (m, sub) {
     const NEW = Cloud.on ? '#/aanmelden' : '#/profiles/nieuw', LOGIN = Cloud.on ? '#/inloggen' : '#/profiles';
-    sub = String(sub || '').split('?')[0];
+    sub = String(sub || '').split(/[?#]/)[0];
+    const tab = TABS_L.some(t => t[0] === sub) ? sub : 'home';
     if (sub === 'cadeaubon' && typeof Cadeau !== 'undefined') return Cadeau.page(this, m, arguments[2], NEW, LOGIN);
     if (/^groep[357]$/.test(sub || '')) return groupPage.call(this, m, +sub.slice(5), NEW, LOGIN);
     if (typeof Legal !== 'undefined' && Legal.has(sub)) return Legal.page(this, m, sub, NEW, LOGIN);
@@ -188,7 +204,9 @@
         <a class="ln-brand" href="#/welkom">${Art.owl('happy', 40)}<b>Slimzy<small>spelend leren</small></b></a>
         <button class="ln-dl" id="lndl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>
         <a class="ln-login" href="${LOGIN}" aria-label="Inloggen"><i>${USER}</i><span>Inloggen</span></a>
-        <a class="ln-yel" href="${NEW}">Account aanmaken</a></div></header>
+        <a class="ln-yel" href="${NEW}">Account aanmaken</a></div>
+        <nav class="ln-tabs" aria-label="Onderdelen van de website"><div class="ln-in">${TABS_L.map(([k, t, ic]) => `<a href="${tabUrl(k)}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''}><i>${Ico.mini(ic)}</i><span>${t}</span></a>`).join('')}</div></nav></header>
+      ${tab === 'home' ? '' : `<section class="ln-hero ln-thero"><div class="ln-in"><h1>${TKOP[tab][0]}</h1><p>${TKOP[tab][1]}</p></div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>`}
 
       <section class="ln-hero"><div class="ln-in">
         <h1>Ontdek hoe leuk oefenen kan zijn</h1>
@@ -209,7 +227,7 @@
       </div></section>
 
 
-      <section class="ln-blk ln-duo"><div class="ln-in">
+      <section class="ln-blk ln-duo" id="lngroei"><div class="ln-in">
         <div class="ln-ill ln-stairs" aria-hidden="true"><div class="ln-st">${steps}</div><span class="ln-st-owl">${Art.owl('cheer', 96)}</span></div>
         <h2>Slimzy groeit met je kind mee</h2>
         <p>Van groep 1 tot en met groep 8. Kleuters krijgen een eigen kleuterstand met puzzels en spelletjes. De opdrachten passen bij de groep van je kind, en wat nog lastig is komt vanzelf terug. Extra oefenen of juist iets moeilijkers? Het kan allebei.</p>
@@ -224,13 +242,13 @@
         <div class="ln-klgames">${(typeof Kleuter !== 'undefined' ? Kleuter.SPELLEN : []).map(g => `<span style="--c:${g.c}"><i>${g.ic()}</i>${g.naam}</span>`).join('')}</div>
       </div></section>
 
-      <section class="ln-blk ln-duo flip"><div class="ln-in">
+      <section class="ln-blk ln-duo flip" id="lnspellen"><div class="ln-in">
         <div class="ln-ill ln-gamesill" aria-hidden="true">${phone}<div class="ln-tiles">${GAMES.slice(0, 4).map(g => `<span style="--c:${g.color}">${Art.game[g.id]}</span>`).join('')}</div></div>
         <h2>Leren met echte spellen</h2>
         <p>Race met de tafels, knal ballonnen met het goede antwoord of laad woorden in de zinnentrein. Elk goed antwoord levert sterren en munten op voor een eigen figuur en kamer.</p>
       </div></section>
 
-      <section class="ln-blk ln-duo"><div class="ln-in">
+      <section class="ln-blk ln-duo" id="lnschool"><div class="ln-in">
         <div class="ln-ill ln-q" aria-hidden="true"><div class="ln-q-top"><small>Rekenen · groep 3</small><span class="ln-spk">${IC.voice}</span></div><b>Hoeveel appels zijn het?</b>
           <div class="ln-q-objs">${objRow(7, 'appel')}</div><div class="ln-q-opts"><span>6</span><span class="ok">7</span><span>8</span></div></div>
         <h2>Oefenen met de stof van school</h2>
@@ -238,7 +256,7 @@
         <div class="ln-subj">${SUBJECTS.map(s => `<span><i>${Art.icons[s.id]}</i>${s.name}</span>`).join('')}</div>
       </div></section>
 
-      <section class="ln-blk ln-duo flip"><div class="ln-in">
+      <section class="ln-blk ln-duo flip" id="lnplezier"><div class="ln-in">
         <div class="ln-ill ln-joy" aria-hidden="true"><span class="ln-joy-c">${Art.chest()}</span><span class="ln-joy-o">${Art.owl('wow', 120)}</span><span class="ln-joy-s s1">${Art.obj.ster}</span><span class="ln-joy-s s2">${Art.obj.ster}</span><span class="ln-joy-s s3">${Art.obj.ster}</span></div>
         <h2>Geen druk, wel plezier</h2>
         <p>Bij Slimzy mag je fouten maken. Je krijgt een hint, probeert het opnieuw en leert ervan. Sterren, munten en prijzen houden het leuk, zodat je kind zelf nog een rondje wil.</p>
@@ -300,22 +318,31 @@
           <div class="lg-card"><i>${Ico.klok}</i><b>Maandelijks opzegbaar</b><p>Opzeggen kan altijd, zonder opzegtermijn. Je houdt toegang tot het einde van de betaalde maand.</p></div></div>
       </div></section>
 
+      <section class="ln-blk ln-next"><div class="ln-in"><h2>${tab === 'home' ? 'Ontdek Slimzy' : 'Verder kijken'}</h2>
+        <div class="ln-nx">${TABS_L.filter(t => t[0] !== tab).map(([k, t, ic]) => `<a href="${tabUrl(k)}" class="ln-nxk"><i>${Ico[ic]}</i><b>${k === 'home' ? 'Home' : t}</b><small>${TKOP[k][2]}</small><span>${ARROW}</span></a>`).join('')}</div>
+        <div class="ln-nxcta"><a class="ln-yel big" href="${NEW}">7 dagen gratis proberen</a><small>Geen betaalgegevens nodig · je zit nergens aan vast</small></div></div></section>
+
       <div class="ln-deco" aria-hidden="true">${wave('w2', 'M0 50 C 300 0 520 10 760 45 C 1000 80 1220 80 1440 40 V90 H0Z')}
         <span class="d1">${Art.obj.appel}</span><span class="d2">${Art.owl('happy', 110)}</span><span class="d3">${Art.obj.bal}</span><span class="d4">${Art.obj.bloem}</span></div>
       <footer class="ln-foot"><div class="ln-in">
         <div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
-        <nav><a href="${LOGIN}">Inloggen</a><button data-price>Prijs</button><a href="#/welkom/cadeaubon">Cadeaubon</a><button data-faq>Veelgestelde vragen</button></nav>
+        <nav><a href="${LOGIN}">Inloggen</a>${TABS_L.filter(t => t[0] !== 'home').map(([k, t]) => `<a href="${tabUrl(k)}">${t}</a>`).join('')}<a href="#/welkom/cadeaubon">Cadeaubon</a><a href="#/welkom/prijs#faq">Veelgestelde vragen</a></nav>
         ${typeof Legal !== 'undefined' ? Legal.foot() : ''}
         <small>Voor groep 1 t/m 8 · €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand excl. btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw), de eerste 7 dagen gratis · Zonder reclame</small></div></footer></div>`;
+    {
+      const ln = $('.ln', m), deco = $('.ln-deco', m), keep = TDEEL[tab].map(q => $(q, m)).filter(Boolean);
+      $$(':scope > section', ln).forEach(x => { if (!keep.includes(x)) x.remove(); });
+      keep.forEach(x => ln.insertBefore(x, deco));
+      if (this._lnTab !== tab) { this._lnTab = tab; Scroller.to(0); }
+      if (/#faq$/.test(location.hash)) setTimeout(() => { const f = $('.ln-faqs', m); if (f) scrollToEl(f, 'start', 140); }, 200);
+    }
     /* zolang er nog geen accounts gekoppeld zijn: "Account aanmaken" brengt je meteen de app in */
     if (!Cloud.on) $$('.ln-yel', m).forEach(a => a.onclick = e => { e.preventDefault(); this.quickStart(5); });
     $('#lndl', m).onclick = () => this.installApp();
     const appdl = $('#lnappdl', m); if (appdl) appdl.onclick = () => this.installApp();
     /* prijskaart: wisselen tussen per maand en per jaar */
     $$('.ln-pkies button', m).forEach(b => b.onclick = () => { $$('.ln-pkies button', m).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); $$('.ln-pplan', m).forEach(x => x.hidden = x.dataset.p !== b.dataset.p); });
-    $('[data-faq]', m).onclick = () => scrollToEl($('.ln-faqs', m), 'start', 80);
     if (typeof Reviews !== 'undefined') Reviews.mount(m);
-    $('[data-price]', m).onclick = () => scrollToEl($('.ln-price', m), 'start', 80);
     /* vaste knop onderaan (telefoon): verschijnt zodra de knoppen bovenaan uit beeld zijn, en verdwijnt bij de prijs onderaan */
     /* bovenaan een bolletje linksonder; zodra je scrolt ontpopt het tot een balk met de knop */
     m.insertAdjacentHTML('beforeend', `<div class="ln-stick" id="lnstick"><a class="ln-sti" href="${NEW}" aria-label="7 dagen gratis proberen"><i>${Art.icons.cadeau}</i><em>7</em></a><div class="ln-stt"><b>7 dagen gratis proberen</b><small>Geen betaalgegevens nodig</small></div><a class="ln-yel" href="${NEW}" tabindex="-1">Probeer gratis</a></div>`);
