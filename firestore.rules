@@ -6,13 +6,35 @@ service cloud.firestore {
 
     // Beheerders: gebruikers-ID's uit Firebase Authentication (ook in js/config.js bij beheer).
     // Een extra beheerder? Zet het ID in deze lijst, of maak in de console een document admins/<uid> aan.
+    // Eigenaar: alleen die mag beheerders toevoegen of verwijderen (in het beheer, tabblad Beheerders).
+    function isOwner() {
+      return request.auth != null && request.auth.uid in ['i6TNu1fQwRX7PJsQmBssmQitkE62'];
+    }
     function isAdmin() {
-      return request.auth != null && (request.auth.uid in ['i6TNu1fQwRX7PJsQmBssmQitkE62']
-        || exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+      return isOwner() || (request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
     match /admins/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
-      allow list, write: if false;
+      allow read: if isAdmin();
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['email', 'door', 'when'])
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200
+        && request.resource.data.door is string && request.resource.data.door.size() <= 200
+        && request.resource.data.when == request.time;
+      allow delete: if isOwner();
+    }
+    // logboek: wie deed wat in het beheer. Alleen toevoegen, nooit wijzigen of wissen.
+    match /logboek/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'actie', 'doel', 'when'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.when == request.time
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200
+        && request.resource.data.actie is string && request.resource.data.actie.size() <= 200
+        && request.resource.data.doel is string && request.resource.data.doel.size() <= 200;
+      allow update, delete: if false;
     }
 
     // verwijderd/<uid>: door de beheerder verwijderde accounts. Zo'n account komt niet meer binnen.

@@ -3,14 +3,31 @@
    De beveiliging zit in firestore.rules; deze pagina toont alleen wat Firestore een beheerder laat lezen. */
 const Beheer = (() => {
   const F = window.SlimzyFirebase, CFG = window.SLIMZY_CONFIG || {};
-  const isAdmin = () => !!(typeof Cloud !== 'undefined' && Cloud.user && (CFG.beheer || []).includes(Cloud.user.uid));
+  /* eigenaar: gebruikers-ID in SLIMZY_CONFIG.beheer. Extra beheerders: een document admins/<uid> (alleen de eigenaar kan die maken). */
+  const isOwner = () => !!(typeof Cloud !== 'undefined' && Cloud.user && (CFG.beheer || []).includes(Cloud.user.uid));
+  let extraAdmin = { uid: null, ok: false };
+  const isAdmin = () => isOwner() || !!(Cloud.user && extraAdmin.uid === Cloud.user.uid && extraAdmin.ok);
+  async function checkAdmin() {
+    if (!Cloud.user || isOwner() || extraAdmin.uid === Cloud.user.uid) return;
+    let ok = false;
+    try { ok = (await F.getDoc(F.doc(Cloud.db, 'admins', Cloud.user.uid))).exists(); } catch (e) { }
+    extraAdmin = { uid: Cloud.user.uid, ok };
+  }
+  const isBeheer = id => (CFG.beheer || []).includes(id) || !!(D && D.admins && D.admins.some(x => x.id === id));
+  /* logboek: wie deed wat en wanneer. Elke regel is vast: niemand kan hem achteraf wijzigen of wissen. */
+  async function log(actie, doel) {
+    try {
+      const id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+      await F.setDoc(F.doc(Cloud.db, 'logboek', id), { uid: Cloud.user.uid, email: String(Cloud.user.email || '').slice(0, 200), actie: String(actie).slice(0, 200), doel: String(doel || '').slice(0, 200), when: F.serverTimestamp() });
+    } catch (e) { console.warn('logboek', e); }
+  }
   const DAY = 864e5, TD = () => (window.SLIMZY_CONFIG || {}).trialDays || 7;
   /* proefaccounts die langer lopen dan de proefperiode (nog van de oude 14 dagen, of met de hand verlengd) */
   const teLang = () => D.acc.filter(a => a.state === 'proef' && a.made && a.trial > a.made + TD() * DAY + 36e5);
   const ms = v => v && v.toDate ? v.toDate().getTime() : v ? new Date(v).getTime() : 0;
   const dt = (v, time) => { const t = ms(v); return t ? new Date(t).toLocaleString('nl-NL', time ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; };
   const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
-  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['facturen', 'Facturen', 'toets'], ['cadeau', 'Cadeaubonnen', 'cadeau'], ['mollie', 'Mollie (demo)', 'slot'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster'], ['push', 'Pushberichten', 'bericht']];
+  const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['facturen', 'Facturen', 'toets'], ['cadeau', 'Cadeaubonnen', 'cadeau'], ['mollie', 'Mollie (demo)', 'slot'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster'], ['push', 'Pushberichten', 'bericht'], ['team', 'Beheerders', 'schild'], ['logboek', 'Logboek', 'logboek']];
   let D = null, tab = (new URLSearchParams(location.search).get('tab') || 'overzicht'), q = '', filt = 'alle', mon = 0, soort = 'alle';
   const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const onBeheerPage = () => /beheer\.html$/.test(location.pathname);
@@ -26,19 +43,19 @@ const Beheer = (() => {
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
   }
   async function load() {
-    const [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen, cadeau, bonnen] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews', 'verwijderd', 'facturen', 'cadeaubestellingen', 'bonnen'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
+    const [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen, cadeau, bonnen, admins, logboek] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews', 'verwijderd', 'facturen', 'cadeaubestellingen', 'bonnen', 'admins', 'logboek'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
     if (!accounts && !meldingen && !reviews) { const e = new Error('geen toegang'); e.code = 'permission-denied'; throw e; }
     const byId = new Map((data || []).map(d => [d.id, d]));
     const now = Date.now();
     const acc = (accounts || []).map(a => {
       const d = byId.get(a.id) || {}, paid = ms(a.paidUntil), trial = ms(a.trialEndsAt);
       return { ...a, lifetimeSince: ms(a.lifetimeSince), email: d.email || '', kids: Array.isArray(d.kinderen) ? d.kinderen : [], seen: ms(d.updatedAt), paid, trial, made: ms(a.createdAt),
-        state: (CFG.beheer || []).includes(a.id) ? 'beheer' : a.lifetime && paid > now ? 'lifetime' : paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
+        state: (CFG.beheer || []).includes(a.id) || (admins || []).some(x => x.id === a.id) ? 'beheer' : a.lifetime && paid > now ? 'lifetime' : paid > now ? 'betaald' : trial > now ? 'proef' : 'verlopen' };
     }).sort((x, y) => y.made - x.made);
     const byTime = (x, y) => ms(y.when) - ms(x.when);
     const NAMES = ['accounts', 'voortgang en e-mailadressen', 'meldingen', 'opzeggingen', 'reviews', 'verwijderde accounts', 'facturen', 'cadeaubestellingen', 'cadeaubonnen'];
     const failed = [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen, cadeau, bonnen].map((x, k) => x ? '' : NAMES[k]).filter(Boolean);
-    D = { failed, acc, cadeau: (cadeau || []).sort(byTime), bonnen: (bonnen || []).sort((x, y) => ms(y.made) - ms(x.made)), facturen: (facturen || []).sort((x, y) => ms(y.datum) - ms(x.datum)), weg: (verwijderd || []).sort(byTime), meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
+    D = { failed, acc, admins: admins || [], adminsOk: !!admins, logboek: (logboek || []).sort((x, y) => ms(y.when) - ms(x.when)), logOk: !!logboek, cadeau: (cadeau || []).sort(byTime), bonnen: (bonnen || []).sort((x, y) => ms(y.made) - ms(x.made)), facturen: (facturen || []).sort((x, y) => ms(y.datum) - ms(x.datum)), weg: (verwijderd || []).sort(byTime), meldingen: (meldingen || []).sort(byTime), opzeggingen: (opzeggingen || []).sort(byTime), reviews: (reviews || []).sort(byTime), partial: [accounts, data, meldingen, opzeggingen, reviews].some(x => !x) };
   }
 
   /* ---------- de onderdelen ---------- */
@@ -112,7 +129,7 @@ const Beheer = (() => {
   }
   function accRow(a) {
     const av = `<span class="bh-av" style="--c:${SC[a.state]}">${a.state === 'beheer' ? Ico.mini('slot') : initial(a)}</span>`;
-    if (a.state === 'beheer') return `<div class="bh-card bh-acc bh-me" data-acc="${esc(a.id)}"><div class="bh-row">${av}<div class="bh-who2"><small>Jouw beheeraccount</small><b class="bh-mail">${esc(a.email || (Cloud.user && Cloud.user.uid === a.id ? Cloud.user.email : '') || 'Beheeraccount')}</b></div>${badge('beheer')}</div><p class="bh-me-t">Gratis voor altijd. Telt niet mee in het overzicht.</p></div>`;
+    if (a.state === 'beheer') return `<div class="bh-card bh-acc bh-me" data-acc="${esc(a.id)}"><div class="bh-row">${av}<div class="bh-who2"><small>${Cloud.user && Cloud.user.uid === a.id ? 'Jouw beheeraccount' : (CFG.beheer || []).includes(a.id) ? 'Eigenaar' : 'Beheerder'}</small><b class="bh-mail">${esc(a.email || (Cloud.user && Cloud.user.uid === a.id ? Cloud.user.email : '') || 'Beheeraccount')}</b></div>${badge('beheer')}</div><p class="bh-me-t">Gratis voor altijd. Telt niet mee in het overzicht.</p></div>`;
     const qa = (k, ic, t, sub, cls) => `<button data-a="${k}" class="${cls || ''}"><i>${ic}</i><span>${t}<small>${sub}</small></span></button>`;
     const dz = (k, ic, t) => `<button data-a="${k}"><i>${ic}</i>${t}</button>`;
     return `<div class="bh-card bh-acc" data-acc="${esc(a.id)}" style="--c:${SC[a.state]}">
@@ -493,7 +510,71 @@ const Beheer = (() => {
       mdSave(x); view(m);
     });
   }
-  const PARTS = { push: pushTab, overzicht, accounts, betalingen, facturen, cadeau, mollie, meldingen, opzeggingen, reviews };
+  /* ---------- beheerders ---------- */
+  const mailOf = id => { const a = D.acc.find(z => z.id === id); return (a && a.email) || (Cloud.user && Cloud.user.uid === id ? Cloud.user.email : '') || ''; };
+  function team() {
+    const own = (CFG.beheer || []).map(id => ({ id, email: mailOf(id), owner: true }));
+    const extra = D.admins.map(x => ({ ...x, email: x.email || mailOf(x.id) })).sort((x, y) => ms(x.when) - ms(y.when));
+    const row = x => `<div class="bh-card bh-adm" data-adm="${esc(x.id)}"><div class="bh-row"><span class="bh-av" style="--c:${x.owner ? '#c97200' : '#6c4cf5'}">${Ico.mini(x.owner ? 'slot' : 'schild')}</span>
+        <div class="bh-who2"><b class="bh-mail">${esc(x.email || x.id)}</b><small>${x.owner ? 'Eigenaar · kan beheerders toevoegen' : `Beheerder sinds ${dt(x.when)}${x.door ? ` · toegevoegd door ${esc(x.door)}` : ''}`}</small></div>
+        ${Cloud.user && Cloud.user.uid === x.id ? '<span class="bh-badge beheer">Jij</span>' : ''}</div>
+        ${!x.owner && isOwner() ? `<div class="bh-dz"><button data-a="admweg"><i>${STOP}</i>Beheerrechten intrekken</button></div>` : ''}</div>`;
+    return `${!D.adminsOk ? '<p class="bh-warn">De lijst met beheerders kon niet worden geladen. Publiceer de nieuwste regels uit firestore.rules.</p>' : ''}
+      ${isOwner() ? `<div class="bh-panel bh-addadm"><div class="bh-ph"><div><h3>Beheerder toevoegen</h3><small>Diegene maakt eerst zelf een gewoon account in Slimzy. Daarna geef je dat account hier beheerrechten.</small></div></div>
+        <form id="admf" class="bh-admf"><input class="field" id="adme" type="email" autocomplete="off" placeholder="E-mailadres van het account" required><button class="btn primary" id="admok">Beheerrechten geven</button></form>
+        <p class="bh-note">Een beheerder kan alles in het beheer zien en doen, behalve beheerders toevoegen of verwijderen. Alles wat een beheerder doet, komt in het logboek.</p></div>`
+      : '<p class="bh-note">Alleen de eigenaar kan beheerders toevoegen of verwijderen.</p>'}
+      <h3>Eigenaar</h3><div class="bh-list">${own.map(row).join('')}</div>
+      <h3>Beheerders (${extra.length})</h3><div class="bh-list">${extra.map(row).join('') || '<p class="bh-empty">Nog geen extra beheerders.</p>'}</div>`;
+  }
+  async function addAdmin(email) {
+    const e = email.trim().toLowerCase();
+    if (!e) return false;
+    const L = D.acc.filter(a => a.email && a.email.toLowerCase() === e);
+    if (!L.length) { toast('Geen account met dit e-mailadres gevonden. Laat diegene eerst een account maken in Slimzy en een keer inloggen.', 5000); return false; }
+    const x = L[0];
+    if (isBeheer(x.id)) { toast('Dit account is al beheerder.', 3000); return false; }
+    if (!await ask(`${esc(x.email)} beheerrechten geven? Diegene kan dan alle accounts, betalingen en gegevens in het beheer zien en aanpassen, en Slimzy gratis gebruiken.`, 'Rechten geven', 'Annuleren')) return false;
+    await F.setDoc(F.doc(Cloud.db, 'admins', x.id), { email: x.email, door: String(Cloud.user.email || ''), when: F.serverTimestamp() });
+    await log('Beheerrechten gegeven', x.email);
+    return true;
+  }
+
+  /* ---------- logboek ---------- */
+  let logWie = 'alle', logQ = '';
+  function logboek() {
+    const L = D.logboek, wie = [...new Set(L.map(x => x.email || x.uid))];
+    const s = logQ.toLowerCase(), list = L.filter(x => (logWie === 'alle' || (x.email || x.uid) === logWie) && (!s || `${x.actie} ${x.doel} ${x.email}`.toLowerCase().includes(s)));
+    const dag = t => { const d = new Date(t), n = new Date(); const k = x => x.toDateString(); const g = new Date(n); g.setDate(n.getDate() - 1);
+      return k(d) === k(n) ? 'Vandaag' : k(d) === k(g) ? 'Gisteren' : d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }); };
+    let last = '', out = '';
+    for (const x of list.slice(0, 300)) {
+      const t = ms(x.when) || Date.now(), d = dag(t);
+      if (d !== last) { out += `<h4 class="bh-lgday">${d}</h4>`; last = d; }
+      out += `<div class="bh-lg"><span class="bh-lgt">${new Date(t).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</span><span class="bh-av" style="--c:${isBeheer(x.uid) && (CFG.beheer || []).includes(x.uid) ? '#c97200' : '#6c4cf5'}">${esc(((x.email || '?')[0] || '?').toUpperCase())}</span>
+        <div><b>${esc(x.actie || '')}</b>${x.doel ? `<span class="bh-lgd">${esc(x.doel)}</span>` : ''}<small>${esc(x.email || x.uid)}</small></div></div>`;
+    }
+    return `${!D.logOk ? '<p class="bh-warn">Het logboek kon niet worden geladen. Publiceer de nieuwste regels uit firestore.rules.</p>' : ''}
+      <div class="bh-tools"><label class="bh-sbox">${LOEP}<input class="bh-search" id="lgq" placeholder="Zoek in het logboek" value="${esc(logQ)}"></label>
+      ${wie.length > 1 ? `<div class="bh-chips"><button data-lw="alle" class="${logWie === 'alle' ? 'on' : ''}">Iedereen<em>${L.length}</em></button>${wie.map(w => `<button data-lw="${esc(w)}" class="${logWie === w ? 'on' : ''}">${esc(w)}<em>${L.filter(x => (x.email || x.uid) === w).length}</em></button>`).join('')}</div>` : ''}</div>
+      <p class="bh-note">Hier staat wie wat heeft gedaan in het beheer. Regels in het logboek kunnen niet worden gewijzigd of gewist.</p>
+      <div class="bh-panel bh-lglist">${out || '<p class="bh-empty">Nog niets gebeurd.</p>'}</div>${list.length > 300 ? `<p class="bh-count">De nieuwste 300 van ${list.length} regels</p>` : ''}`;
+  }
+  /* wat er in het logboek komt bij een knop op een kaart */
+  function describe(card, a) {
+    const acc = card.dataset.acc && D.acc.find(z => z.id === card.dataset.acc), who = acc ? acc.email || acc.id : '';
+    if (acc) return [{ proef: `Proefperiode verlengd met ${TD()} dagen`, life: 'Lifetime gegeven', lifeuit: 'Lifetime ingetrokken', proefstop: 'Proefperiode gestopt', wis: 'Account verwijderd', maand: 'Betaling van 1 maand geregistreerd', stop: 'Betaling gestopt' }[a], who];
+    if (card.dataset.mel) { const x = D.meldingen.find(z => z.id === card.dataset.mel) || {}; return [a === 'weg' ? 'Melding verwijderd' : a === 'klaar' ? 'Melding afgehandeld' : 'Melding weer open gezet', 'over ' + (x.over || '?') + (x.reden ? ' (' + x.reden + ')' : '')]; }
+    if (card.dataset.weg) { const w = D.weg.find(z => z.id === card.dataset.weg) || {}; return [w.blok ? 'Blokkade opgeheven' : 'Uit verwijderde accounts gehaald', w.email || w.id]; }
+    if (card.dataset.cb && a !== 'toepassen') { const o = D.cadeau.find(z => z.id === card.dataset.cb) || {}; return [a === 'weg' ? 'Cadeaubestelling verwijderd' : a === 'betaald' ? `Cadeaubestelling betaald, bon van ${o.maanden} maanden gemaakt` : '', o.email]; }
+    if (card.dataset.bon && a === 'toepassen') { const b = D.bonnen.find(z => z.id === card.dataset.bon) || {}; return [`Bon ${b.id} toegepast (${b.maanden} maanden)`, b.email || b.door]; }
+    if (card.dataset.opz) { const o = D.opzeggingen.find(z => z.id === card.dataset.opz) || {}; return [a === 'klaar' ? 'Opzegging verwerkt' : 'Opzegging weer open gezet', o.email || card.dataset.opz]; }
+    if (card.dataset.rev) { const r = D.reviews.find(z => z.id === card.dataset.rev) || {}; return [a === 'weg' ? 'Review verwijderd' : a === 'ok' ? 'Review goedgekeurd' : 'Review verborgen', r.naam || card.dataset.rev]; }
+    if (card.dataset.adm) { const x = D.admins.find(z => z.id === card.dataset.adm) || {}; return ['Beheerrechten ingetrokken', x.email || card.dataset.adm]; }
+    return ['', ''];
+  }
+
+  const PARTS = { team, logboek, push: pushTab, overzicht, accounts, betalingen, facturen, cadeau, mollie, meldingen, opzeggingen, reviews };
 
   /* ---------- acties ---------- */
   async function save(col, id, data) { await F.setDoc(F.doc(Cloud.db, col, id), data, { merge: true }); }
@@ -536,6 +617,11 @@ const Beheer = (() => {
       const van = Math.max(Date.now(), x.paid, x.trial), d = new Date(van); d.setMonth(d.getMonth() + (+b.maanden || 0));
       await save('accounts', x.id, { paidUntil: ts(d.getTime()), bons: [...(Array.isArray(x.bons) ? x.bons : []), b.id] });
     }
+    if (card.dataset.adm && a === 'admweg') {
+      const x = D.admins.find(z => z.id === card.dataset.adm);
+      if (!x || !await ask(`Beheerrechten van ${esc(x.email || x.id)} intrekken? Diegene kan dan niet meer in het beheer. Het gewone account blijft bestaan.`, 'Intrekken', 'Annuleren')) return false;
+      await F.deleteDoc(F.doc(Cloud.db, 'admins', x.id));
+    }
     if (card.dataset.opz) await save('opzeggingen', card.dataset.opz, { verwerkt: a === 'klaar' });
     if (card.dataset.rev) {
       if (a === 'weg') { if (!await ask('Deze review verwijderen?', 'Verwijderen', 'Annuleren')) return false; await F.deleteDoc(F.doc(Cloud.db, 'reviews', card.dataset.rev)); }
@@ -567,8 +653,8 @@ const Beheer = (() => {
   }
 
   /* ---------- de pagina ---------- */
-  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', facturen: 'Facturen', cadeau: 'Cadeaubonnen', mollie: 'Mollie (demo)', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews', push: 'Pushberichten' };
-  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', facturen: 'Facturen maken, bekijken en als PDF bewaren', cadeau: 'Bestellingen afhandelen en bonnen maken', mollie: 'Zo werkt betalen straks, om uit te proberen', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website', push: 'Een melding op je telefoon als er iets gebeurt' };
+  const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', facturen: 'Facturen', cadeau: 'Cadeaubonnen', mollie: 'Mollie (demo)', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews', push: 'Pushberichten', team: 'Beheerders', logboek: 'Logboek' };
+  const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', facturen: 'Facturen maken, bekijken en als PDF bewaren', cadeau: 'Bestellingen afhandelen en bonnen maken', mollie: 'Zo werkt betalen straks, om uit te proberen', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website', push: 'Een melding op je telefoon als er iets gebeurt', team: 'Wie mag in het beheer', logboek: 'Wie deed wat en wanneer' };
   function shell(m, inner, nav) {
     const user = Cloud.user ? `<div class="bh-user"><span class="bh-av" style="--c:#ffd32a">${esc(((Cloud.user.email || '?')[0] || '?').toUpperCase())}</span><span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button></div>` : '';
     const dl = standalone() ? '' : `<button class="bh-dl" id="bhdl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>`;
@@ -608,10 +694,11 @@ const Beheer = (() => {
     App.cleanup = () => document.body.classList.remove('bh-on');
     if (!Cloud.on || !Cloud.db) return shell(m, '<div class="bh-login panel"><h1>Beheer</h1><p class="muted">Firebase is niet ingesteld of niet bereikbaar.</p></div>');
     if (!Cloud.user) return login(m);
+    await checkAdmin();
     if (!isAdmin()) return login(m, `Het account ${esc(Cloud.user.email || '')} is geen beheeraccount.`);
     if (!D) {
       shell(m, `<div class="bh-loading">${Art.owl('think', 80)}<p>Gegevens laden...</p></div>`);
-      try { await load(); } catch (e) { return shell(m, `<div class="bh-login panel">${Art.owl('think', 80)}<h1>Ingelogd, maar nog geen toegang</h1><p class="muted">Je bent ingelogd als beheerder. Firebase laat de gegevens pas zien als de nieuwe beveiligingsregels zijn gepubliceerd.</p>
+      try { await load(); const lk = 'slimzy_bhlog_' + Cloud.user.uid; if (!sessionStorage.getItem(lk)) { sessionStorage.setItem(lk, '1'); log('Ingelogd in het beheer', ''); } } catch (e) { return shell(m, `<div class="bh-login panel">${Art.owl('think', 80)}<h1>Ingelogd, maar nog geen toegang</h1><p class="muted">Je bent ingelogd als beheerder. Firebase laat de gegevens pas zien als de nieuwe beveiligingsregels zijn gepubliceerd.</p>
               <ol class="bh-steps"><li>Open de Firebase-console en kies het project <b>slimzy-6313e</b>.</li><li>Ga naar <b>Firestore Database</b> en dan het tabblad <b>Regels</b>.</li><li>Vervang alles door de inhoud van het bestand <b>firestore.rules</b> en klik op <b>Publiceren</b>.</li><li>Wacht een minuut en klik hieronder op Opnieuw proberen.</li></ol>
               <p class="bh-note">Foutcode: ${esc((e && e.code) || (e && e.message) || '-')}</p><button class="btn primary" id="bhre">Opnieuw proberen</button></div>`), $('#bhre', m).onclick = () => App.route(); }
     }
@@ -621,7 +708,7 @@ const Beheer = (() => {
     bindMollie(m); bindPush(m);
     const cbm = $('#cbmaak', m); if (cbm) cbm.onclick = async () => {
       cbm.disabled = true;
-      try { const code = await maakBon({ maanden: $('#cbm', m).value, thema: $('#cbt', m).value, voor: $('#cbv', m).value.trim() }); toast(`Bon ${code} gemaakt`, 3500); D = null; await view(m); }
+      try { const code = await maakBon({ maanden: $('#cbm', m).value, thema: $('#cbt', m).value, voor: $('#cbv', m).value.trim() }); await log(`Cadeaubon ${code} gemaakt (${$('#cbm', m).value} maanden)`, $('#cbv', m).value.trim()); toast(`Bon ${code} gemaakt`, 3500); D = null; await view(m); }
       catch (e) { cbm.disabled = false; toast('Dat lukte niet: ' + ((e && e.code) || 'publiceer de nieuwste regels uit firestore.rules'), 4000); }
     };
     const fd = $('#fademo', m); if (fd) fd.onclick = () => toonFactuur(demoFactuur(), true);
@@ -639,17 +726,25 @@ const Beheer = (() => {
       const L = teLang();
       if (!await ask(`De proefperiode van ${L.length} ${L.length === 1 ? 'account' : 'accounts'} inkorten naar ${TD()} dagen vanaf het aanmaken? Wie al langer dan ${TD()} dagen een account heeft, kan daarna meteen niet meer inloggen.`, 'Inkorten', 'Annuleren')) return;
       te.disabled = true;
-      try { for (const a of L) await save('accounts', a.id, { trialEndsAt: F.Timestamp.fromMillis(a.made + TD() * DAY) }); toast('Proefperiodes ingekort'); D = null; await view(m); }
+      try { for (const a of L) await save('accounts', a.id, { trialEndsAt: F.Timestamp.fromMillis(a.made + TD() * DAY) }); await log(`Proefperiode ingekort naar ${TD()} dagen`, `${L.length} ${L.length === 1 ? 'account' : 'accounts'}`); toast('Proefperiodes ingekort'); D = null; await view(m); }
       catch (e) { te.disabled = false; toast('Dat lukte niet: ' + ((e && e.code) || 'onbekende fout'), 3500); }
     };
     const r2 = $('#bhre2', m); if (r2) r2.onclick = () => { D = null; view(m); };
+    const af = $('#admf', m); if (af) af.onsubmit = async e => {
+      e.preventDefault(); const ok = $('#admok', m); ok.disabled = true;
+      try { if (await addAdmin($('#adme', m).value)) { toast('Beheerrechten gegeven'); D = null; await view(m); } else ok.disabled = false; }
+      catch (x) { ok.disabled = false; toast('Dat lukte niet: ' + ((x && x.code) || 'publiceer de nieuwste regels uit firestore.rules'), 4000); }
+    };
+    $$('[data-lw]', m).forEach(b => b.onclick = () => { logWie = b.dataset.lw; Sound.click(); view(m); });
+    const lq = $('#lgq', m); if (lq) lq.oninput = () => { logQ = lq.value; const p = lq.selectionStart; view(m).then(() => { const n2 = $('#lgq', m); if (n2) { n2.focus(); n2.setSelectionRange(p, p); } }); };
     const s = $('#bhq', m); if (s) s.oninput = () => { q = s.value; const p = s.selectionStart; view(m).then(() => { const n2 = $('#bhq', m); if (n2) { n2.focus(); n2.setSelectionRange(p, p); } }); };
     $$('.bh-card [data-a]', m).forEach(b => b.onclick = async () => {
       const card = b.closest('.bh-card'); b.disabled = true;
-      try { if (await act(card, b.dataset.a)) { toast('Opgeslagen'); D = null; await view(m); } else b.disabled = false; }
+      const [wat, wie] = describe(card, b.dataset.a);
+      try { if (await act(card, b.dataset.a)) { if (wat) await log(wat, wie); toast('Opgeslagen'); D = null; await view(m); } else b.disabled = false; }
       catch (e) { b.disabled = false; toast('Dat lukte niet: ' + ((e && e.code) || 'onbekende fout'), 3500); }
     });
   }
-  return { view, isAdmin };
+  return { view, isAdmin, log };
 })();
 App.vBeheer = function (m) { return Beheer.view(m); };

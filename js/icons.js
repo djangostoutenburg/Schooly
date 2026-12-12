@@ -137,6 +137,8 @@
     hand: `${P('M18 30 V10 C 18 4 26 4 26 10 V26 C 26 22 34 22 34 27 C 34 23 42 23 42 28 C 42 25 50 25 50 30 V42 C 50 54 42 60 32 60 H30 C 22 60 18 54 14 48 L8 38 C 5 33 11 29 15 33 L18 37Z', '#ffd8b0')}${P('M34 27 V34 M42 28 V35', 'none', 'stroke-width="2"')}${hl('M20 12 C 20 8 23 7 24 10 V20 C 22 18 21 16 20 12Z')}${P('M30 60 V54 H46 V58', 'none', 'stroke-width="2"')}`,
     vink: `${P('M12 34 L26 48 L52 18', 'none', 'stroke="#fff" stroke-width="8"')}`,
     menu: `${R(10, 14, 44, 8, 4, '#7a5cff')}${R(10, 28, 44, 8, 4, '#7a5cff')}${R(10, 42, 44, 8, 4, '#7a5cff')}`,
+    schild: `${P('M32 6 L54 14 V30 C 54 44 44 54 32 58 C 20 54 10 44 10 30 V14Z', '#6c4cf5')}${P('M32 12 L48 18 V30 C 48 40 41 48 32 51Z', '#8f74ff', 'stroke="none"')}${P('M22 32 L29 39 L43 24', 'none', 'stroke="#fff" stroke-width="5"')}${hl('M15 17 L28 12 V16 L15 21Z')}`,
+    logboek: `${R(12, 6, 40, 52, 6, '#3d9be9')}${R(12, 6, 9, 52, 4, '#2a7cc7')}${R(25, 15, 22, 34, 3, '#fff')}${P('M29 22 H43 M29 29 H43 M29 36 H39', 'none', 'stroke-width="2.4"')}${C(46, 46, 9, '#ffd32a')}${P('M46 41 V46 L49.5 48.5', 'none', 'stroke-width="2.4"')}${hl('M24 9 H48 V11 H24Z')}`,
     slot: `${P('M20 30 V22 Q20 10 32 10 Q44 10 44 22 V30', 'none', 'stroke="#9aa4b8" stroke-width="7"')}${R(12, 28, 40, 30, 8, '#ffc93c')}${C(32, 41, 5, O)}${P('M32 44 V51', 'none', 'stroke-width="4"')}${hl('M17 33 H24')}`,
     inklap: `${P('M14 40 L32 22 L50 40', 'none', 'stroke="#7a5cff" stroke-width="8"')}`,
     /* dagdelen */

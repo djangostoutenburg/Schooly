@@ -41,6 +41,8 @@ const Cloud = (() => {
       const st = { trial_ends_at: new Date(made + this.trialDays * day).toISOString(), paid_until: null, now: new Date().toISOString() };
       /* beheeraccount (SLIMZY_CONFIG.beheer): hoeft nooit te betalen */
       if ((cfg.beheer || []).includes(this.user.uid)) { st.beheer = true; st.access = true; st.paid_until = '2099-12-31T00:00:00.000Z'; this.status = st; return st; }
+      /* extra beheerder (admins/<uid>, toegevoegd door de eigenaar in het beheer): ook gratis */
+      try { if ((await F.getDoc(F.doc(this.db, 'admins', this.user.uid))).exists()) { st.beheer = true; st.access = true; st.paid_until = '2099-12-31T00:00:00.000Z'; this.status = st; return st; } } catch (e) { }
       /* door de beheerder verwijderd (of e-mailadres geblokkeerd)? dan geen toegang en ook geen nieuwe proefperiode */
       try {
         const em = String(this.user.email || '').toLowerCase();
