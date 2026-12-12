@@ -14,14 +14,32 @@ service cloud.firestore {
       return isOwner() || (request.auth != null
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
+    // Rechten van een beheerder (rol gekozen in het beheer). 'alles' betekent alle rechten.
+    // geld, proef, betaling, lifetime, cadeau, meldingen, opzeggingen, reviews, verwijderen
+    function rechten() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('rechten', ['alles']);
+    }
+    function may(r) {
+      return isOwner() || (isAdmin() && ('alles' in rechten() || r in rechten()));
+    }
+    function rechtenOk(d) {
+      return d.rol in ['kijken', 'support', 'financieel', 'alles', 'eigen']
+        && d.rechten is list && d.rechten.size() <= 12
+        && d.rechten.hasOnly(['alles', 'geld', 'proef', 'betaling', 'lifetime', 'cadeau', 'meldingen', 'opzeggingen', 'reviews', 'verwijderen']);
+    }
     match /admins/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow read: if isAdmin();
-      allow create, update: if isOwner()
-        && request.resource.data.keys().hasOnly(['email', 'door', 'when'])
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(['email', 'door', 'when', 'rol', 'rechten'])
         && request.resource.data.email is string && request.resource.data.email.size() <= 200
         && request.resource.data.door is string && request.resource.data.door.size() <= 200
-        && request.resource.data.when == request.time;
+        && request.resource.data.when == request.time
+        && rechtenOk(request.resource.data);
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rol', 'rechten', 'gewijzigd'])
+        && request.resource.data.gewijzigd == request.time
+        && rechtenOk(request.resource.data);
       allow delete: if isOwner();
     }
     // logboek: wie deed wat in het beheer. Alleen toevoegen, nooit wijzigen of wissen.
@@ -41,19 +59,23 @@ service cloud.firestore {
     // De serverfunctie (functions/index.js) wist daarna ook de login en zet auth op 'gewist'.
     match /verwijderd/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if may('verwijderen');
     }
     // blokkade/<e-mailadres in kleine letters>: met dit adres kan geen nieuwe proefperiode starten.
     match /blokkade/{email} {
       allow get: if request.auth != null && 'email' in request.auth.token && request.auth.token.email.lower() == email;
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if may('verwijderen');
     }
 
     // accounts/<uid>: einde van de proefperiode (en later: betaald tot).
     // De app maakt dit één keer aan; daarna kan alleen de beheerder (via de console) het wijzigen.
     match /accounts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow read, update, delete: if isAdmin();
+      allow read: if isAdmin();
+      allow update: if isAdmin() && accAdmin();
+      allow delete: if may('verwijderen');
       allow create: if request.auth != null && request.auth.uid == uid
         && !exists(/databases/$(database)/documents/verwijderd/$(uid))
         && !('email' in request.auth.token && exists(/databases/$(database)/documents/blokkade/$(request.auth.token.email.lower())))
@@ -64,6 +86,14 @@ service cloud.firestore {
       // en hooguit 31 dagen per maand van die bon erbij. De bon moet al op naam van dit account verzilverd zijn.
       allow update: if bonOk(uid);
       allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    // wat een beheerder aan een account mag veranderen hangt af van zijn rechten
+    function accAdmin() {
+      let k = request.resource.data.diff(resource.data).affectedKeys();
+      return (k.hasOnly(['trialEndsAt']) && may('proef'))
+        || (k.hasOnly(['paidUntil']) && may('betaling'))
+        || (k.hasOnly(['lifetime', 'lifetimeSince', 'paidUntil']) && may('lifetime'))
+        || (k.hasOnly(['paidUntil', 'bons']) && may('cadeau'));
     }
     function bonOk(uid) {
       let nieuw = request.resource.data;
@@ -92,13 +122,15 @@ service cloud.firestore {
         && request.resource.data.email is string && request.resource.data.email.size() <= 100 && request.resource.data.email.matches('[^@ ]+@[^@ ]+[.][^@ ]+')
         && request.resource.data.status == 'nieuw'
         && request.resource.data.when == request.time;
-      allow read, update, delete: if isAdmin();
+      allow read: if isAdmin();
+      allow update, delete: if may('cadeau');
     }
     // bonnen/<code>: gemaakt door de beheerder. Wie de code heeft, kan de bon bekijken (geen lijst).
     // Verzilveren: een ingelogde gebruiker zet een nog niet gebruikte bon op zijn eigen naam.
     match /bonnen/{code} {
       allow get: if true;
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if may('cadeau');
       allow update: if request.auth != null && resource.data.verzilverd == false
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verzilverd', 'door', 'email', 'wanneer'])
         && request.resource.data.verzilverd == true && request.resource.data.door == request.auth.uid
@@ -119,12 +151,14 @@ service cloud.firestore {
     // je eigen gegevens mag je altijd wissen (account verwijderen), ook als de proefperiode voorbij is
     match /app_data/{uid} {
       allow delete: if request.auth != null && request.auth.uid == uid;
-      allow read, delete: if isAdmin();
+      allow read: if isAdmin();
+      allow delete: if may('verwijderen');
     }
 
     // facturen/<nummer>: gemaakt door de beheerder. De klant mag zijn eigen facturen lezen.
     match /facturen/{nr} {
-      allow read, write: if isAdmin();
+      allow read: if may('geld') || may('betaling');
+      allow write: if may('betaling');
       allow get, list: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
@@ -139,7 +173,9 @@ service cloud.firestore {
     // opzeggingen/<uid>: het abonnement opzeggen vanuit het ouderportaal. De beheerder ziet dit in de console.
     match /opzeggingen/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow read, update, delete: if isAdmin();
+      allow read: if isAdmin();
+      allow update: if may('opzeggingen');
+      allow delete: if may('opzeggingen') || may('verwijderen');
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['email', 'reden', 'tot', 'when'])
         && request.resource.data.reden is string && request.resource.data.reden.size() <= 300;
@@ -153,14 +189,17 @@ service cloud.firestore {
         && request.resource.data.over is string && request.resource.data.over.size() <= 20
         && request.resource.data.door is string && request.resource.data.door.size() <= 20
         && request.resource.data.chat is list && request.resource.data.chat.size() <= 15;
-      allow read, update, delete: if isAdmin();
+      allow read: if isAdmin();
+      allow update, delete: if may('meldingen');
     }
 
     // reviews/<uid>: één review per account.
     // Iedereen mag goedgekeurde reviews lezen. Een gebruiker schrijft alleen zijn eigen review, en die staat dan altijd op 'niet goedgekeurd'.
     // Goedkeuren doe je in de Firebase-console: zet bij reviews/<uid> het veld approved op true.
     match /reviews/{uid} {
-      allow read, update, delete: if isAdmin();
+      allow read: if isAdmin();
+      allow update: if may('reviews');
+      allow delete: if may('reviews') || may('verwijderen');
       allow get: if resource.data.approved == true || (request.auth != null && request.auth.uid == uid);
       allow list: if resource.data.approved == true;
       allow create, update: if request.auth != null && request.auth.uid == uid

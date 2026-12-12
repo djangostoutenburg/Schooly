@@ -5,13 +5,49 @@ const Beheer = (() => {
   const F = window.SlimzyFirebase, CFG = window.SLIMZY_CONFIG || {};
   /* eigenaar: gebruikers-ID in SLIMZY_CONFIG.beheer. Extra beheerders: een document admins/<uid> (alleen de eigenaar kan die maken). */
   const isOwner = () => !!(typeof Cloud !== 'undefined' && Cloud.user && (CFG.beheer || []).includes(Cloud.user.uid));
-  let extraAdmin = { uid: null, ok: false };
+  let extraAdmin = { uid: null, ok: false, data: null };
   const isAdmin = () => isOwner() || !!(Cloud.user && extraAdmin.uid === Cloud.user.uid && extraAdmin.ok);
-  async function checkAdmin() {
-    if (!Cloud.user || isOwner() || extraAdmin.uid === Cloud.user.uid) return;
-    let ok = false;
-    try { ok = (await F.getDoc(F.doc(Cloud.db, 'admins', Cloud.user.uid))).exists(); } catch (e) { }
-    extraAdmin = { uid: Cloud.user.uid, ok };
+  async function checkAdmin(fresh) {
+    if (!Cloud.user || isOwner() || (!fresh && extraAdmin.uid === Cloud.user.uid)) return;
+    let ok = false, data = null;
+    try { const d = await F.getDoc(F.doc(Cloud.db, 'admins', Cloud.user.uid)); ok = d.exists(); data = ok ? d.data() : null; } catch (e) { }
+    extraAdmin = { uid: Cloud.user.uid, ok, data };
+  }
+  /* rechten: wat een beheerder mag. De eigenaar mag alles. Dezelfde rechten staan in firestore.rules (may), dus ook zonder deze pagina geldt het. */
+  const RECHTEN = [
+    ['geld', 'Geld zien', 'Omzet, betalingen en facturen bekijken', 'geldzak'],
+    ['proef', 'Proefperiodes', 'Proefperiodes verlengen, inkorten en stoppen', 'klok'],
+    ['betaling', 'Betalingen', 'Betaalde maanden toevoegen, betalingen stoppen en facturen maken', 'kalender'],
+    ['lifetime', 'Lifetime', 'Lifetime-abonnementen geven en intrekken', 'diamant'],
+    ['cadeau', 'Cadeaubonnen', 'Bonnen maken, bestellingen afhandelen en maanden toevoegen', 'cadeau'],
+    ['meldingen', 'Meldingen', 'Meldingen uit het Speelhuis afhandelen en verwijderen', 'hand'],
+    ['opzeggingen', 'Opzeggingen', 'Opzeggingen verwerken', 'bericht'],
+    ['reviews', 'Reviews', 'Reviews goedkeuren, verbergen en verwijderen', 'ster'],
+    ['verwijderen', 'Accounts verwijderen', 'Accounts helemaal wissen en blokkades opheffen', 'slot']];
+  const ALLE = RECHTEN.map(r => r[0]);
+  const ROLLEN = [
+    ['kijken', 'Alleen kijken', 'Ziet alles, maar kan niets aanpassen. Handig voor een boekhouder of meelezer.', ['geld'], '#3d7be0'],
+    ['support', 'Support', 'Helpt ouders: proefperiodes, meldingen, opzeggingen en reviews. Ziet geen omzet en facturen.', ['proef', 'meldingen', 'opzeggingen', 'reviews'], '#1e9e63'],
+    ['financieel', 'Financieel', 'Regelt het geld: betalingen, facturen en cadeaubonnen.', ['geld', 'betaling', 'cadeau'], '#c97200'],
+    ['alles', 'Alles', 'Mag alles, behalve beheerders toevoegen of hun rol wijzigen.', ['alles'], '#6c4cf5'],
+    ['eigen', 'Zelf kiezen', 'Kies hieronder precies wat deze beheerder mag.', null, '#d1467a']];
+  const rolOf = k => ROLLEN.find(r => r[0] === k) || ROLLEN[3];
+  /* rechten van een admins-document: zonder veld rechten (oude beheerders) mag iemand alles */
+  const rechtenVan = x => { const r = x && Array.isArray(x.rechten) ? x.rechten : ['alles']; return r.includes('alles') ? ALLE.slice() : r.filter(k => ALLE.includes(k)); };
+  const mijnRechten = () => isOwner() ? ALLE.slice() : rechtenVan(extraAdmin.data);
+  const can = r => r === 'eigenaar' ? isOwner() : isOwner() || mijnRechten().includes(r);
+  const zietGeld = () => can('geld') || can('betaling');
+  const mijnRol = () => isOwner() ? ['eigenaar', 'Eigenaar'] : (r => [r[0], r[1]])(rolOf((extraAdmin.data || {}).rol || 'alles'));
+  /* welk recht hoort bij een knop op een kaart */
+  function need(card, a) {
+    if (card.dataset.acc) return { proef: 'proef', proefstop: 'proef', maand: 'betaling', stop: 'betaling', life: 'lifetime', lifeuit: 'lifetime', wis: 'verwijderen' }[a] || 'eigenaar';
+    if (card.dataset.adm) return 'eigenaar';
+    if (card.dataset.mel) return 'meldingen';
+    if (card.dataset.weg) return 'verwijderen';
+    if (card.dataset.cb || card.dataset.bon) return 'cadeau';
+    if (card.dataset.opz) return 'opzeggingen';
+    if (card.dataset.rev) return 'reviews';
+    return 'eigenaar';
   }
   const isBeheer = id => (CFG.beheer || []).includes(id) || !!(D && D.admins && D.admins.some(x => x.id === id));
   /* logboek: wie deed wat en wanneer. Elke regel is vast: niemand kan hem achteraf wijzigen of wissen. */
@@ -27,6 +63,7 @@ const Beheer = (() => {
   const ms = v => v && v.toDate ? v.toDate().getTime() : v ? new Date(v).getTime() : 0;
   const dt = (v, time) => { const t = ms(v); return t ? new Date(t).toLocaleString('nl-NL', time ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '-'; };
   const ROLE = { ouder: 'Ouder', 'opa-oma': 'Opa of oma', leerkracht: 'Leerkracht', anders: 'Anders' };
+  const GELD_TABS = ['betalingen', 'facturen', 'mollie'];
   const TABS = [['overzicht', 'Overzicht', 'kompas'], ['accounts', 'Accounts', 'vrienden'], ['betalingen', 'Betalingen', 'geldzak'], ['facturen', 'Facturen', 'toets'], ['cadeau', 'Cadeaubonnen', 'cadeau'], ['mollie', 'Mollie (demo)', 'slot'], ['meldingen', 'Meldingen', 'hand'], ['opzeggingen', 'Opzeggingen', 'kalender'], ['reviews', 'Reviews', 'ster'], ['push', 'Pushberichten', 'bericht'], ['team', 'Beheerders', 'schild'], ['logboek', 'Logboek', 'logboek']];
   let D = null, tab = (new URLSearchParams(location.search).get('tab') || 'overzicht'), q = '', filt = 'alle', mon = 0, soort = 'alle';
   const DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
@@ -43,7 +80,7 @@ const Beheer = (() => {
     return snap.docs.map(d => ({ id: d.id, ...d.data() }));
   }
   async function load() {
-    const [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen, cadeau, bonnen, admins, logboek] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews', 'verwijderd', 'facturen', 'cadeaubestellingen', 'bonnen', 'admins', 'logboek'].map(n => all(n).catch(e => { console.warn(n, e); return null; })));
+    const [accounts, data, meldingen, opzeggingen, reviews, verwijderd, facturen, cadeau, bonnen, admins, logboek] = await Promise.all(['accounts', 'app_data', 'meldingen', 'opzeggingen', 'reviews', 'verwijderd', 'facturen', 'cadeaubestellingen', 'bonnen', 'admins', 'logboek'].map(n => n === 'facturen' && !zietGeld() ? Promise.resolve([]) : all(n).catch(e => { console.warn(n, e); return null; })));
     if (!accounts && !meldingen && !reviews) { const e = new Error('geen toegang'); e.code = 'permission-denied'; throw e; }
     const byId = new Map((data || []).map(d => [d.id, d]));
     const now = Date.now();
@@ -99,7 +136,7 @@ const Beheer = (() => {
     const todo = (go, ic, n, een, veel, c) => `<button data-go="${go}" class="bh-todo-i ${n ? 'hot' : ''}" style="--c:${c}"><i class="bh-tic">${Ico.mini(ic)}</i><span><b>${n}</b> ${n === 1 ? een : veel}</span><i class="bh-arrow">${Ico.mini('check')}</i></button>`;
     return `<div class="bh-hero"><div class="bh-hero-t"><small>${new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })}</small>
         <h2>${groet()}!</h2><p>${open ? `Er ${open === 1 ? 'staat' : 'staan'} <b>${open}</b> ${open === 1 ? 'ding' : 'dingen'} voor je klaar.` : 'Alles is bijgewerkt. Lekker bezig!'}</p></div>
-        <div class="bh-hero-n"><small>Per maand</small><b>${euro(mnd)}</b><span>${cnt('betaald')} betalend${cnt('lifetime') ? `, ${cnt('lifetime')} lifetime` : ''}</span></div>${Art.owl(open ? 'think' : 'happy', 96)}</div>
+        ${zietGeld() ? `<div class="bh-hero-n"><small>Per maand</small><b>${euro(mnd)}</b><span>${cnt('betaald')} betalend${cnt('lifetime') ? `, ${cnt('lifetime')} lifetime` : ''}</span></div>` : `<div class="bh-hero-n"><small>Jouw rol</small><b class="bh-rolb">${esc(mijnRol()[1])}</b><span>${mijnRechten().length} van ${ALLE.length} rechten</span></div>`}${Art.owl(open ? 'think' : 'happy', 96)}</div>
       <div class="bh-tiles">
         ${tile('vrienden', A.length, 'accounts', nieuw ? `+${nieuw} deze week` : 'geen nieuwe deze week', '#6c4cf5', 'accounts')}
         ${tile('geldzak', cnt('betaald') + cnt('lifetime'), 'betalend', cnt('lifetime') ? `waarvan ${cnt('lifetime')} lifetime` : '', SC.betaald, 'accounts')}
@@ -515,28 +552,92 @@ const Beheer = (() => {
   function team() {
     const own = (CFG.beheer || []).map(id => ({ id, email: mailOf(id), owner: true }));
     const extra = D.admins.map(x => ({ ...x, email: x.email || mailOf(x.id) })).sort((x, y) => ms(x.when) - ms(y.when));
-    const row = x => `<div class="bh-card bh-adm" data-adm="${esc(x.id)}"><div class="bh-row"><span class="bh-av" style="--c:${x.owner ? '#c97200' : '#6c4cf5'}">${Ico.mini(x.owner ? 'slot' : 'schild')}</span>
-        <div class="bh-who2"><b class="bh-mail">${esc(x.email || x.id)}</b><small>${x.owner ? 'Eigenaar · kan beheerders toevoegen' : `Beheerder sinds ${dt(x.when)}${x.door ? ` · toegevoegd door ${esc(x.door)}` : ''}`}</small></div>
-        ${Cloud.user && Cloud.user.uid === x.id ? '<span class="bh-badge beheer">Jij</span>' : ''}</div>
-        ${!x.owner && isOwner() ? `<div class="bh-dz"><button data-a="admweg"><i>${STOP}</i>Beheerrechten intrekken</button></div>` : ''}</div>`;
-    return `${!D.adminsOk ? '<p class="bh-warn">De lijst met beheerders kon niet worden geladen. Publiceer de nieuwste regels uit firestore.rules.</p>' : ''}
-      ${isOwner() ? `<div class="bh-panel bh-addadm"><div class="bh-ph"><div><h3>Beheerder toevoegen</h3><small>Diegene maakt eerst zelf een gewoon account in Slimzy. Daarna geef je dat account hier beheerrechten.</small></div></div>
-        <form id="admf" class="bh-admf"><input class="field" id="adme" type="email" autocomplete="off" placeholder="E-mailadres van het account" required><button class="btn primary" id="admok">Beheerrechten geven</button></form>
-        <p class="bh-note">Een beheerder kan alles in het beheer zien en doen, behalve beheerders toevoegen of verwijderen. Alles wat een beheerder doet, komt in het logboek.</p></div>`
-      : '<p class="bh-note">Alleen de eigenaar kan beheerders toevoegen of verwijderen.</p>'}
+    const chips = R => R.length === ALLE.length ? '<span class="bh-rchip all">Alle rechten</span>' : R.length ? R.map(k => `<span class="bh-rchip">${esc(RECHTEN.find(r => r[0] === k)[1])}</span>`).join('') : '<span class="bh-rchip none">Geen rechten: alleen kijken zonder omzet</span>';
+    const row = x => {
+      const rol = x.owner ? null : rolOf(x.rol || 'alles'), R = x.owner ? ALLE : rechtenVan(x);
+      return `<div class="bh-card bh-adm" data-adm="${esc(x.id)}"><div class="bh-row"><span class="bh-av" style="--c:${x.owner ? '#c97200' : rol[4]}">${Ico.mini(x.owner ? 'slot' : 'schild')}</span>
+        <div class="bh-who2"><b class="bh-mail">${esc(x.email || x.id)}</b><small>${x.owner ? 'Kan alles en beheert de beheerders' : `Sinds ${dt(x.when)}${x.door ? ` · toegevoegd door ${esc(x.door)}` : ''}${x.gewijzigd ? ` · rol gewijzigd ${dt(x.gewijzigd)}` : ''}`}</small></div>
+        ${Cloud.user && Cloud.user.uid === x.id ? '<span class="bh-badge beheer">Jij</span>' : ''}<span class="bh-rol" style="--c:${x.owner ? '#c97200' : rol[4]}">${x.owner ? 'Eigenaar' : esc(rol[1])}</span></div>
+        <div class="bh-rchips">${chips(R)}</div>
+        ${!x.owner && isOwner() ? `<div class="bh-acts"><button data-a="admrol">Rol wijzigen</button><button data-a="admweg" class="warn">Beheerrechten intrekken</button></div>` : ''}</div>`;
+    };
+    const ik = !isOwner() && extraAdmin.data ? `<div class="bh-panel bh-ikrol"><div class="bh-ph"><div><h3>Jouw rol: ${esc(mijnRol()[1])}</h3><small>${esc(rolOf(extraAdmin.data.rol || 'alles')[2])}</small></div></div>
+        <ul class="bh-rlist">${RECHTEN.map(([k, t, u, ic]) => `<li class="${can(k) ? 'ja' : 'nee'}"><i>${Ico.mini(can(k) ? 'vink' : 'slot')}</i><span><b>${t}</b><small>${u}</small></span></li>`).join('')}</ul></div>` : '';
+    return `${!D.adminsOk ? '<p class="bh-warn">De lijst met beheerders kon niet worden geladen. Publiceer de nieuwste regels uit firestore.rules.</p>' : ''}${ik}
+      ${isOwner() ? `<div class="bh-panel bh-addadm"><div class="bh-ph"><div><h3>Beheerder toevoegen</h3><small>Diegene maakt eerst zelf een gewoon account in Slimzy. Daarna geef je dat account hier beheerrechten en kies je een rol.</small></div></div>
+        <form id="admf" class="bh-admf"><input class="field" id="adme" type="email" autocomplete="off" placeholder="E-mailadres van het account" required>
+        ${rolKiezer('support', null)}
+        <button class="btn primary" id="admok">Beheerrechten geven</button></form>
+        <p class="bh-note">Alleen jij als eigenaar kunt beheerders toevoegen, hun rol wijzigen of ze verwijderen. Alles wat een beheerder doet, komt in het logboek.</p></div>`
+      : '<p class="bh-note">Alleen de eigenaar kan beheerders toevoegen, hun rol wijzigen of ze verwijderen.</p>'}
       <h3>Eigenaar</h3><div class="bh-list">${own.map(row).join('')}</div>
-      <h3>Beheerders (${extra.length})</h3><div class="bh-list">${extra.map(row).join('') || '<p class="bh-empty">Nog geen extra beheerders.</p>'}</div>`;
+      <h3>Beheerders (${extra.length})</h3><div class="bh-list">${extra.map(row).join('') || '<p class="bh-empty">Nog geen extra beheerders.</p>'}</div>
+      <h3>Wat mag elke rol?</h3>${matrix()}`;
   }
-  async function addAdmin(email) {
+  /* overzicht: rechten tegen rollen */
+  function matrix() {
+    const R = ROLLEN.filter(r => r[3]);
+    return `<div class="bh-panel bh-mx"><table><thead><tr><th>Recht</th>${R.map(r => `<th><span class="bh-rol" style="--c:${r[4]}">${r[1]}</span></th>`).join('')}</tr></thead>
+      <tbody>${RECHTEN.map(([k, t, u]) => `<tr><td><b>${t}</b><small>${u}</small></td>${R.map(r => { const ja = r[3].includes('alles') || r[3].includes(k); return `<td class="${ja ? 'ja' : 'nee'}" aria-label="${ja ? 'ja' : 'nee'}">${ja ? Ico.mini('vink') : '<i class="bh-mxn"></i>'}</td>`; }).join('')}</tr>`).join('')}
+      <tr><td><b>Beheerders</b><small>Beheerders toevoegen, rol wijzigen en verwijderen</small></td>${R.map(() => '<td class="nee" aria-label="nee"><i class="bh-mxn"></i></td>').join('')}</tr></tbody></table>
+      <p class="bh-note">Iedere beheerder kan alles bekijken (behalve omzet en facturen zonder het recht Geld zien), het logboek lezen en pushberichten aanzetten. De eigenaar mag altijd alles.</p></div>`;
+  }
+  /* rol kiezen: rollen als kaarten, en bij Zelf kiezen de losse rechten */
+  function rolKiezer(rol, rechten) {
+    const R = rechten || (rolOf(rol)[3] || []), all = R.includes('alles');
+    return `<div class="bh-rk" data-rk><div class="bh-rkk" role="radiogroup" aria-label="Rol">${ROLLEN.map(([k, t, u, , c]) => `<label class="bh-rko ${k === rol ? 'on' : ''}" style="--c:${c}"><input type="radio" name="rkrol" value="${k}" ${k === rol ? 'checked' : ''}><b>${t}</b><small>${u}</small></label>`).join('')}</div>
+      <div class="bh-rkr">${RECHTEN.map(([k, t, u, ic]) => `<label class="bh-rkc"><input type="checkbox" value="${k}" ${all || R.includes(k) ? 'checked' : ''}><i>${Ico.mini(ic)}</i><span><b>${t}</b><small>${u}</small></span></label>`).join('')}</div></div>`;
+  }
+  /* de kiezer laten werken: een rol vult de vinkjes, een vinkje zetten maakt er Zelf kiezen van */
+  function bindRk(root) {
+    $$('[data-rk]', root).forEach(rk => {
+      const radios = $$('input[name="rkrol"]', rk), boxes = $$('.bh-rkr input', rk);
+      const mark = () => radios.forEach(r => r.closest('label').classList.toggle('on', r.checked));
+      radios.forEach(r => r.onchange = () => {
+        const def = rolOf(r.value)[3];
+        if (def) boxes.forEach(b => b.checked = def.includes('alles') || def.includes(b.value));
+        mark();
+      });
+      boxes.forEach(b => b.onchange = () => {
+        if (b.value === 'betaling' && b.checked) { const g = boxes.find(x => x.value === 'geld'); if (g) g.checked = true; }
+        if (b.value === 'geld' && !b.checked) { const p = boxes.find(x => x.value === 'betaling'); if (p) p.checked = false; }
+        const R = boxes.filter(x => x.checked).map(x => x.value);
+        const hit = ROLLEN.find(([, , , d]) => d && (d.includes('alles') ? R.length === ALLE.length : d.length === R.length && d.every(k => R.includes(k))));
+        radios.forEach(x => x.checked = x.value === (hit ? hit[0] : 'eigen'));
+        mark();
+      });
+    });
+  }
+  /* gekozen rol en rechten uit een kiezer lezen */
+  function readRk(root) {
+    const rk = $('[data-rk]', root), rol = ($('input[name="rkrol"]:checked', rk) || {}).value || 'eigen';
+    const R = $$('.bh-rkr input', rk).filter(x => x.checked).map(x => x.value);
+    if (R.includes('betaling') && !R.includes('geld')) R.push('geld');
+    return rol === 'alles' || R.length === ALLE.length ? { rol: 'alles', rechten: ['alles'] } : { rol, rechten: R };
+  }
+  const rolTekst = (rol, rechten) => rol === 'eigen' ? `Zelf gekozen (${rechten.length ? rechten.map(k => RECHTEN.find(r => r[0] === k)[1]).join(', ') : 'geen rechten'})` : rolOf(rol)[1];
+  function rolDialog(x) {
+    return new Promise(res => {
+      const ov = h(`<div class="code-ov lg-ov"><div class="panel pop-in lg-sheet bh-rdlg"><h2>Rol van ${esc(x.email || x.id)}</h2><p class="muted">Kies een rol, of zet zelf de vinkjes. De nieuwe rol geldt meteen.</p>
+        ${rolKiezer(x.rol || 'alles', Array.isArray(x.rechten) ? x.rechten : ['alles'])}
+        <div class="btn-grid"><button class="btn" data-n>Annuleren</button><button class="btn primary" data-y>Opslaan</button></div></div></div>`);
+      document.body.appendChild(ov); bindRk(ov);
+      const done = v => { ov.remove(); res(v); };
+      $('[data-n]', ov).onclick = () => done(null);
+      $('[data-y]', ov).onclick = () => done(readRk(ov));
+      ov.onclick = e => { if (e.target === ov) done(null); };
+    });
+  }
+  async function addAdmin(email, keuze) {
     const e = email.trim().toLowerCase();
     if (!e) return false;
     const L = D.acc.filter(a => a.email && a.email.toLowerCase() === e);
     if (!L.length) { toast('Geen account met dit e-mailadres gevonden. Laat diegene eerst een account maken in Slimzy en een keer inloggen.', 5000); return false; }
     const x = L[0];
     if (isBeheer(x.id)) { toast('Dit account is al beheerder.', 3000); return false; }
-    if (!await ask(`${esc(x.email)} beheerrechten geven? Diegene kan dan alle accounts, betalingen en gegevens in het beheer zien en aanpassen, en Slimzy gratis gebruiken.`, 'Rechten geven', 'Annuleren')) return false;
-    await F.setDoc(F.doc(Cloud.db, 'admins', x.id), { email: x.email, door: String(Cloud.user.email || ''), when: F.serverTimestamp() });
-    await log('Beheerrechten gegeven', x.email);
+    if (!await ask(`${esc(x.email)} beheerder maken met de rol <b>${esc(rolTekst(keuze.rol, keuze.rechten))}</b>? Diegene kan dan in het beheer en gebruikt Slimzy gratis.`, 'Beheerder maken', 'Annuleren')) return false;
+    await F.setDoc(F.doc(Cloud.db, 'admins', x.id), { email: x.email, door: String(Cloud.user.email || ''), rol: keuze.rol, rechten: keuze.rechten, when: F.serverTimestamp() });
+    await log(`Beheerrechten gegeven: ${rolTekst(keuze.rol, keuze.rechten)}`, x.email);
     return true;
   }
 
@@ -580,6 +681,14 @@ const Beheer = (() => {
   async function save(col, id, data) { await F.setDoc(F.doc(Cloud.db, col, id), data, { merge: true }); }
   async function act(card, a) {
     const ts = F.Timestamp.fromMillis;
+    if (!can(need(card, a))) { toast('Dat mag jouw rol niet. Vraag de eigenaar om meer rechten.', 3500); return false; }
+    if (card.dataset.adm && a === 'admrol') {
+      const x = D.admins.find(z => z.id === card.dataset.adm); if (!x) return false;
+      const k = await rolDialog(x); if (!k) return false;
+      await F.setDoc(F.doc(Cloud.db, 'admins', x.id), { rol: k.rol, rechten: k.rechten, gewijzigd: F.serverTimestamp() }, { merge: true });
+      card._log = [`Rol gewijzigd naar ${rolTekst(k.rol, k.rechten)}`, x.email || x.id];
+      return true;
+    }
     if (card.dataset.acc) {
       const x = D.acc.find(z => z.id === card.dataset.acc), now = Date.now();
       if (a === 'proef') await save('accounts', x.id, { trialEndsAt: ts(Math.max(now, x.trial) + TD() * DAY) });
@@ -656,7 +765,7 @@ const Beheer = (() => {
   const TITLE = { overzicht: 'Overzicht', accounts: 'Accounts', betalingen: 'Betalingen', facturen: 'Facturen', cadeau: 'Cadeaubonnen', mollie: 'Mollie (demo)', meldingen: 'Meldingen', opzeggingen: 'Opzeggingen', reviews: 'Reviews', push: 'Pushberichten', team: 'Beheerders', logboek: 'Logboek' };
   const SUB = { overzicht: 'Hoe gaat het met Slimzy?', accounts: 'Alle gezinnen en hun abonnement', betalingen: 'Welke betalingen eraan komen', facturen: 'Facturen maken, bekijken en als PDF bewaren', cadeau: 'Bestellingen afhandelen en bonnen maken', mollie: 'Zo werkt betalen straks, om uit te proberen', meldingen: 'Gemeld in het Speelhuis', opzeggingen: 'Verwerk opzeggingen en stuur een bevestiging', reviews: 'Keur reviews voor de website', push: 'Een melding op je telefoon als er iets gebeurt', team: 'Wie mag in het beheer', logboek: 'Wie deed wat en wanneer' };
   function shell(m, inner, nav) {
-    const user = Cloud.user ? `<div class="bh-user"><span class="bh-av" style="--c:#ffd32a">${esc(((Cloud.user.email || '?')[0] || '?').toUpperCase())}</span><span class="bh-who">${esc(Cloud.user.email || '')}</span><button class="bh-out" id="bhout">Uitloggen</button></div>` : '';
+    const user = Cloud.user ? `<div class="bh-user"><span class="bh-av" style="--c:#ffd32a">${esc(((Cloud.user.email || '?')[0] || '?').toUpperCase())}</span><span class="bh-who">${esc(Cloud.user.email || '')}${isAdmin() ? `<small class="bh-myrol">${esc(mijnRol()[1])}</small>` : ''}</span><button class="bh-out" id="bhout">Uitloggen</button></div>` : '';
     const dl = standalone() ? '' : `<button class="bh-dl" id="bhdl" aria-label="App downloaden"><i>${DL}</i><span>App downloaden</span></button>`;
     const brand = `<span class="bh-brand">${Art.owl('happy', 40)}<b>Slimzy<small>Beheer</small></b></span>`;
     const tot = nav ? (nav.match(/<em>(\d+)<\/em>/g) || []).reduce((t, x) => t + parseInt(x.slice(4)), 0) : 0;
@@ -697,15 +806,23 @@ const Beheer = (() => {
     await checkAdmin();
     if (!isAdmin()) return login(m, `Het account ${esc(Cloud.user.email || '')} is geen beheeraccount.`);
     if (!D) {
+      await checkAdmin(true);
+      if (!isAdmin()) return login(m, `Het account ${esc(Cloud.user.email || '')} is geen beheeraccount meer.`);
       shell(m, `<div class="bh-loading">${Art.owl('think', 80)}<p>Gegevens laden...</p></div>`);
       try { await load(); const lk = 'slimzy_bhlog_' + Cloud.user.uid; if (!sessionStorage.getItem(lk)) { sessionStorage.setItem(lk, '1'); log('Ingelogd in het beheer', ''); } } catch (e) { return shell(m, `<div class="bh-login panel">${Art.owl('think', 80)}<h1>Ingelogd, maar nog geen toegang</h1><p class="muted">Je bent ingelogd als beheerder. Firebase laat de gegevens pas zien als de nieuwe beveiligingsregels zijn gepubliceerd.</p>
               <ol class="bh-steps"><li>Open de Firebase-console en kies het project <b>slimzy-6313e</b>.</li><li>Ga naar <b>Firestore Database</b> en dan het tabblad <b>Regels</b>.</li><li>Vervang alles door de inhoud van het bestand <b>firestore.rules</b> en klik op <b>Publiceren</b>.</li><li>Wacht een minuut en klik hieronder op Opnieuw proberen.</li></ol>
               <p class="bh-note">Foutcode: ${esc((e && e.code) || (e && e.message) || '-')}</p><button class="btn primary" id="bhre">Opnieuw proberen</button></div>`), $('#bhre', m).onclick = () => App.route(); }
     }
+    if (GELD_TABS.includes(tab) && !zietGeld()) tab = 'overzicht';
     const n = { meldingen: D.meldingen.filter(x => !x.handled).length, opzeggingen: D.opzeggingen.filter(x => !x.verwerkt).length, reviews: D.reviews.filter(x => !x.approved).length, cadeau: D.cadeau.filter(x => x.status === 'nieuw').length };
     shell(m, `${D.failed.length ? `<p class="bh-warn">Kon niet laden: ${D.failed.join(', ')}. Net nieuwe regels gepubliceerd? Wacht een minuut en tik op Vernieuwen. Blijft dit staan, publiceer dan de nieuwste regels uit firestore.rules. <button class="bh-btn" id="bhre2">Vernieuwen</button></p>` : ''}
-      <section class="bh-part bh-p-${tab}">${PARTS[tab]()}</section>`, `<nav class="bh-tabs">${TABS.map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i><span>${t}</span>${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</nav>`);
-    bindMollie(m); bindPush(m);
+      <section class="bh-part bh-p-${tab}">${PARTS[tab]()}</section>`, `<nav class="bh-tabs">${TABS.filter(t => zietGeld() || !GELD_TABS.includes(t[0])).map(([k, t, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}"><i>${Ico.mini(ic)}</i><span>${t}</span>${n[k] ? `<em>${n[k]}</em>` : ''}</button>`).join('')}</nav>`);
+    bindMollie(m); bindPush(m); bindRk(m);
+    /* knoppen waar deze rol geen recht op heeft: weghalen */
+    $$('.bh-card [data-a]', m).forEach(b => { if (!can(need(b.closest('.bh-card'), b.dataset.a))) b.remove(); });
+    $$('.bh-qa, .bh-dz, .bh-acts', m).forEach(x => { if (!x.querySelector('button, a')) x.remove(); });
+    if (!can('cadeau')) $$('.bh-cbnew', m).forEach(x => x.remove());
+    if (!can('proef')) $$('.bh-te', m).forEach(x => x.remove());
     const cbm = $('#cbmaak', m); if (cbm) cbm.onclick = async () => {
       cbm.disabled = true;
       try { const code = await maakBon({ maanden: $('#cbm', m).value, thema: $('#cbt', m).value, voor: $('#cbv', m).value.trim() }); await log(`Cadeaubon ${code} gemaakt (${$('#cbm', m).value} maanden)`, $('#cbv', m).value.trim()); toast(`Bon ${code} gemaakt`, 3500); D = null; await view(m); }
@@ -732,7 +849,7 @@ const Beheer = (() => {
     const r2 = $('#bhre2', m); if (r2) r2.onclick = () => { D = null; view(m); };
     const af = $('#admf', m); if (af) af.onsubmit = async e => {
       e.preventDefault(); const ok = $('#admok', m); ok.disabled = true;
-      try { if (await addAdmin($('#adme', m).value)) { toast('Beheerrechten gegeven'); D = null; await view(m); } else ok.disabled = false; }
+      try { if (await addAdmin($('#adme', m).value, readRk(af))) { toast('Beheerrechten gegeven'); D = null; await view(m); } else ok.disabled = false; }
       catch (x) { ok.disabled = false; toast('Dat lukte niet: ' + ((x && x.code) || 'publiceer de nieuwste regels uit firestore.rules'), 4000); }
     };
     $$('[data-lw]', m).forEach(b => b.onclick = () => { logWie = b.dataset.lw; Sound.click(); view(m); });
@@ -741,7 +858,7 @@ const Beheer = (() => {
     $$('.bh-card [data-a]', m).forEach(b => b.onclick = async () => {
       const card = b.closest('.bh-card'); b.disabled = true;
       const [wat, wie] = describe(card, b.dataset.a);
-      try { if (await act(card, b.dataset.a)) { if (wat) await log(wat, wie); toast('Opgeslagen'); D = null; await view(m); } else b.disabled = false; }
+      try { if (await act(card, b.dataset.a)) { const [w2, d2] = card._log || [wat, wie]; if (w2) await log(w2, d2); toast('Opgeslagen'); D = null; await view(m); } else b.disabled = false; }
       catch (e) { b.disabled = false; toast('Dat lukte niet: ' + ((e && e.code) || 'onbekende fout'), 3500); }
     });
   }
