@@ -4544,3 +4544,15 @@ body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inlo
 .ln-tabs a.on { background: #fff; color: #2d2550; box-shadow: 0 3px 0 rgba(29, 24, 56, .18); }
 @media (min-width: 720px) { .ln-tabs a { flex-direction: row; gap: 8px; padding: 9px 8px; font-size: .92rem; } .ln-tabs a i { width: 22px; height: 22px; } }
 @media (max-width: 420px) { .ln-tabs a { font-size: .72rem; padding: 6px 2px 5px; } .ln-tabs a i { width: 22px; height: 22px; } }
+
+/* tabbladen: strakke tekstbalk met een geel streepje onder het gekozen tabblad */
+.ln-tabs { border-top: 1px solid rgba(255, 255, 255, .12); }
+.ln-tabs .ln-in { display: flex; justify-content: space-around; gap: 0; width: 100%; max-width: 1100px; margin: 0 auto; padding: 0 8px; background: none; box-shadow: none; border-radius: 0; box-sizing: border-box; }
+.ln-tabs a { position: relative; flex: 1 1 0; flex-direction: row; justify-content: center; gap: 0; min-width: 0; padding: 13px 4px 14px; border-radius: 0; background: none; box-shadow: none; color: rgba(255, 255, 255, .72); font-size: .95rem; font-weight: 700; letter-spacing: .01em; line-height: 1.2; transition: color .15s; }
+.ln-tabs a i { display: none; }
+.ln-tabs a:hover { background: none; color: #fff; }
+.ln-tabs a.on { background: none; box-shadow: none; color: #fff; }
+.ln-tabs a.on::after { content: ""; position: absolute; left: 50%; bottom: 0; width: min(56px, 72%); height: 3px; transform: translateX(-50%); border-radius: 3px 3px 0 0; background: #ffd32a; }
+.ln-tabs a:focus-visible { outline: 2px solid #ffd32a; outline-offset: -4px; border-radius: 8px; }
+@media (min-width: 720px) { .ln-tabs .ln-in { justify-content: center; gap: 44px; } .ln-tabs a { flex: 0 0 auto; padding: 14px 2px 15px; font-size: 1rem; } .ln-tabs a.on::after { width: 100%; } }
+@media (max-width: 420px) { .ln-tabs a { font-size: .86rem; padding: 12px 2px 13px; } }
