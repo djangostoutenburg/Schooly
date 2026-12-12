@@ -93,7 +93,7 @@ const Stem = {
   },
   partKey(short, cfg) { return 'st-' + short + '-' + cfg.name + '-' + cfg.models[short].size; },
   /* staat de stem al op het apparaat? */
-  async isKept() { try { const cfg = await this.config(); return !!(await this.kept(this.partKey('voc', cfg))); } catch (e) { return false; } },
+  async isKept() { try { if (!this.cfg && !(await this.kept('cfg-supertonic'))) return false; const cfg = await this.config(); return !!(await this.kept(this.partKey('voc', cfg))); } catch (e) { return false; } },
 
   load(key, onProgress) {
     if (this.state === 'ready') return Promise.resolve(this);

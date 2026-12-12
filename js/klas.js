@@ -342,6 +342,7 @@ const Klas = (() => {
       if (qrDet === null) qrDet = ('BarcodeDetector' in window) && (await BarcodeDetector.getSupportedFormats()).includes('qr_code') ? new BarcodeDetector({ formats: ['qr_code'] }) : false;
       if (qrDet) { const r = await qrDet.detect(src); if (r[0]) return r[0].rawValue; }
     } catch (e) { qrDet = false; }
+    if (typeof jsQR !== 'function') await new Promise(res => { const s = document.createElement('script'); s.src = 'js/vendor/jsqr.js'; s.onload = s.onerror = res; document.head.appendChild(s); });
     if (typeof jsQR !== 'function') return null;
     const cv = document.createElement('canvas'), sc = Math.min(1, 900 / Math.max(w, h));
     cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);

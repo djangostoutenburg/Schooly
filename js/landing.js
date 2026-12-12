@@ -58,6 +58,24 @@
   const advice = () => `<div class="ln-ill ln-dash gp-adv"><div class="ln-dash-h"><span>${Art.icons.ouders}</span><div><b>Advies</b><small>Hier heeft Sam het nog moeilijk mee</small></div></div>
     ${[['Breuken', 48, 'Heel lastig', 'hard'], ['Procenten', 61, 'Lastig', 'mid'], ['Verhoudingen', 70, 'Kan nog beter', 'soft']].map(([n, v, l, c]) => `<div class="gp-adv-r"><div><b>${n}</b><span class="adv-tag ${c}">${l}</span></div><div class="ln-bar"><i style="width:${v}%;background:linear-gradient(90deg,#ff6b6b,#ffb020)"></i></div></div>`).join('')}
     <div class="gp-switch"><i></i>Oefenplan aan</div></div>`;
+  /* voorbeeld van het weekrapport uit het ouderportaal (verzonnen kind, geen echte gegevens) */
+  const weekRapport = () => {
+    const eind = new Date(); eind.setDate(eind.getDate() - 1); const begin = new Date(eind); begin.setDate(begin.getDate() - 6);
+    const f = (d, m) => d.toLocaleDateString('nl-NL', m ? { day: 'numeric', month: 'long' } : { day: 'numeric' });
+    const reeks = begin.getMonth() === eind.getMonth() ? `${f(begin)} t/m ${f(eind, 1)}` : `${f(begin, 1)} t/m ${f(eind, 1)}`;
+    const dagen = Array.from({ length: 7 }, (_, i) => { const d = new Date(begin); d.setDate(d.getDate() + i); return d.toLocaleDateString('nl-NL', { weekday: 'short' }).slice(0, 2); });
+    const v = [14, 22, 0, 25, 17, 28, 20], mx = 30;
+    const rij = (t, n, c) => `<p><span>${t}</span><span class="wk-bar"><i style="width:${n}%;background:${c}"></i></span><b>${n}%</b></p>`;
+    return `<div class="ln-ill wk" aria-hidden="true">
+      <div class="wk-h"><span class="wk-av">${Art.kidHead(KIDS[0], 44)}</span><div><b>Weekrapport van Sam</b><small>Groep 5 · ${reeks}</small></div><em>Voorbeeld</em></div>
+      <div class="wk-kpi"><div><b>126</b><small>vragen</small></div><div><b>84%</b><small>goed</small></div><div><b>72</b><small>minuten</small></div><div><b>6</b><small>dagen geoefend</small></div></div>
+      <div class="wk-bars">${v.map((x, i) => `<span><i style="height:${Math.max(4, x / mx * 100)}%" class="${x ? '' : 'leeg'}"></i><small>${dagen[i]}</small></span>`).join('')}</div>
+      <div class="wk-cols"><div class="wk-ok"><h5>${Ico.mini('check')}Gaat goed</h5>${rij('Tafel van 7', 92, '#22b573')}${rij('Klokkijken', 88, '#22b573')}${rij('Werkwoorden', 85, '#22b573')}</div>
+        <div class="wk-hard"><h5>${Ico.mini('doel')}Nog lastig</h5>${rij('Breuken', 54, '#ff9f43')}${rij('Lange deelsommen', 58, '#ff9f43')}</div></div>
+      <div class="wk-tip"><b>Tip voor thuis</b>Laat Sam bij het eten uitrekenen hoeveel stukken een halve of een kwart pizza is.</div>
+      <div class="wk-plan"><span class="wk-sw"><i></i></span>Oefenplan aan: breuken komen elke dag even terug</div>
+    </div>`;
+  };
   const ILL = {
     3: () => [
       [qCard('Rekenen · groep 3', 'Hoeveel appels zijn het?', objRow(5, 'appel'), ['4', '5', '6'], 1, true), 'Olli leest alles voor', 'Tikt je kind op de luidspreker, dan leest Olli de vraag voor. Zo kan je kind ook oefenen als het lezen nog niet zo snel gaat. De knoppen zijn groot en duidelijk, en bij bijna elke vraag hoort een plaatje.'],
@@ -176,7 +194,7 @@
         <h1>Ontdek hoe leuk oefenen kan zijn</h1>
         <p>Slimzy heeft ${GAMES.length} leerspellen en honderden oefenvragen voor rekenen, taal, spelling, Engels en wereldoriëntatie. In het ouderportaal volg je eenvoudig de voortgang.</p>
         <div class="ln-hnote"><span>${IC.star}</span>7 dagen gratis proberen · daarna €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand excl. btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw) · geen betaalgegevens nodig</div>
-        <figure class="ln-photo"><img src="img/kind-tablet.jpg" srcset="img/kind-tablet-720.jpg 720w, img/kind-tablet.jpg 1200w" sizes="(min-width: 1000px) 880px, 92vw" width="1200" height="900" alt="Een meisje op de bank speelt Slimzy op een tablet en tikt op het eiland Spellen" decoding="async" fetchpriority="high"></figure>
+        <figure class="ln-photo"><picture><source type="image/webp" srcset="img/kind-tablet-480.webp 480w, img/kind-tablet-720.webp 720w, img/kind-tablet.webp 1200w" sizes="(min-width: 1000px) 880px, 92vw"><img src="img/kind-tablet.jpg" srcset="img/kind-tablet-720.jpg 720w, img/kind-tablet.jpg 1200w" sizes="(min-width: 1000px) 880px, 92vw" width="1200" height="900" alt="Een meisje op de bank speelt Slimzy op een tablet en tikt op het eiland Spellen" decoding="async" fetchpriority="high"></picture></figure>
         <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="#/welkom/groep${[3, 5, 7][k]}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p><span class="ln-play"><i></i>Filmpje en uitleg</span></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
@@ -199,7 +217,7 @@
       </div></section>
 
       <section class="ln-blk ln-duo flip ln-kl" id="lnkleuter"><div class="ln-in">
-        <div class="ln-ill ln-klfilm"><div class="ln-klphone"><video class="ln-loop" src="img/kleuter-film.mp4" poster="img/kleuter-film.jpg" muted loop playsinline preload="none" width="390" height="700" aria-label="Filmpje van de kleuterspelletjes: puzzel, memory en kleurplaat"></video></div>
+        <div class="ln-ill ln-klfilm"><div class="ln-klphone"><video class="ln-loop" src="img/kleuter-film.mp4" data-poster="img/kleuter-film.jpg" muted loop playsinline preload="none" width="390" height="700" aria-label="Filmpje van de kleuterspelletjes: puzzel, memory en kleurplaat"></video></div>
           <span class="ln-kltag">Groep 1-2</span></div>
         <h2>Ook voor kleuters</h2>
         <p>Voor groep 1 en 2 heeft Slimzy een eigen kleuterstand. Olli leest alles voor, dus lezen hoeft nog niet. Er is geen tijdsdruk en een fout geeft alleen een zacht "probeer nog eens". Elke dag is er een nieuw spelletje van de dag, een kleurplaat en een woord van de dag. En hoe vaker je kind speelt, hoe moeilijker het wordt.</p>
@@ -226,11 +244,11 @@
         <p>Bij Slimzy mag je fouten maken. Je krijgt een hint, probeert het opnieuw en leert ervan. Sterren, munten en prijzen houden het leuk, zodat je kind zelf nog een rondje wil.</p>
       </div></section>
 
-      <section class="ln-blk ln-duo"><div class="ln-in">
-        <div class="ln-ill ln-dash" aria-hidden="true"><div class="ln-dash-h"><span>${Art.kidHead(KIDS[0], 40)}</span><div><b>Voortgang</b><small>Voorbeeld</small></div></div>
-          ${[['Rekenen', 82, '#ff7a59'], ['Taal', 68, '#4c9aff'], ['Spelling', 74, '#a259ff'], ['Engels', 55, '#00b894'], ['Wereld', 61, '#f0a92a']].map(([n, v, c]) => `<div class="ln-dr"><span>${n}</span><div class="ln-bar"><i style="width:${v}%;background:${c}"></i></div><b>${v}%</b></div>`).join('')}</div>
-        <h2>Jij kijkt mee als ouder</h2>
-        <p>In het ouderportaal, beveiligd met een pincode, zie je de voortgang per vak. Je stelt er ook de groep, de voorleesstem en een inlogcode per kind in. Tot 3 kinderen kunnen op één apparaat oefenen.</p>
+      <section class="ln-blk ln-duo ln-wk" id="lnrapport"><div class="ln-in">
+        ${weekRapport()}
+        <h2>Elke week een rapport</h2>
+        <p>In het ouderportaal zie je in één oogopslag hoe het gaat: hoeveel je kind heeft geoefend, wat goed gaat en wat nog lastig is. Zo weet je precies waar je kind staat, zonder elke dag mee te kijken.</p>
+        <ul class="wk-list">${[['check', 'Wat goed gaat en wat nog lastig is, per onderwerp'], ['doel', 'Oefenplan: lastige onderwerpen komen elke dag vanzelf even terug'], ['lezen', 'Een tip om thuis samen te oefenen'], ['klok', 'Schermtijd en een weekdoel stel je zelf in'], ['slot', 'Beveiligd met een pincode, voor tot 3 kinderen']].map(([ic, t]) => `<li><i>${Ico.mini(ic)}</i>${t}</li>`).join('')}</ul>
       </div></section>
 
       <section class="ln-blk ln-duo ln-sh" id="lnspeelhuis"><div class="ln-in">
@@ -315,7 +333,8 @@
     let io = null;
     if (loop) {
       if (calm) loop.controls = true;
-      else if ('IntersectionObserver' in window) { io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { loop.preload = 'auto'; loop.play().catch(() => { }); } else loop.pause(); }), { threshold: .35 }); io.observe(loop); }
+      if ('IntersectionObserver' in window) { const po = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { loop.poster = loop.dataset.poster; po.disconnect(); } }, { rootMargin: '600px 0px' }); po.observe(loop); } else loop.poster = loop.dataset.poster;
+      if (!calm && 'IntersectionObserver' in window) { io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { loop.preload = 'auto'; loop.play().catch(() => { }); } else loop.pause(); }), { threshold: .35 }); io.observe(loop); }
     }
     /* koptekst krijgt een schaduw zodra je scrolt */
     const top = $('.ln-top', m), onScroll = () => {
