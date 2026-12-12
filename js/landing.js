@@ -326,7 +326,10 @@
         <span class="d1">${Art.obj.appel}</span><span class="d2">${Art.owl('happy', 110)}</span><span class="d3">${Art.obj.bal}</span><span class="d4">${Art.obj.bloem}</span></div>
       <footer class="ln-foot"><div class="ln-in">
         <div class="ln-brand">${Art.owl('happy', 34)}<b>Slimzy<small>spelend leren</small></b></div>
-        <nav><a href="${LOGIN}">Inloggen</a>${TABS_L.filter(t => t[0] !== 'home').map(([k, t]) => `<a href="${tabUrl(k)}">${t}</a>`).join('')}<a href="#/welkom/cadeaubon">Cadeaubon</a><a href="#/welkom/prijs#faq">Veelgestelde vragen</a></nav>
+        <div class="ln-fcols">
+          <nav aria-label="Ontdek"><h4>Ontdek</h4>${TABS_L.map(([k, t]) => `<a href="${tabUrl(k)}">${t}</a>`).join('')}</nav>
+          <nav aria-label="Account"><h4>Account</h4><a href="${NEW}">Gratis proberen</a><a href="${LOGIN}">Inloggen</a><a href="#/welkom/cadeaubon">Cadeaubon</a><a href="#/welkom/prijs#faq">Veelgestelde vragen</a></nav>
+        </div>
         ${typeof Legal !== 'undefined' ? Legal.foot() : ''}
         <small>Voor groep 1 t/m 8 · €${(window.SLIMZY_CONFIG.prijs || {}).ex || '4,99'} per maand excl. btw (€${(window.SLIMZY_CONFIG.prijs || {}).incl || '6,04'} incl. btw), de eerste 7 dagen gratis · Zonder reclame</small></div></footer></div>`;
     {
