@@ -180,6 +180,8 @@
         <div class="ln-groups">${GROUPS.map(([t, d], k) => `<a class="ln-gc" href="#/welkom/groep${[3, 5, 7][k]}" data-groep="${[3, 5, 7][k]}"><span class="ln-gfig">${Art.kid(KIDS[k], 92)}</span><div><b>${t} <i>${ARROW}</i></b><p>${d}</p><span class="ln-play"><i></i>Filmpje en uitleg</span></div></a>`).join('')}</div>
       </div>${wave('w1', 'M0 40 C 240 90 480 90 720 55 C 960 20 1200 0 1440 30 V90 H0Z')}</section>
 
+      ${typeof Demo !== 'undefined' ? Demo.section() : ''}
+
       <section class="ln-blk ln-film" id="lnfilm"><div class="ln-in">
         <div class="ln-ftxt"><h2>Bekijk Slimzy in 30 seconden</h2>
           <p>Geen strijd meer om het oefenen: met Slimzy wil je kind zelf. Kijk hoe het werkt.</p>
@@ -322,7 +324,8 @@
       const open = Scroller.y > 140 && !bijPrijs; stick.classList.toggle('on', open); stick.classList.toggle('weg', !!bijPrijs); $('.ln-yel', stick).tabIndex = open ? 0 : -1;
     };
     const offScroll = Scroller.on(onScroll); onScroll();
-    this.cleanup = () => { offScroll(); if (io) io.disconnect(); if (vid) vid.pause(); };
+    const offDemo = typeof Demo !== 'undefined' ? Demo.mount(m, NEW, this) : () => { };
+    this.cleanup = () => { offScroll(); offDemo(); Speech.stop(); if (io) io.disconnect(); if (vid) vid.pause(); };
   };
 
   /* ---------- inloggen ---------- */
