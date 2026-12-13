@@ -44,6 +44,11 @@ const GroteKaart = (() => {
     <circle cx="50" cy="44" r="10" fill="#fff" ${LN}/><path d="M50 44 V37 M50 44 L55 47" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/><rect x="42" y="60" width="6" height="10" rx="3" fill="${O}"/><rect x="52" y="60" width="6" height="10" rx="3" fill="${O}"/><path d="M44 90 V84 a6 6 0 0 1 12 0 V90Z" fill="#8a5a2b" ${LN} stroke-width="1.8"/>`;
   const VULKAAN = `${schaduw(44)}<path d="M6 90 L38 32 H62 L94 90Z" fill="#b06a4a" ${LN}/><path d="M38 32 Q50 40 62 32 L59 44 Q55 54 51 46 Q47 58 43 46 Q40 50 41 40Z" fill="#ff5a3a" ${LN}/><path d="M66 60 L80 84 M28 66 L20 82" stroke="#8a4a34" stroke-width="3" stroke-linecap="round"/>
     <g fill="#ecebf4" ${LN}><circle cx="48" cy="22" r="8"/><circle cx="58" cy="14" r="6"/><circle cx="49" cy="6" r="4.5"/></g><path d="M8 90 q10 -12 22 0 M70 90 q10 -12 22 0" fill="#4cb63a" ${LN}/>`;
+  const BOOM = (c, hl, vrucht) => `${schaduw(24, 93)}<rect x="44" y="58" width="12" height="34" rx="3" fill="#a0673a" ${LN}/><g fill="${O}"><circle cx="50" cy="38" r="29.5"/><circle cx="29" cy="55" r="19.5"/><circle cx="71" cy="55" r="19.5"/></g>
+    <g fill="${c}"><circle cx="50" cy="38" r="27"/><circle cx="29" cy="55" r="17"/><circle cx="71" cy="55" r="17"/></g><circle cx="40" cy="27" r="10" fill="${hl}"/><circle cx="23" cy="50" r="6" fill="${hl}"/><circle cx="64" cy="46" r="5" fill="${hl}"/>
+    ${vrucht ? `<g fill="${vrucht}" ${LN} stroke-width="1.6"><circle cx="58" cy="30" r="4"/><circle cx="34" cy="44" r="4"/><circle cx="70" cy="58" r="4"/><circle cx="48" cy="52" r="4"/></g>` : ''}`;
+  const DEN = `${schaduw(18)}<rect x="45" y="74" width="10" height="18" rx="2" fill="#8a5a2b" ${LN}/><path d="M50 4 L72 38 H62 L79 60 H65 L84 80 H16 L35 60 H21 L38 38 H28Z" fill="#2f9a4a" ${LN}/><path d="M48 14 L40 30 M42 46 L34 58 M36 66 L28 76" stroke="#5cc46a" stroke-width="3" stroke-linecap="round"/>`;
+  const HEUVEL = `<path d="M2 92 Q12 46 50 38 Q88 46 98 92Z" fill="#76cc48" ${LN}/><path d="M16 72 Q26 52 46 47" stroke="#a8ea6c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M58 90 Q76 74 94 90Z" fill="#5fb53a"/><path d="M30 84 l-2 -6 M33 84 l1 -7 M36 84 l3 -5" stroke="#3f9e2e" stroke-width="2" stroke-linecap="round"/>`;
   /* in de zee */
   const GOLF = (y, x1 = 10, x2 = 90) => { let d = `M${x1} ${y}`; for (let x = x1; x < x2; x += 14) d += ` q3.5 -5 7 0 q3.5 5 7 0`; return `<path d="${d}" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/>`; };
   const SCHIP = `<path d="M8 62 H92 L80 84 Q50 92 20 84Z" fill="#9a5a2e" ${LN}/><path d="M14 70 H86" stroke="#ffd32a" stroke-width="3"/><circle cx="34" cy="76" r="3" fill="${O}"/><circle cx="50" cy="77" r="3" fill="${O}"/><circle cx="66" cy="76" r="3" fill="${O}"/>
@@ -60,11 +65,11 @@ const GroteKaart = (() => {
   const BOOTJE = `<path d="M12 62 H88 Q82 82 50 82 Q18 82 12 62Z" fill="#ff7a59" ${LN}/><path d="M18 68 H82" stroke="#fff" stroke-width="3"/><path d="M60 60 L86 38" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><path d="M84 36 l8 -6 l2 4 l-7 6z" fill="#c98a4b" ${LN} stroke-width="1.8"/>${GOLF(88, 6, 94)}`;
   const KOMPAS = `<circle cx="50" cy="54" r="36" fill="#fff" ${LN} stroke-width="3"/><circle cx="50" cy="54" r="28" fill="#e9f6ff"/><path d="M50 22 V86 M18 54 H82" stroke="#bcd7ea" stroke-width="2"/><path d="M50 24 L57 54 L50 50 L43 54Z" fill="#ff5a5a" ${LN} stroke-width="1.8"/><path d="M50 84 L43 54 L50 58 L57 54Z" fill="#4a7bd8" ${LN} stroke-width="1.8"/><circle cx="50" cy="54" r="4" fill="${O}"/><text x="50" y="14" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="14" fill="${O}">N</text>`;
   const WOLK = `<path d="M18 70 a15 15 0 0 1 6 -29 a22 22 0 0 1 40 -8 a17 17 0 0 1 24 22 a12 12 0 0 1 -4 15Z" fill="#fff" ${LN}/><path d="M24 64 H82" stroke="#d6eefc" stroke-width="5" stroke-linecap="round"/>`;
-  const SC = { palm: PALM, struik: STRUIK, steen: STEEN, bloem: BLOEM, gras: GRAS, vijver: VIJVER, kruis: KRUIS, kist: KIST, piramide: PIRAMIDE, kasteel: KASTEEL, molen: MOLEN, klok: KLOK, vulkaan: VULKAAN,
+  const SC = { palm: PALM, struik: STRUIK, steen: STEEN, bloem: BLOEM, gras: GRAS, vijver: VIJVER, kruis: KRUIS, kist: KIST, piramide: PIRAMIDE, boom: BOOM('#3fae3a', '#6fd352'), boom2: BOOM('#58c43f', '#8fe06a', '#ff7a59'), den: DEN, heuvel: HEUVEL, kasteel: KASTEEL, molen: MOLEN, klok: KLOK, vulkaan: VULKAAN,
     schip: SCHIP, walvis: WALVIS, eilandje: EILANDJE, vuurtoren: VUURTOREN, rots: ROTS, bootje: BOOTJE, kompas: KOMPAS, wolk: WOLK };
   const tekening = k => k === 'vis' || k === 'schildpad' ? Pic(k) : svg(SC[k]);
   const BOUWWERK = { rekenen: 'piramide', taal: 'kasteel', spelling: 'molen', engels: 'klok', wereld: 'vulkaan' };
-  const LAND = [['palm', 74], ['struik', 48], ['palm', 66], ['steen', 40], ['bloem', 40], ['struik', 52], ['palm', 78], ['gras', 32], ['vijver', 70], ['bloem', 36], ['gras', 30], ['steen', 34]];
+  const LAND = [['boom', 64], ['struik', 48], ['heuvel', 110], ['palm', 68], ['bloem', 40], ['boom2', 58], ['steen', 40], ['den', 56], ['gras', 32], ['vijver', 72], ['struik', 52], ['bloem', 36], ['heuvel', 90], ['gras', 30], ['palm', 74]];
   const ZEE = [['schip', 104], ['eilandje', 84], ['walvis', 88], ['rots', 62], ['vuurtoren', 92], ['vis', 40], ['bootje', 60], ['eilandje', 76], ['schildpad', 46], ['rots', 54]];
   let S = null;
 
@@ -136,7 +141,7 @@ const GroteKaart = (() => {
     const bijPad = (x1, x2, y1, y2, c) => { for (let i = eerste(y1 - c); i < pp.length && pp[i][1] <= y2 + c; i++) if (pp[i][0] > x1 - c && pp[i][0] < x2 + c) return true; return false; };
 
     /* de eilanden: een klein eiland met Spellen bovenaan, daaronder een breed eiland per wereld, met baaien en kapen */
-    const FULL = D + 74;
+    const FULL = D + 74 + (W > 700 ? 90 : 0);
     const isl = [{ yT: spY - 80, yB: spY + 80, F: 96, b: .4, in: [mid, spY] }];
     for (let i = worlds.length - 1; i >= 0; i--) { const w = worlds[i], ns = w.nodes; isl.push({ w, yT: w.yT, yB: w.yB, F: FULL, b: 1, in: ns.length ? [ns[0].x, ns[0].y] : [mid, w.yB], uit: ns.length ? [ns[ns.length - 1].x, ns[ns.length - 1].y] : [mid, w.yT] }); }
     isl.forEach((I, k) => {
@@ -157,7 +162,7 @@ const GroteKaart = (() => {
     const vrij = [], LW = D - 8;
     all.forEach(n => {
       const lw = Math.min(LW, n.t.name.length * 6.4 + 20);
-      vrij.push([n.x - 42, n.y - 68, n.x + 42, n.y + 40], [n.x - lw / 2, n.y + 36, n.x + lw / 2, n.y + (n.t.name.length * 6.4 + 20 > LW ? 90 : 72)]);
+      vrij.push([n.x - 48, n.y - 60, n.x + 48, n.y + 36], [n.x - lw / 2, n.y + 36, n.x + lw / 2, n.y + (n.t.name.length * 6.4 + 20 > LW ? 90 : 72)]);
     });
     if (ik) vrij.push([ik.x - 34, ik.y - 124, ik.x + 34, ik.y - 40]);
     worlds.forEach(w => vrij.push([W / 2 - 120, w.bordTop - 8, W / 2 + 120, w.bordTop + 86]));
@@ -182,6 +187,15 @@ const GroteKaart = (() => {
     isl.forEach(I => {
       if (!I.w) { zet('kist', 44, I.yT, I.yB, true, 60); zet('palm', 62, I.yT, I.yB, true, 60); return; }
       if (BOUWWERK[I.w.s.id]) zet(BOUWWERK[I.w.s.id], W > 700 ? 104 : 84, I.yT + 30, I.yB - 20, true, 300);
+      /* dicht bos langs de kust: bomen, palmen en dennen die over elkaar heen staan */
+      const bos = [];
+      for (let y = I.yT + 30; y < I.yB - 8; y += W > 700 ? 17 : 20) for (const zij of [-1, 1]) {
+        const o = rij(I, y), rand = zij < 0 ? o.l : o.r, s = Math.round((W > 700 ? 54 : 46) + r() * 18), diep = 4 + r() * (W > 700 ? 120 : 56);
+        const cx = rand - zij * (diep + s * .3), x = cx - s / 2, top = y - s, lichaam = [x + s * .22, top + s * .25, x + s * .78, y];
+        if (botst(lichaam, 2) || bijPad(lichaam[0], lichaam[2], lichaam[1], lichaam[3], 18) || !opGras(cx, y - 4)) continue;
+        const kk = r(); bos.push({ kind: kk < .42 ? 'boom' : kk < .7 ? 'palm' : kk < .86 ? 'den' : 'boom2', x, y: top, s, hr: 1, lichaam });
+      }
+      bos.forEach(b => { items.push(b); vrij.push(b.lichaam); });
       const n = Math.round((I.yB - I.yT) / 46 * (W > 700 ? 1.5 : 1));
       for (let k = 0; k < n; k++) { const [kind, s] = LAND[li++ % LAND.length], band = (I.yB - I.yT) / n; zet(kind, W > 700 ? s : Math.round(s * .9), I.yT + band * k - 40, I.yT + band * (k + 1) + 40, true); }
     });
@@ -192,7 +206,12 @@ const GroteKaart = (() => {
     const wolken = [[-34, -18, 150], [W * .42, 6, 120], [W - 120, -26, 160], [-50, H - 96, 170], [W - 130, H - 84, 170]];
     if (W > 700) wolken.push([W * .2, 30, 110], [W * .7, 24, 130]);
     const wolk = ([x, y, s]) => `<i class="gk2-sc gk2-wolk" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${s}px;height:${(s * .7).toFixed(0)}px">${tekening('wolk')}</i>`;
-    const tek = items.sort((a, b) => (a.y + a.s * a.hr) - (b.y + b.s * b.hr)).map(it => `<i class="gk2-sc ${['vis', 'schildpad', 'walvis', 'schip', 'bootje'].includes(it.kind) ? 'dobber' : ''}" style="left:${it.x.toFixed(0)}px;top:${it.y.toFixed(0)}px;width:${it.s}px;height:${(it.s * it.hr).toFixed(0)}px">${tekening(it.kind)}</i>`).join('');
+    const DOBBER = ['vis', 'schildpad', 'walvis', 'schip', 'bootje'];
+    items.sort((a, b) => (a.y + a.s * a.hr) - (b.y + b.s * b.hr));
+    const gebruikt = [...new Set(items.filter(it => !DOBBER.includes(it.kind)).map(it => it.kind))];
+    const symbolen = gebruikt.map(k => `<symbol id="gk2s-${k}" viewBox="0 0 100 100" overflow="visible">${SC[k]}</symbol>`).join('');
+    const inSvg = items.filter(it => !DOBBER.includes(it.kind)).map(it => `<use href="#gk2s-${it.kind}" x="${it.x.toFixed(0)}" y="${it.y.toFixed(0)}" width="${it.s}" height="${it.s}"/>`).join('');
+    const tek = items.filter(it => DOBBER.includes(it.kind)).map(it => `<i class="gk2-sc dobber" style="left:${it.x.toFixed(0)}px;top:${it.y.toFixed(0)}px;width:${it.s}px;height:${it.s}px">${tekening(it.kind)}</i>`).join('');
 
     /* bruggetjes tussen de eilanden, van de laatste les van het ene eiland naar de eerste van het volgende */
     const brug = (boven, onder) => {
@@ -207,8 +226,14 @@ const GroteKaart = (() => {
         ${[-1, 1].flatMap(a => [-1, 1].map(b => `<circle cx="${a * 20}" cy="${(b * (len / 2 + 2)).toFixed(1)}" r="5" fill="#8a5a2b" stroke="${O}" stroke-width="2"/>`)).join('')}</g>`;
     };
     const bruggen = isl.slice(1).map((I, k) => brug(isl[k], I)).join('');
-    const eilanden = isl.map(I => `<path d="${I.d}" fill="#8fe7f3" stroke="#8fe7f3" stroke-width="74"/>`).join('') + isl.map(I => `<path d="${I.d}" fill="none" stroke="#c6f5fb" stroke-width="46"/>`).join('')
-      + isl.map(I => `<path d="${I.d}" fill="url(#gk2gras)" stroke="#ffe28f" stroke-width="30"/>`).join('');
+    const vlekken = isl.map(I => { let o = ''; const n = Math.round((I.yB - I.yT) / 60); for (let k = 0; k < n; k++) { const y = I.yT + r() * (I.yB - I.yT), q = rij(I, y), x = q.l + r() * (q.r - q.l), licht = r() < .6;
+      o += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(30 + r() * 60).toFixed(0)}" ry="${(16 + r() * 26).toFixed(0)}" fill="${licht ? '#b6f07c' : '#57b538'}" opacity="${licht ? .5 : .3}"/>`; } return o; }).join('');
+    const eilanden = isl.map(I => `<path d="${I.d}" fill="#8fe7f3" stroke="#8fe7f3" stroke-width="78"/>`).join('') + isl.map(I => `<path d="${I.d}" fill="none" stroke="#c6f5fb" stroke-width="50"/>`).join('')
+      + isl.map(I => `<path d="${I.d}" fill="none" stroke="#fff" stroke-width="38" opacity=".85"/>`).join('') + isl.map(I => `<path d="${I.d}" fill="url(#gk2gras)"/>`).join('')
+      + `<g clip-path="url(#gk2land)">${isl.map(I => `<path d="${I.d}" fill="url(#gk2gp)"/>`).join('')}${vlekken}${isl.map(I => `<path d="${I.d}" fill="none" stroke="#2f8a2c" stroke-width="80" opacity=".22"/><path d="${I.d}" fill="none" stroke="#4fae34" stroke-width="38"/>`).join('')}</g>`
+      + isl.map(I => `<path d="${I.d}" fill="none" stroke="#ffe28f" stroke-width="30"/>`).join('');
+    /* open plekjes van zand onder elke les */
+    const plekjes = all.map(n => `<ellipse cx="${n.x.toFixed(1)}" cy="${(n.y + 10).toFixed(1)}" rx="${n.nu ? 50 : 44}" ry="${n.nu ? 30 : 26}" fill="#ecd49a" stroke="#c9a35e" stroke-width="3"/>`).join('');
 
     const bord = w => `<div class="gk2-bord" style="top:${w.bordTop}px;--c:${w.s.color};--d:${shade(w.s.color, -45)}"><i>${Art.icons[w.s.id]}</i><span><b>${esc(w.s.name)}</b><small>${STER('#ffd32a')}${w.got} / ${w.max}</small></span></div>`;
     const knop = n => {
@@ -222,11 +247,14 @@ const GroteKaart = (() => {
     const d = lijn(pts);
     const html = `<svg class="gk2-pad" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
         <defs><radialGradient id="gk2gras" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#a8ea6c"/><stop offset=".75" stop-color="#7fd64c"/><stop offset="1" stop-color="#5fbf3a"/></radialGradient>
-          <clipPath id="gk2land">${isl.map(I => `<path d="${I.d}"/>`).join('')}</clipPath></defs>
+          <pattern id="gk2gp" width="46" height="38" patternUnits="userSpaceOnUse"><path d="M8 14 l-2 -6 M10 14 l1 -7 M12 14 l3 -5 M30 33 l-2 -6 M32 33 l1 -7 M34 33 l3 -5" stroke="#3f9e2e" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".5"/></pattern>
+          ${symbolen}<clipPath id="gk2land">${isl.map(I => `<path d="${I.d}"/>`).join('')}</clipPath></defs>
         ${eilanden}
-        <g clip-path="url(#gk2land)"><path d="${d}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="20" stroke-linecap="round"/>
-        <path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="15 12" stroke-linecap="round"/></g>
-        ${bruggen}</svg>
+        <g clip-path="url(#gk2land)"><path d="${d}" fill="none" stroke="#c9a35e" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="${d}" fill="none" stroke="#ecd49a" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="${d}" fill="none" stroke="#d6b574" stroke-width="4.5" stroke-dasharray="1 15" stroke-linecap="round" transform="translate(-5 2)"/>
+        <path d="${d}" fill="none" stroke="#fff6d8" stroke-width="3" stroke-dasharray="1 21" stroke-linecap="round" transform="translate(5 -2)"/></g>
+        ${plekjes}${bruggen}${inSvg}</svg>
       ${tek}${wolken.map(wolk).join('')}${worlds.map(bord).join('')}
       <div class="gk2-start" style="left:${mid}px;top:${H - 40}px">${Art.owl('happy', 70)}<span>Start</span></div>
       <a class="gk2-eind" href="#/games" draggable="false" style="left:${mid}px;top:${spY}px"><i>${Art.icons.spellen}</i><span>Spellen</span></a>

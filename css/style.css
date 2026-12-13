@@ -4733,3 +4733,14 @@ body.gk-on { overflow: hidden; }
 .gk2-ik.o { --tx: -27px; }
 .gk2-naam.o { padding: 3px 7px; font-size: .68rem; overflow-wrap: normal; word-break: normal; -webkit-hyphens: auto; hyphens: auto; }
 body.gk-on #toast { z-index: 500; }
+.gk2-b { left: -29px; top: -29px; width: 58px; height: 58px; box-shadow: 0 6px 0 var(--d), 0 10px 0 rgba(60, 40, 10, .18), inset 0 -5px 0 rgba(0, 0, 0, .12); }
+.gk2-b::before { left: 11px; top: 7px; width: 18px; height: 9px; }
+.gk2-b b { font-size: 1.45rem; }
+.gk2-b svg { width: 26px; height: 26px; }
+.gk2-n.nu .gk2-b { left: -34px; top: -34px; width: 68px; height: 68px; }
+.gk2-n.nu .gk2-b b { font-size: 1.75rem; }
+.gk2-n.nu::before { left: -44px; top: -44px; width: 88px; height: 88px; }
+.gk2-st { top: -56px; }
+.gk2-naam.o { top: 40px; background: rgba(255, 255, 255, .96); box-shadow: 0 2px 0 rgba(60, 40, 10, .25); }
+.gk2-n.nu .gk2-naam.o { top: 46px; }
+.gk2-n.dicht .gk2-naam { opacity: .85; }
