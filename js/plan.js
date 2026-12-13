@@ -130,11 +130,12 @@ function parentTabs(m) {
   const h3 = k => { const e = k.querySelector(':scope > h3'); return e ? e.textContent : ''; };
   const byH = txt => kids.find(k => k.classList.contains('panel') && h3(k).startsWith(txt));
   const sets = byH('Instellingen'); if (!sets) return;
-  const TABS = [['overzicht', 'Overzicht', 'trofee'], ['leren', 'Leren', 'toets'], ['regels', 'Afspraken', 'klok'], ['instellingen', 'Instellingen', 'slot']];
+  const TABS = [['overzicht', 'Overzicht', 'trofee'], ...(typeof Rapport !== 'undefined' ? [['rapport', 'Rapport', 'logboek']] : []), ['leren', 'Leren', 'toets'], ['regels', 'Afspraken', 'klok'], ['instellingen', 'Instellingen', 'slot']];
   const SS = 'slimzy-ptab', cur = TABS.some(t => t[0] === sessionStorage.getItem(SS)) ? sessionStorage.getItem(SS) : 'overzicht';
   const nav = h(`<div class="pt-tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button role="tab" data-pt="${k}" class="${k === cur ? 'on' : ''}" aria-selected="${k === cur}"><i>${Ico.mini(ic)}</i><span>${l}</span></button>`).join('')}</div>`);
   const panes = Object.fromEntries(TABS.map(([k]) => [k, h(`<div class="pt-pane" data-pane="${k}"${k === cur ? '' : ' hidden'}></div>`)]));
   const put = (k, el) => { if (el) panes[k].appendChild(el); };
+  const showRap = k => { const pr = panes.rapport; if (k === 'rapport' && pr && !pr.dataset.done) { pr.dataset.done = 1; try { Rapport.render(pr); } catch (e) { console.error(e); } } };
   /* overzicht */
   put('overzicht', m.querySelector('.kpi-row')); put('overzicht', m.querySelector('.week-rep')); put('overzicht', byH('Activiteit'));
   /* leren */
@@ -178,5 +179,12 @@ function parentTabs(m) {
     sessionStorage.setItem(SS, b.dataset.pt); Sound.click();
     nav.querySelectorAll('[data-pt]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
     Object.entries(panes).forEach(([k, p]) => { p.hidden = k !== b.dataset.pt; });
+    showRap(b.dataset.pt);
   });
+  showRap(cur);
+  if (panes.rapport) {
+    const go = h(`<button class="btn block pt-torap">${Ico.mini('logboek')} Bekijk het volledige rapport</button>`);
+    go.onclick = () => { const t = nav.querySelector('[data-pt="rapport"]'); if (t) { t.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+    const kpi = panes.overzicht.querySelector('.kpi-row'); if (kpi) kpi.after(go); else panes.overzicht.prepend(go);
+  }
 }
