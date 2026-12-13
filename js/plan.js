@@ -160,7 +160,8 @@ function parentTabs(m) {
   if (split > 0) { list.appendChild(fold('Naam en groep', nodes.slice(0, split))); list.appendChild(fold('Geluid en voorleesstem', nodes.slice(split + 1, firstSec))); nodes[split].hidden = true; }
   nodes.slice(firstSec).forEach(n => {
     if (n.nodeType !== 1 || !n.classList.contains('set-sec')) return;
-    const t = ((n.querySelector('h4') || {}).textContent || 'Instelling').trim();
+    const hd = n.querySelector('h4'), hc = hd && hd.cloneNode(true); if (hc) hc.querySelectorAll('svg').forEach(s => s.remove());
+    const t = ((hc || {}).textContent || 'Instelling').trim();
     list.appendChild(fold(t, [n], n.classList.contains('danger-zone') ? 'danger' : ''));
   });
   sets.textContent = ''; sets.classList.add('pt-sets'); sets.appendChild(list); put('instellingen', sets);
