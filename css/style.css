@@ -4746,3 +4746,6 @@ body.gk-on #toast { z-index: 500; }
 .gk2-n.dicht .gk2-naam { opacity: .85; }
 body.gk-on .coach { display: none; }
 .gk2.meteen { transition: none; }
+/* de grote kaart ligt bij het wisselen van scherm altijd bovenop en beweegt niet mee */
+.gk2 { view-transition-name: grotekaart; }
+::view-transition-group(grotekaart), ::view-transition-old(grotekaart), ::view-transition-new(grotekaart) { animation: none; }
