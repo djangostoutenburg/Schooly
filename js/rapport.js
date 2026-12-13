@@ -356,8 +356,13 @@ const Rapport = (() => {
         const r = await fetch(`https://europe-west1-${pid}.cloudfunctions.net/weekmailTest`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: {} }) });
         const j = await r.json().catch(() => ({}));
         if (r.ok) toast(`Proefmail verstuurd naar ${(j.result || {}).to || 'je e-mailadres'}`, 4000);
-        else toast(r.status === 429 || /RESOURCE_EXHAUSTED/.test(JSON.stringify(j)) ? 'Wacht een minuutje en probeer het opnieuw' : 'De mailfunctie staat nog niet online', 4000);
-      } catch (x) { toast('De mailfunctie staat nog niet online', 4000); }
+        else {
+          const msg = (j.error || {}).message || '';
+          toast(r.status === 404 ? 'De mailfunctie is nog niet geïnstalleerd op de server (firebase deploy --only functions)'
+            : r.status === 429 || /RESOURCE_EXHAUSTED/.test(JSON.stringify(j)) ? 'Wacht een minuutje en probeer het opnieuw'
+            : msg ? 'Proefmail lukt niet: ' + msg : `Proefmail lukt niet (foutcode ${r.status})`, 7000);
+        }
+      } catch (x) { toast('De mailfunctie is nog niet bereikbaar. Staat hij al online (firebase deploy --only functions)?', 7000); }
       setTimeout(() => { b.disabled = false; }, 4000);
     };
   };

@@ -181,7 +181,9 @@ exports.weekmailTest = onCall({ region: REGIO, secrets: [MAIL_KEY] }, async (req
   const snap = await db.doc('app_data/' + uid).get(), data = snap.exists ? JSON.parse(snap.data().data || 'null') : null;
   if (!data) throw new HttpsError('failed-precondition', 'Nog geen gegevens opgeslagen');
   await log.set({ op: Date.now() });
-  await verstuur(to, maakMail(data, uid, await geheim()));
+  if (!MAIL_KEY.value()) throw new HttpsError('failed-precondition', 'De Resend-sleutel (MAIL_KEY) ontbreekt');
+  try { await verstuur(to, maakMail(data, uid, await geheim())); }
+  catch (e) { console.error('weekmailTest', e.message); throw new HttpsError('internal', 'Resend weigert de mail: ' + String(e.message || e).slice(0, 160)); }
   return { ok: true, to };
 });
 
