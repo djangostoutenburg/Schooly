@@ -35,11 +35,13 @@ const Rapport = (() => {
   const plain = html => { const d = document.createElement('div'); d.innerHTML = String(html || '').replace(/<br\s*\/?>/gi, ' ').replace(/<\/(div|p|li)>/gi, ' '); return d.textContent.replace(/\s+/g, ' ').trim(); };
   const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
   const tipA = t => ` data-tip="${esc(t)}" tabindex="0"`;
+  const arr = up => `<svg class="rp-arr" viewBox="0 0 10 10" aria-hidden="true"><path d="${up ? 'M5 1.5 L9 7.5 H1Z' : 'M5 8.5 L9 2.5 H1Z'}"/></svg>`;
   const delta = (a, b, unit = '') => {
     if (a == null || b == null) return '';
-    const d = a - b; if (!d) return `<em class="rp-d gelijk">gelijk</em>`;
-    return `<em class="rp-d ${d > 0 ? 'op' : 'neer'}">${d > 0 ? '+' : '−'}${Math.abs(d)}${unit}</em>`;
+    const d = a - b; if (!d) return `<span class="rp-cmp gelijk" title="Gelijk aan de periode ervoor">=</span>`;
+    return `<span class="rp-cmp ${d > 0 ? 'op' : 'neer'}" title="Vergeleken met de periode ervoor">${arr(d > 0)}${Math.abs(d)}${unit}</span>`;
   };
+  const V = { top: { w: 'Uitstekend', c: 'top' }, goed: { w: 'Goed', c: 'goed' }, vold: { w: 'Voldoende', c: 'vold' }, matig: { w: 'Aandacht', c: 'matig' }, none: { w: 'Geen oordeel', c: 'none' } };
 
   /* ---------- rekenwerk ---------- */
   function range(p, n) {
@@ -154,16 +156,22 @@ const Rapport = (() => {
       : weeks(p, n === 90 || !n ? Math.min(n ? 13 : 26, Math.max(4, Math.ceil(dates.length / 7))) : 13).map(w => ({ ...w, tip: `week van ${w.lab}` }));
     const every = Math.ceil(items.length / 8);
 
-    /* samenvatting in woorden */
-    const zin = [];
-    if (!A.q) zin.push(`${name} heeft in ${perTxt} nog niet geoefend.`);
+    /* beoordelingen (zoals op een schoolrapport) */
+    const weeksN = Math.max(1, dates.length / 7), perWeek = A.act / weeksN;
+    const inzet = !A.act ? V.none : perWeek >= 4.5 ? V.top : perWeek >= 3 ? V.goed : perWeek >= 1.5 ? V.vold : V.matig;
+    const res = A.q < 20 ? V.none : acc >= 85 ? V.top : acc >= 72 ? V.goed : acc >= 58 ? V.vold : V.matig;
+    const bAcc = B && B.q >= 20 ? pc(B.r, B.q) : null, dAcc = bAcc != null && A.q >= 20 ? acc - bAcc : null;
+    const groei = dAcc == null ? V.none : dAcc >= 4 ? { ...V.top, w: 'Vooruit' } : dAcc <= -6 ? { ...V.matig, w: 'Iets terug' } : { ...V.goed, w: 'Stabiel' };
+    const vakS = x => x.q < 10 ? V.none : x.acc >= 85 ? V.top : x.acc >= 72 ? V.goed : x.acc >= 58 ? V.vold : V.matig;
+    const badge = v => `<span class="rp-cijfer ${v.c}">${v.w}</span>`;
+
+    /* opmerking van Olli, kort en gewoon geschreven */
+    const best = subj.filter(x => x.q >= 10).sort((a, b) => b.acc - a.acc)[0], zin = [];
+    if (!A.q) zin.push(`${name} heeft in deze periode niet geoefend. Een kwartiertje per dag is al genoeg om bij te blijven.`);
     else {
-      zin.push(`${name} oefende in ${perTxt} op <b>${A.act} ${A.act === 1 ? 'dag' : 'dagen'}</b> en maakte <b>${A.q} vragen</b>, waarvan <b>${acc}%</b> goed.`);
-      if (B && B.q) { const d = A.q - B.q; zin.push(d > 0 ? `Dat is <b>${d} vragen meer</b> dan in de periode ervoor.` : d < 0 ? `Dat is <b>${-d} vragen minder</b> dan in de periode ervoor.` : 'Evenveel als in de periode ervoor.'); const da = acc - pc(B.r, B.q); if (Math.abs(da) >= 3) zin.push(da > 0 ? `Het percentage goed ging <b>${da} punten omhoog</b>.` : `Het percentage goed ging <b>${-da} punten omlaag</b>; misschien was de stof moeilijker.`); }
-      const topS = subj.filter(x => x.q).sort((a, b) => b.q - a.q)[0]; if (topS) zin.push(`Het meest geoefend: <b>${topS.s.name}</b> (${topS.q} vragen).`);
-      const hMax = A.h.indexOf(Math.max(...A.h)); if (A.h[hMax]) zin.push(`Meestal geoefend rond <b>${hMax}.00 uur</b>.`);
-      if (strong[0]) zin.push(`Sterk in <b>${strong[0].t.name}</b> (${strong[0].acc}% goed).`);
-      if (weak[0]) zin.push(`Extra aandacht kan naar <b>${weak[0].t.name}</b> (${weak[0].acc}% goed).`);
+      zin.push(inzet === V.top ? `${name} heeft heel trouw geoefend, bijna elke dag.` : inzet === V.goed ? `${name} oefent regelmatig. Fijn om te zien!` : `${name} heeft af en toe geoefend. Wat vaker een korte ronde helpt meer dan af en toe een lange.`);
+      if (best) zin.push(`${best.s.name} gaat het best${strong[0] && strong[0].s.id === best.s.id ? `, met als uitschieter ${strong[0].t.name} (${strong[0].acc}% goed)` : ''}.`);
+      zin.push(weak[0] ? `Bij ${weak[0].t.name} (${weak[0].s.name}) gaat nog veel mis. Samen een paar keer oefenen maakt echt verschil.` : 'Er zijn geen onderwerpen die achterblijven.');
     }
 
     /* fouten */
@@ -179,99 +187,106 @@ const Rapport = (() => {
     const totStars = Object.values(p.stars || {}).reduce((a, b) => a + b, 0);
     const useDays = dates.filter(d => (p.days[d] || {}).u), avgUse = useDays.length ? Math.round(useDays.reduce((a, d) => a + p.days[d].u, 0) / useDays.length / 60) : 0;
     const overLim = p.limit ? useDays.filter(d => p.days[d].u / 60 >= p.limit).length : 0;
-    const totRounds = Object.values(p.stats || {}).reduce((a, s) => a + (s.n || 0), 0), logCovers = n && log.length && log[log.length - 1].ts <= Date.now() - n * 864e5, perRounds = logCovers ? log.filter(l => l.ts >= Date.now() - n * 864e5).length : totRounds;
+    const totRounds = Object.values(p.stats || {}).reduce((a, s) => a + (s.n || 0), 0);
+
+    const sec = (ic, c, title, sub, body, cls = '') => `<section class="panel rp-sec ${cls}"><header class="rs-h"><i class="rs-ic" style="--c:${c}">${ic}</i><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div></header>${body}</section>`;
+    const stat = (v, l, cmp) => `<div class="rc-stat"><b>${v}</b><span>${l}</span>${cmp || ''}</div>`;
+    const prd = n ? `${nlDate(dates[0], { day: 'numeric', month: 'long' })} – ${nlDate(today(), { day: 'numeric', month: 'long' })}` : `sinds ${nlDate(dates[0], { day: 'numeric', month: 'long', year: 'numeric' })}`;
 
     el.innerHTML = `<div class="rp-root">
-      <div class="panel rp-top">
-        <div class="rp-title"><div><h3>Rapport van ${name}</h3><p class="muted">${grpName(p.group)} · ${n ? `${nlDate(dates[0])} t/m ${nlDate(today())}` : `sinds ${nlDate(dates[0], { day: 'numeric', month: 'long', year: 'numeric' })}`}</p></div>
-          <button class="btn" id="rpprint">${Ico.mini('bord')} Afdrukken</button></div>
-        <div class="chips rp-per" role="radiogroup" aria-label="Periode">${PER.map(([v, l]) => `<button role="radio" aria-checked="${v === n}" data-n="${v}" class="chipbtn ${v === n ? 'on' : ''}">${l}</button>`).join('')}</div>
-      </div>
-
-      <div class="rp-kpis">
-        <div class="kpi panel"><b>${A.q}</b><small>vragen</small>${delta(A.q, B && B.q)}</div>
-        <div class="kpi panel"><b>${acc == null ? '–' : acc + '%'}</b><small>goed</small>${A.q && B && B.q ? delta(acc, pc(B.r, B.q), ' pt') : ''}</div>
-        <div class="kpi panel"><b>${mins(A.t)}</b><small>min oefenen</small>${delta(mins(A.t), B && mins(B.t))}</div>
-        <div class="kpi panel"><b>${A.act}</b><small>dagen actief${n ? ` van ${n}` : ''}</small></div>
-        <div class="kpi panel"><b>${perRounds}</b><small>${logCovers || !n ? 'rondes' : 'rondes in totaal'}</small></div>
-        <div class="kpi panel"><b>${A.act ? Math.round(A.q / A.act) : 0}</b><small>vragen per oefendag</small></div>
-        <div class="kpi panel"><b>${st.cur}</b><small>dagen op rij nu</small></div>
-        <div class="kpi panel"><b>${st.best}</b><small>record dagen op rij</small></div>
-      </div>
-
-      <div class="panel rp-sum"><h3>In het kort</h3><p>${zin.join(' ')}</p>
-        ${A.best ? `<p class="muted">Drukste dag: ${nlDate(A.best[0], { weekday: 'long', day: 'numeric', month: 'long' })} met ${A.best[1]} vragen.</p>` : ''}</div>
-
-      <div class="panel"><h3>Wanneer wordt er geoefend?</h3><p class="muted">De laatste 12 weken. Hoe donkerder, hoe meer vragen die dag. Tik op een vakje voor details.</p>${heat(p)}</div>
-
-      <div class="panel"><h3>Hoeveel ${daily ? 'per dag' : 'per week'}</h3>${barsStack(items, { every })}</div>
-      <div class="panel"><h3>Hoe goed ${daily ? 'per dag' : 'per week'}</h3><p class="muted">Alleen ${daily ? 'dagen' : 'weken'} met minstens 3 vragen.</p>${items.some(x => x.q >= 3) ? lineAcc(items, every, (el.clientWidth || 400) - 44) : '<p class="muted">Nog te weinig gegevens.</p>'}</div>
-
-      <div class="rp-two">
-        <div class="panel"><h3>Tijdstip</h3>${A.h.some(Boolean) ? colsSimple(A.h.slice(6, 23), A.h.slice(6, 23).map((_, i) => (i + 6) % 3 === 0 ? i + 6 : ''), A.h.slice(6, 23).map((v, i) => `${i + 6}.00 – ${i + 7}.00 uur: ${v} vragen`), 'rp-uur') + (A.h.slice(0, 6).concat(A.h.slice(23)).some(Boolean) ? `<p class="muted">Ook ${A.h.slice(0, 6).concat(A.h.slice(23)).reduce((a, b) => a + b, 0)} vragen tussen 23.00 en 6.00 uur.</p>` : '') : '<p class="muted">Vanaf nu wordt bijgehouden op welk uur er geoefend wordt.</p>'}</div>
-        <div class="panel"><h3>Dag van de week</h3>${colsSimple(A.wd, WD, A.wd.map((v, i) => `${WD[i]}: ${v} vragen`), 'rp-wd')}</div>
-      </div>
-
-      <div class="panel"><h3>Per vak</h3><div class="rp-vakken">${subj.map(x => `<div class="rp-vak" style="--c:${x.s.color}">
-        <div class="rv-top"><b><i class="rv-dot"></i>${x.s.name}</b><span>${x.acc == null ? '–' : x.acc + '%'} goed ${delta(x.acc, x.prev, ' pt')}</span></div>
-        <div class="rv-bar"${tipA(`${x.s.name}: ${x.stars} van de ${x.max} sterren`)}><i style="width:${x.max ? x.stars / x.max * 100 : 0}%"></i></div>
-        <ul><li><b>${x.q}</b> vragen in deze periode</li><li><b>${x.done}</b> van ${x.ts.length} onderwerpen geoefend</li><li><b>${x.stars}</b> van ${x.max} sterren, <b>${x.three}</b> keer 3 sterren</li><li><b>${dur(x.secs)}</b> geoefend in totaal</li></ul>
-        ${x.todo.length ? `<details><summary>Nog niet geoefend (${x.todo.length})</summary><p>${x.todo.map(t => t.name).join(', ')}</p></details>` : `<p class="rv-ok">${Ico.mini('check')} Alle onderwerpen geoefend</p>`}</div>`).join('')}</div></div>
-
-      <div class="rp-two">
-        <div class="panel rp-good"><h3>${Ico.mini('trofee')} Gaat goed</h3>${strong.length ? `<ol>${strong.map(x => `<li><span>${x.t.name}<small>${x.s.name}</small></span><b>${x.acc}%</b></li>`).join('')}</ol>` : '<p class="muted">Nog te weinig geoefend (minstens 6 vragen per onderwerp).</p>'}</div>
-        <div class="panel rp-hard"><h3>${Ico.mini('doel')} Verdient aandacht</h3>${weak.length ? `<ol>${weak.map(x => `<li><span>${x.t.name}<small>${x.s.name}</small></span><b>${x.acc}%</b></li>`).join('')}</ol><p class="muted">Tip: zet er een weekdoel op bij Afspraken.</p>` : '<p class="muted">Niets opvallends. Mooi zo!</p>'}</div>
-      </div>
-
-      <div class="panel"><h3>Alle onderwerpen</h3>
-        <div class="chips rp-vf">${['alle', ...subj.map(x => x.s.id)].map(v => `<button data-v="${v}" class="chipbtn ${v === 'alle' ? 'on' : ''}">${v === 'alle' ? 'Alle vakken' : SUBJECTS.find(s => s.id === v).name}</button>`).join('')}</div>
-        <div class="scroll"><table class="tbl rp-tbl"><thead><tr>${[['name', 'Onderwerp'], ['q', 'Vragen'], ['acc', 'Goed'], ...(n ? [['d', 'Verschil']] : []), ['lvl', 'Niveau'], ['stars', 'Sterren'], ['rounds', 'Rondes'], ['last', 'Laatst']].map(([k, l]) => `<th data-k="${k}" tabindex="0">${l}</th>`).join('')}</tr></thead><tbody></tbody></table></div>
-        <p class="muted">Tik op een kolom om te sorteren. Niveau 1 tot 3 stijgt vanzelf als het goed gaat. Verschil = percentage goed vergeleken met de periode ervoor.</p></div>
-
-      <div class="panel"><h3>Fouten die terugkomen</h3>
-        ${mis.length ? `<p>${name} heeft <b>${mis.length}</b> ${mis.length === 1 ? 'vraag' : 'vragen'} om opnieuw te oefenen${dueNow ? `, waarvan <b>${dueNow}</b> vandaag` : ''}. Een fout komt terug na 1, 3 en 7 dagen; na drie keer goed is hij weg.</p>
-          <div class="rp-tags">${misTop.map(([t, c]) => `<span>${TOPIC[t].name} <b>${c}</b></span>`).join('')}</div>
-          <details class="rp-fold"><summary>Bekijk de vragen (${Math.min(mis.length, 20)})</summary><ul class="rp-mis">${mis.slice(0, 20).map(x => { const q = cut(plain(x.q.q), 110), a = x.q.answer != null ? cut(plain(x.q.answer), 40) : ''; const due = x.due - dayNo(); return `<li><small>${TOPIC[x.tid] ? TOPIC[x.tid].name : ''} · ${due <= 0 ? 'vandaag' : due === 1 ? 'morgen' : `over ${due} dagen`} · stap ${(x.box || 0) + 1} van 4</small><span>${esc(q) || 'Vraag met plaatje'}</span>${a ? `<em>Goed antwoord: ${esc(a)}</em>` : ''}</li>`; }).join('')}</ul></details>` : `<p class="muted">Er staan geen fouten klaar om te herhalen.</p>`}</div>
-
-      <div class="panel"><h3>Laatste rondes</h3>
-        ${log.length ? `<div class="scroll"><table class="tbl rp-log"><thead><tr><th>Wanneer</th><th>Wat</th><th>Score</th><th>Tijd</th><th>Sterren</th></tr></thead><tbody>${log.slice(0, 30).map(l => `<tr><td>${new Date(l.ts).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${l.tid && TOPIC[l.tid] ? TOPIC[l.tid].name : ''}${l.m !== 'les' || !l.tid ? `<small> ${MODE[l.m] || l.m}</small>` : ''}</td><td>${l.r}/${l.n} <small>(${pc(l.r, l.n)}%)</small></td><td>${Slim.mmss(l.s * 1000)}</td><td class="rp-st">${l.st == null ? '–' : l.st ? Ico.mini('ster').repeat(l.st) : '0'}</td></tr>`).join('')}</tbody></table></div>`
-          : `<p class="muted">Vanaf nu komt hier elke ronde te staan, met score, tijd en sterren. In totaal zijn er al ${totRounds} rondes gespeeld.</p>`}</div>
-
-      <div class="panel"><h3>Toetstraining</h3>
-        ${toets.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Datum</th><th>Score</th><th>Goed</th><th>Tijd</th><th>Per vak</th></tr></thead><tbody>${toets.map(x => `<tr><td>${nlDate(x.d)}</td><td>${x.r}/${x.n}</td><td>${pc(x.r, x.n)}%</td><td>${Slim.mmss((x.secs || 0) * 1000)}</td><td class="rp-per-vak">${Object.entries(x.per || {}).map(([s, [r, q]]) => `<span>${(SUBJECTS.find(v => v.id === s) || { name: s }).name} ${r}/${q}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table></div>`
-          : '<p class="muted">Nog geen toetstraining gemaakt.</p>'}
-        ${dst.length ? `<h4>Doorstroomtoets (oefening)</h4><div class="scroll"><table class="tbl"><thead><tr><th>Datum</th><th>Totaal</th><th>Advies (indicatie)</th>${DST_PARTS.map(x => `<th>${x.name}</th>`).join('')}</tr></thead><tbody>${dst.map(x => `<tr><td>${nlDate(x.d)}</td><td>${x.tot}%</td><td>${x.adv}</td>${DST_PARTS.map(d => `<td>${x.per[d.id] ? `${x.per[d.id].lvl.replace('<1F', 'onder 1F')}` : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}</div>
-
-      <div class="rp-two">
-        <div class="panel"><h3>Spellen</h3>${played.length ? `<ul class="rp-list">${played.map(x => `<li><span>${x.g.name}</span><small>${x.n} keer${x.best != null ? ` · beste ${typeof x.best === 'object' ? JSON.stringify(x.best) : x.best}` : ''}</small></li>`).join('')}</ul><p class="muted">${played.length} van de ${games.length} spellen gespeeld.</p>` : '<p class="muted">Nog geen spellen gespeeld.</p>'}</div>
-        <div class="panel"><h3>Schermtijd</h3><ul class="rp-list">
-          <li><span>Gemiddeld in de app</span><small>${avgUse} min per dag</small></li>
-          <li><span>Daarvan echt geoefend</span><small>${mins(A.t)} min in ${perTxt}</small></li>
-          <li><span>Grens per dag</span><small>${p.limit ? p.limit + ' min' : 'geen'}</small></li>
-          ${p.limit ? `<li><span>Dagen waarop de grens is bereikt</span><small>${overLim}</small></li>` : ''}
-          <li><span>Totale oefentijd ooit</span><small>${dur(p.totalTime)}</small></li></ul></div>
-      </div>
-
-      <div class="panel"><h3>Beloningen en voortgang</h3>
-        <div class="rp-kpis small">
-          <div class="kpi"><b>${lv.level}</b><small>level</small></div>
-          <div class="kpi"><b>${p.xp || 0}</b><small>XP</small></div>
-          <div class="kpi"><b>${p.coins || 0}</b><small>munten</small></div>
-          <div class="kpi"><b>${totStars}</b><small>sterren</small></div>
-          <div class="kpi"><b>${gotB.length}/${BADGES.length}</b><small>prijzen</small></div>
-          <div class="kpi"><b>${(p.owned || []).filter(x => String(x).includes(':')).length}</b><small>spullen gekocht</small></div>
-          ${av.done ? `<div class="kpi"><b>${av.done}</b><small>avonturen</small></div>` : ''}
-          ${stadLv ? `<div class="kpi"><b>${stadLv}</b><small>bouwstappen stad</small></div>` : ''}
+      <div class="rp-cover">
+        <div class="rc-band">
+          <div class="rc-owl" aria-hidden="true">${Art.owl(A.q ? 'happy' : 'sad', 86)}</div>
+          <div class="rc-tt"><small>Rapport</small><h2>${name}</h2><span>${grpName(p.group)} · ${prd}</span></div>
+          <button class="rc-print" id="rpprint" aria-label="Rapport afdrukken" title="Afdrukken">${Ico.bord}</button>
         </div>
-        <div class="rv-bar xp"${tipA(`Level ${lv.level}: ${lv.cur} van ${lv.need} XP naar het volgende level`)}><i style="width:${lv.cur / lv.need * 100}%"></i></div>
-        <p class="muted">Nog ${lv.need - lv.cur} XP tot level ${lv.level + 1}.</p>
-        ${gotB.length ? `<h4>Gewonnen prijzen</h4><div class="rp-badges">${gotB.map(b => `<span${tipA(b[3])}><i>${b[1]}</i>${b[2]}</span>`).join('')}</div>` : ''}
-        ${todoB.length ? `<h4>Bijna te winnen</h4><ul class="rp-list">${todoB.map(b => `<li><span>${b[2]}</span><small>${b[3]}</small></li>`).join('')}</ul>` : ''}</div>
+        <div class="rc-seg" role="radiogroup" aria-label="Periode">${PER.map(([v, l]) => `<button role="radio" aria-checked="${v === n}" data-n="${v}" class="${v === n ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="rc-stats">
+          ${stat(A.q, 'vragen', delta(A.q, B && B.q))}
+          ${stat(acc == null ? '–' : acc + '%', 'goed', A.q && bAcc != null ? delta(acc, bAcc, '%') : '')}
+          ${stat(dur(A.t), 'geoefend', delta(mins(A.t), B && mins(B.t), ' min'))}
+          ${stat(A.act, n ? `van de ${n} dagen` : 'oefendagen', '')}
+        </div>
+        ${B ? `<p class="rc-note">De pijltjes vergelijken met de ${PER.find(x => x[0] === n)[1]} daarvoor.</p>` : ''}
+      </div>
+
+      ${sec(Ico.trofee, '#fff1cf', 'Beoordeling', 'Hoe het ging in deze periode', `
+        <div class="rp-oordeel">
+          <div><i>${Ico.vuur}</i><span>Inzet</span>${badge(inzet)}<small>${A.act} oefendagen, gemiddeld ${String(Math.round(perWeek * 10) / 10).replace('.', ',')} per week</small></div>
+          <div><i>${Ico.check}</i><span>Resultaat</span>${badge(res)}<small>${A.q >= 20 ? `${acc}% van ${A.q} vragen goed` : 'Te weinig vragen om te beoordelen'}</small></div>
+          <div><i>${Ico.raket}</i><span>Ontwikkeling</span>${badge(groei)}<small>${dAcc == null ? (n ? 'Nog niets om mee te vergelijken' : 'Kies een periode om te vergelijken') : dAcc === 0 ? 'Even goed als daarvoor' : `${Math.abs(dAcc)}% ${dAcc > 0 ? 'beter' : 'minder'} dan daarvoor`}</small></div>
+        </div>
+        <div class="rp-olli"><div class="ro-uil" aria-hidden="true">${Art.owl('happy', 56)}</div><div class="ro-bubbel"><b>Olli zegt</b><p>${zin.join(' ')}</p></div></div>`)}
+
+      ${sec(Art.icons.kaart, '#d8f3ff', 'Resultaten per vak', 'Percentage goed in deze periode en sterren op het eiland', `
+        <div class="rp-vakken">${subj.map(x => { const v = vakS(x); return `<div class="rp-vak" style="--c:${x.s.color}">
+          <i class="rv-ic">${Art.icons[x.s.id] || ''}</i>
+          <div class="rv-naam"><b>${x.s.name}</b><small>${x.q} vragen · ${x.done} van ${x.ts.length} onderwerpen · ${x.stars}/${x.max} sterren</small></div>
+          <div class="rv-score"><b>${x.acc == null ? '–' : x.acc + '%'}</b>${delta(x.acc, x.prev, '%')}</div>
+          ${badge(v)}
+          <div class="rv-bar"${tipA(`${x.s.name}: ${x.acc == null ? 'niet geoefend' : x.acc + '% goed'}`)}><i style="width:${x.acc || 0}%"></i></div>
+          ${x.todo.length ? `<details class="rv-todo"><summary>Nog niet geoefend: ${x.todo.length} ${x.todo.length === 1 ? 'onderwerp' : 'onderwerpen'}</summary><p>${x.todo.map(t => t.name).join(', ')}</p></details>` : ''}
+        </div>`; }).join('')}</div>
+        <div class="rp-twee">
+          <div class="rp-lijst goed"><h4>${Ico.mini('ster')} Sterke punten</h4>${strong.length ? `<ul>${strong.map(x => `<li><i class="rv-dot" style="--c:${x.s.color}"></i><span>${x.t.name}</span><b>${x.acc}%</b></li>`).join('')}</ul>` : '<p class="muted">Nog te weinig geoefend.</p>'}</div>
+          <div class="rp-lijst werk"><h4>${Ico.mini('doel')} Werkpunten</h4>${weak.length ? `<ul>${weak.map(x => `<li><i class="rv-dot" style="--c:${x.s.color}"></i><span>${x.t.name}</span><b>${x.acc}%</b></li>`).join('')}</ul>` : '<p class="muted">Geen werkpunten. Goed bezig!</p>'}</div>
+        </div>`)}
+
+      ${sec(Ico.kalender, '#ffe0ef', 'Oefengedrag', 'Wanneer en hoeveel er geoefend wordt. Tik op een vakje of staaf voor details.', `
+        <h4>Laatste 12 weken</h4>${heat(p)}
+        <h4>Aantal vragen ${daily ? 'per dag' : 'per week'}</h4>${barsStack(items, { every })}
+        <h4>Percentage goed ${daily ? 'per dag' : 'per week'}</h4>${items.some(x => x.q >= 3) ? lineAcc(items, every, (el.clientWidth || 400) - 48) : '<p class="muted">Nog te weinig gegevens.</p>'}
+        <div class="rp-twee">
+          <div><h4>Tijdstip</h4>${A.h.some(Boolean) ? colsSimple(A.h.slice(6, 23), A.h.slice(6, 23).map((_, i) => (i + 6) % 3 === 0 ? i + 6 : ''), A.h.slice(6, 23).map((v, i) => `${i + 6}.00 – ${i + 7}.00 uur: ${v} vragen`), 'rp-uur') : '<p class="muted">Wordt vanaf nu bijgehouden.</p>'}</div>
+          <div><h4>Dag van de week</h4>${colsSimple(A.wd, WD, A.wd.map((v, i) => `${WD[i]}: ${v} vragen`), 'rp-wd')}</div>
+        </div>
+        <dl class="rp-feiten">
+          <div><dt>Dagen op rij</dt><dd>${st.cur}</dd></div><div><dt>Record dagen op rij</dt><dd>${st.best}</dd></div>
+          <div><dt>Vragen per oefendag</dt><dd>${A.act ? Math.round(A.q / A.act) : 0}</dd></div>
+          <div><dt>Drukste dag</dt><dd>${A.best ? `${nlDate(A.best[0], { weekday: 'short', day: 'numeric', month: 'short' })} (${A.best[1]})` : '–'}</dd></div>
+        </dl>`)}
+
+      ${sec(Ico.boeken, '#dcf5e1', 'Alle onderwerpen', 'Tik op een kolomkop om te sorteren', `
+        <div class="rc-seg klein rp-vf">${['alle', ...subj.map(x => x.s.id)].map(v => `<button data-v="${v}" class="${v === 'alle' ? 'on' : ''}">${v === 'alle' ? 'Alles' : SUBJECTS.find(s => s.id === v).name}</button>`).join('')}</div>
+        <div class="scroll"><table class="tbl rp-tbl"><thead><tr>${[['name', 'Onderwerp'], ['q', 'Vragen'], ['acc', 'Goed'], ...(n ? [['d', 'Verschil']] : []), ['lvl', 'Niveau'], ['stars', 'Sterren'], ['last', 'Laatst']].map(([k, l]) => `<th data-k="${k}" tabindex="0">${l}</th>`).join('')}</tr></thead><tbody></tbody></table></div>`)}
+
+      ${sec(Ico.herhaal, '#ece9ff', 'Herhalen en toetsen', 'Fouten die terugkomen, gespeelde rondes en toetsen', `
+        <h4>Fouten om te herhalen</h4>
+        ${mis.length ? `<p class="rp-tekst">${mis.length} ${mis.length === 1 ? 'vraag staat' : 'vragen staan'} klaar om opnieuw te oefenen${dueNow ? `, ${dueNow} daarvan vandaag` : ''}. Een fout komt terug na 1, 3 en 7 dagen en verdwijnt na drie keer goed.</p>
+          <div class="rp-tags">${misTop.map(([t, c]) => `<span>${TOPIC[t].name}<b>${c}</b></span>`).join('')}</div>
+          <details class="rp-fold"><summary>Bekijk de vragen</summary><ul class="rp-mis">${mis.slice(0, 20).map(x => { const q = cut(plain(x.q.q), 110), a = x.q.answer != null ? cut(plain(x.q.answer), 40) : ''; const due = x.due - dayNo(); return `<li><small>${TOPIC[x.tid] ? TOPIC[x.tid].name : ''} · ${due <= 0 ? 'vandaag' : due === 1 ? 'morgen' : `over ${due} dagen`}</small><span>${esc(q) || 'Vraag met plaatje'}</span>${a ? `<em>Antwoord: ${esc(a)}</em>` : ''}</li>`; }).join('')}</ul></details>` : `<p class="muted">Er staan geen fouten klaar.</p>`}
+        <h4>Laatste rondes</h4>
+        ${log.length ? `<div class="scroll"><table class="tbl rp-log"><thead><tr><th>Wanneer</th><th>Onderwerp</th><th>Score</th><th>Tijd</th><th>Sterren</th></tr></thead><tbody>${log.slice(0, 25).map(l => `<tr><td>${new Date(l.ts).toLocaleString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${l.tid && TOPIC[l.tid] ? TOPIC[l.tid].name : MODE[l.m] || ''}${l.m !== 'les' && l.tid ? `<small> ${MODE[l.m] || ''}</small>` : ''}</td><td>${l.r}/${l.n}</td><td>${Slim.mmss(l.s * 1000)}</td><td class="rp-st">${l.st == null ? '–' : l.st ? Ico.mini('ster').repeat(l.st) : '–'}</td></tr>`).join('')}</tbody></table></div>`
+          : `<p class="muted">Vanaf nu komt hier elke ronde te staan. In totaal zijn er al ${totRounds} rondes gespeeld.</p>`}
+        <h4>Toetstraining</h4>
+        ${toets.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Datum</th><th>Score</th><th>Goed</th><th>Tijd</th><th>Per vak</th></tr></thead><tbody>${toets.map(x => `<tr><td>${nlDate(x.d)}</td><td>${x.r}/${x.n}</td><td>${pc(x.r, x.n)}%</td><td>${Slim.mmss((x.secs || 0) * 1000)}</td><td class="rp-per-vak">${Object.entries(x.per || {}).map(([s, [r, q]]) => `<span>${(SUBJECTS.find(v => v.id === s) || { name: s }).name} ${r}/${q}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Nog geen toetstraining gemaakt.</p>'}
+        ${dst.length ? `<h4>Doorstroomtoets (oefening)</h4><div class="scroll"><table class="tbl"><thead><tr><th>Datum</th><th>Totaal</th><th>Advies</th>${DST_PARTS.map(x => `<th>${x.name}</th>`).join('')}</tr></thead><tbody>${dst.map(x => `<tr><td>${nlDate(x.d)}</td><td>${x.tot}%</td><td>${x.adv}</td>${DST_PARTS.map(d => `<td>${x.per[d.id] ? x.per[d.id].lvl.replace('<1F', 'onder 1F') : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="muted">Het advies is een indicatie op basis van de oefentoets, geen officiële uitslag.</p>` : ''}`)}
+
+      ${sec(Art.icons.munt, '#fff1cf', 'Beloningen, spellen en schermtijd', '', `
+        <div class="rp-loon">
+          <div><i>${Ico.medaille}</i><b>Level ${lv.level}</b><small>${lv.cur}/${lv.need} XP</small></div>
+          <div><i>${Ico.ster}</i><b>${totStars}</b><small>sterren</small></div>
+          <div><i>${Ico.geldzak}</i><b>${p.coins || 0}</b><small>munten</small></div>
+          <div><i>${Ico.trofee}</i><b>${gotB.length}/${BADGES.length}</b><small>prijzen</small></div>
+        </div>
+        ${gotB.length ? `<div class="rp-badges">${gotB.map(b => `<span${tipA(b[3])}><i>${b[1]}</i>${b[2]}</span>`).join('')}</div>` : ''}
+        <div class="rp-twee">
+          <div><h4>Spellen</h4>${played.length ? `<dl class="rp-dl">${played.slice(0, 8).map(x => `<div><dt>${x.g.name}</dt><dd>${x.n} keer${x.best != null && typeof x.best !== 'object' ? ` · beste ${x.best}` : ''}</dd></div>`).join('')}</dl>` : '<p class="muted">Nog geen spellen gespeeld.</p>'}</div>
+          <div><h4>Schermtijd</h4><dl class="rp-dl">
+            <div><dt>Gemiddeld in de app</dt><dd>${avgUse} min per dag</dd></div>
+            <div><dt>Grens per dag</dt><dd>${p.limit ? p.limit + ' min' : 'geen'}</dd></div>
+            ${p.limit ? `<div><dt>Grens bereikt</dt><dd>${overLim} ${overLim === 1 ? 'dag' : 'dagen'}</dd></div>` : ''}
+            ${av.done ? `<div><dt>Avonturen gespeeld</dt><dd>${av.done}</dd></div>` : ''}
+            ${stadLv ? `<div><dt>Bouwstappen in de stad</dt><dd>${stadLv}</dd></div>` : ''}
+            <div><dt>Totale oefentijd</dt><dd>${dur(p.totalTime)}</dd></div></dl></div>
+        </div>`)}
+
+      <p class="rp-voet">Slimzy-rapport van ${name} · gemaakt op ${nlDate(today(), { day: 'numeric', month: 'long', year: 'numeric' })}</p>
       <div class="rp-tip" hidden></div>
     </div>`;
 
     /* periode */
-    $$('.rp-per button', el).forEach(b => b.onclick = () => { sessionStorage.setItem(SS, b.dataset.n); Sound.click(); render(el); });
+    $$('.rc-seg[role=radiogroup] button', el).forEach(b => b.onclick = () => { sessionStorage.setItem(SS, b.dataset.n); Sound.click(); render(el); });
     /* afdrukken */
     $('#rpprint', el).onclick = () => {
       $$('details', el).forEach(d => { d.open = true; });
@@ -285,8 +300,8 @@ const Rapport = (() => {
     const fill = () => {
       const val = (x, k) => k === 'name' ? x.t.name : k === 'd' ? (x.prev == null || x.acc == null ? -999 : x.acc - x.prev) : x[k] ?? -1;
       const list = rows.filter(x => vf === 'alle' || x.t.s === vf).sort((a, b) => { const A1 = val(a, sk), B1 = val(b, sk); return (typeof A1 === 'string' ? A1.localeCompare(B1) : A1 - B1) * sd; });
-      tb.innerHTML = list.length ? list.map(x => `<tr><td><i class="rv-dot" style="--c:${x.s.color}"></i>${x.t.name}</td><td>${x.q}</td><td class="${x.acc < 65 && x.q >= 6 ? 'laag' : x.acc >= 80 ? 'hoog' : ''}">${x.acc}%</td>${n ? `<td>${delta(x.acc, x.prev, '')}</td>` : ''}<td>${x.lvl || 1}/3</td><td class="rp-st">${x.stars ? Ico.mini('ster').repeat(x.stars) : '–'}</td><td>${x.rounds}</td><td>${x.last ? nlDate(x.last) : '–'}</td></tr>`).join('')
-        : `<tr><td colspan="8" class="muted">Geen onderwerpen geoefend in deze periode.</td></tr>`;
+      tb.innerHTML = list.length ? list.map(x => `<tr><td><i class="rv-dot" style="--c:${x.s.color}"></i>${x.t.name}</td><td>${x.q}</td><td class="${x.acc < 65 && x.q >= 6 ? 'laag' : x.acc >= 80 ? 'hoog' : ''}">${x.acc}%</td>${n ? `<td>${delta(x.acc, x.prev, '%')}</td>` : ''}<td>${x.lvl || 1}/3</td><td class="rp-st">${x.stars ? Ico.mini('ster').repeat(x.stars) : '–'}</td><td>${x.last ? nlDate(x.last) : '–'}</td></tr>`).join('')
+        : `<tr><td colspan="7" class="muted">Geen onderwerpen geoefend in deze periode.</td></tr>`;
       $$('.rp-tbl th', el).forEach(th => { th.classList.toggle('on', th.dataset.k === sk); th.dataset.dir = th.dataset.k === sk ? (sd > 0 ? 'op' : 'af') : ''; });
     };
     $$('.rp-tbl th', el).forEach(th => th.onclick = th.onkeydown = e => { if (e.type === 'keydown' && e.key !== 'Enter') return; const k = th.dataset.k; if (sk === k) sd = -sd; else { sk = k; sd = k === 'name' ? 1 : -1; } fill(); });
