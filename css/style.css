@@ -4651,17 +4651,13 @@ body:not([data-view="welkom"]):not([data-view="aanmelden"]):not([data-view="inlo
 body.gk-on { overflow: hidden; }
 
 /* grote kaart als levelkaart: over het hele scherm */
-.gk2 { position: fixed; inset: 0; z-index: 400; background: radial-gradient(circle, rgba(255,255,255,.5) 2px, transparent 2.5px) 0 0 / 22px 22px, linear-gradient(#bfe6ff, #ffe0f0); opacity: 0; transform: scale(1.03); transition: opacity .25s, transform .25s; }
+.gk2 { position: fixed; inset: 0; z-index: 400; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='96'%3E%3Cg fill='none' stroke='rgba(255,255,255,.42)' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M14 26q7-7 14 0q7-7 14 0'/%3E%3Cpath d='M90 72q7-7 14 0q7-7 14 0'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 150px 96px, #33c1e4; opacity: 0; transform: scale(1.03); transition: opacity .25s, transform .25s; }
 .gk2.in { opacity: 1; transform: none; } .gk2.uit { opacity: 0; transform: scale(1.03); }
 .gk2-scroll { position: absolute; inset: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .gk2-scroll::-webkit-scrollbar { display: none; }
 .gk2-sizer { position: relative; }
-.gk2-map { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
-.gk2-band { position: absolute; left: 0; right: 0; }
-.gk2-golf { position: absolute; left: 0; bottom: 100%; width: 100%; height: 40px; display: block; }
+.gk2-map { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='96'%3E%3Cg fill='none' stroke='rgba(255,255,255,.42)' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M14 26q7-7 14 0q7-7 14 0'/%3E%3Cpath d='M90 72q7-7 14 0q7-7 14 0'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 150px 96px, linear-gradient(#2bb6de, #3fcbea 30%, #3fcbea 70%, #2bb6de); }
 .gk2-pad { position: absolute; left: 0; top: 0; overflow: visible; }
-.gk2-deco { position: absolute; transform: rotate(var(--r)); opacity: .9; z-index: 1; filter: drop-shadow(0 5px 0 rgba(45, 37, 80, .12)); pointer-events: none; }
-.gk2-deco svg { width: 100%; height: 100%; display: block; }
 .gk2-bord { position: absolute; left: 50%; display: flex; align-items: center; gap: 10px; padding: 8px 22px 8px 8px; border-radius: 22px; background: var(--c); color: #fff; border: 4px solid #fff; box-shadow: 0 6px 0 var(--d), 0 14px 24px rgba(45, 37, 80, .22); transform: translateX(-50%) rotate(-2deg); white-space: nowrap; z-index: 2; }
 .gk2-bord > i { width: 46px; height: 46px; border-radius: 14px; background: #fff; display: grid; place-items: center; }
 .gk2-bord > i svg { width: 36px; height: 36px; }
@@ -4725,3 +4721,9 @@ body.gk-on { overflow: hidden; }
 .gk2-zoom button:disabled { opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .gk2-ik, .gk2-n.nu::before { animation: none; } }
 .gk2-n .gk2-naam.o { top: 46px; left: 50%; right: auto; transform: translateX(-50%); text-align: center; z-index: 3; }
+.gk2-sc { position: absolute; z-index: 1; pointer-events: none; }
+.gk2-sc svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.gk2-sc.dobber { animation: gk2dobber 3.2s ease-in-out infinite alternate; }
+@keyframes gk2dobber { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-5px) rotate(2deg); } }
+.gk2-wolk { z-index: 4; filter: drop-shadow(0 6px 0 rgba(20, 60, 110, .12)); }
+@media (prefers-reduced-motion: reduce) { .gk2-sc.dobber { animation: none; } }
