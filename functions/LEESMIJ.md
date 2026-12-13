@@ -45,7 +45,15 @@ De mail gaat alleen naar het e-mailadres van het account, en alleen als de proef
 
 De mail wordt verstuurd via **Resend** (resend.com), vanaf je eigen domein. Gratis tot 3.000 mails per maand.
 
-## Eenmalig instellen
+## Nog geen eigen domein? Eerst testen
+
+Zonder eigen domein kun je het al uitproberen: Resend mag dan versturen vanaf `onboarding@resend.dev`,
+maar **alleen naar het e-mailadres waarmee je het Resend-account hebt gemaakt**. Echte ouders krijgen dan nog niets.
+Doe dan alleen stap 2 (zonder domein toe te voegen), 4 (sleutel zonder domein), 5, 6 en 7 hieronder, en kies bij `MAIL_VAN` het voorstel
+`Slimzy <onboarding@resend.dev>`. Log in de app in met hetzelfde e-mailadres als bij Resend en stuur een proefmail.
+Heb je later een domein, zet dan `MAIL_VAN` in `functions/.env.<project>` op je eigen adres en deploy opnieuw.
+
+## Eenmalig instellen (met eigen domein)
 
 1. **Kies een apart subdomein voor mail**, bijvoorbeeld `mail.slimzy.nl`. Zo blijft je gewone mail (bijvoorbeeld
    info@slimzy.nl) los van de automatische mails: gaat er ooit iets mis met de rapportmails, dan heeft je gewone mail daar geen last van.
