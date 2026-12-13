@@ -4745,3 +4745,4 @@ body.gk-on #toast { z-index: 500; }
 .gk2-n.nu .gk2-naam.o { top: 46px; }
 .gk2-n.dicht .gk2-naam { opacity: .85; }
 body.gk-on .coach { display: none; }
+.gk2.meteen { transition: none; }

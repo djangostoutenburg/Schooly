@@ -262,7 +262,7 @@ const GroteKaart = (() => {
     return { html, H, ik };
   }
 
-  function open(herstel) {
+  function open(herstel, meteen) {
     const p = Store.profile; if (!p || S) return;
     const ov = h(`<div class="gk2" role="dialog" aria-modal="true" aria-label="Kaart">
       <div class="gk2-scroll"><div class="gk2-sizer"><div class="gk2-map"></div></div></div>
@@ -293,7 +293,8 @@ const GroteKaart = (() => {
     render();
     if (herstel && herstel.z) { S.z = Math.min(MAXZ, Math.max(S.minz, herstel.z)); size(); sc.scrollTop = herstel.top; sc.scrollLeft = herstel.left; }
     else { if (sc.clientWidth < S.W) { S.z = .85; size(); } naarIk(false); }
-    requestAnimationFrame(() => ov.classList.add('in'));
+    /* terug uit een les: de kaart staat er meteen, zonder in te faden */
+    if (meteen) ov.classList.add('meteen', 'in'); else requestAnimationFrame(() => ov.classList.add('in'));
 
     /* knijpen om te zoomen (twee vingers); met één vinger scroll je gewoon */
     let pinch = null;
@@ -319,7 +320,7 @@ const GroteKaart = (() => {
     $('.gk2-x', ov).onclick = e => { e.stopPropagation(); Sound.click(); close(); };
     S.key = e => { if (e.key === 'Escape') close(); };
     let rt; S.res = () => { clearTimeout(rt); rt = setTimeout(() => { if (!S) return; const f = sc.scrollTop / Math.max(1, S.H * S.z); render(); sc.scrollTop = f * S.H * S.z; }, 150); };
-    S.hash = () => close();
+    S.hash = () => { if (S && S.blijf && /^#\/home/.test(location.hash)) { S.blijf = false; return; } close(); };
     addEventListener('keydown', S.key); addEventListener('resize', S.res); addEventListener('hashchange', S.hash);
   }
   /* uit de kaart naar een les: onthoud waar je was, dan kom je na de les weer terug op de kaart */
@@ -343,7 +344,7 @@ const GroteKaart = (() => {
     w.insertAdjacentHTML('beforeend', `<button class="map-groot" aria-label="Grote kaart openen">${GROOT}<span>Kaart</span></button>`);
     w.classList.add('map-tik');
     const st = terug();
-    if (st) { try { sessionStorage.removeItem(TERUG); } catch (e) { } setTimeout(() => { if (location.hash.startsWith('#/home') || !location.hash || location.hash === '#/') open(st); }, 0); }
+    if (st) { try { sessionStorage.removeItem(TERUG); } catch (e) { } if (!S) open(st, true); }
     const touch = matchMedia('(pointer: coarse)').matches;
     w.addEventListener('click', e => {
       /* met de muis ga je op een eiland meteen naar het vak; met je vinger opent de grote kaart */
@@ -355,7 +356,25 @@ const GroteKaart = (() => {
     return r;
   };
   /* terug uit een les die je op de kaart koos: niet naar het vak, maar weer naar de kaart */
+  const _go = App.go;
+  App.go = function (hh) {
+    /* stoppen met een les die je op de kaart koos: in een keer naar de kaart, zonder eerst het vak of het beginscherm */
+    if (typeof hh === 'string' && hh.startsWith('#/subject/')) {
+      const st = terug();
+      if (st) { try { sessionStorage.removeItem(TERUG); } catch (e) { } if (!S) open(st, true); if (S) S.blijf = true; hh = '#/home'; }
+    }
+    return _go.call(this, hh);
+  };
   const _vak = App.vSubject;
-  App.vSubject = function () { if (terug()) return this.go('#/home'); return _vak.apply(this, arguments); };
+  App.vSubject = function () {
+    const st = terug();
+    if (st) {
+      /* de kaart gaat meteen open; het beginscherm komt er onzichtbaar achter */
+      try { sessionStorage.removeItem(TERUG); } catch (e) { }
+      if (!S) open(st, true); if (S) S.blijf = true;
+      return this.go('#/home');
+    }
+    return _vak.apply(this, arguments);
+  };
   return { open, close };
 })();
