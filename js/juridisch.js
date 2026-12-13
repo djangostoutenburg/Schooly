@@ -99,6 +99,7 @@ const Legal = (() => {
         art(3, 'Waarvoor we de gegevens gebruiken', ul([
           '<b>Om Slimzy te laten werken</b>: inloggen, de voortgang bewaren en op al je apparaten tonen, en oefeningen aanpassen aan het niveau. Grondslag: uitvoering van de overeenkomst.',
           '<b>Voor het ouderportaal</b>: zodat jij ziet waar je kind mee oefent en wat nog lastig is. Grondslag: uitvoering van de overeenkomst.',
+          '<b>Voor het weekrapport per e-mail</b>: alleen als je dit zelf aanzet in het ouderportaal, sturen we elke zondag een samenvatting van de voortgang van je kinderen naar het e-mailadres van je account. Grondslag: toestemming. Afmelden kan altijd, in het ouderportaal of met de link in de mail.',
           '<b>Voor beoordelingen</b>: als je zelf een beoordeling schrijft, tonen we je naam, rol, sterren en tekst op de website, pas nadat we die hebben goedgekeurd. Grondslag: toestemming. Je kunt je beoordeling altijd laten verwijderen.',
           '<b>Voor veiligheid en misbruik</b>: om de app te beveiligen en misbruik te voorkomen. Grondslag: gerechtvaardigd belang.'
         ]) + `<p>Wij maken geen reclameprofielen, gebruiken de gegevens niet voor reclame en verkopen ze nooit door. Er vindt geen geautomatiseerde besluitvorming plaats met rechtsgevolgen.</p>`),
@@ -110,6 +111,7 @@ const Legal = (() => {
         art(7, 'Wie de gegevens nog meer verwerkt', `<p>We werken met een paar dienstverleners (verwerkers). Met hen zijn afspraken gemaakt over beveiliging en geheimhouding.</p>${ul([
           '<b>Google Firebase</b> (Google Ireland Ltd.): inloggen en het opslaan van de voortgang. De gegevens staan op servers in de Europese Unie.',
           '<b>GitHub Pages</b> (GitHub Inc.): het hosten van de website en de app-bestanden. Daarbij wordt het IP-adres van de bezoeker verwerkt.',
+          '<b>Resend</b> (Resend Inc.): het versturen van het weekrapport per e-mail, alleen als je dat hebt aangezet.',
           '<b>PeerJS</b>: de verbindingsserver voor samen spelen (zie hierboven).',
           `<b>De betaaldienst</b> ${f('betaal', 'naam betaaldienst')}: alleen als je een abonnement afsluit.`
         ])}<p>Sommige van deze partijen zijn (onderdeel van) bedrijven uit de Verenigde Staten. Als gegevens buiten de Europese Unie worden verwerkt, gebeurt dat op basis van het EU-VS Data Privacy Framework of de standaardcontractbepalingen van de Europese Commissie.</p>`),

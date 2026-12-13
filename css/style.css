@@ -4916,3 +4916,5 @@ body.gk-on .coach { display: none; }
   body.rp-printen .rp-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body.rp-printen .scroll { overflow: visible !important; }
 }
+.wm-panel .toggle { margin: 6px 0; } .wm-panel .row { margin-top: 10px; }
+.wm-panel .toggle b { overflow-wrap: anywhere; }

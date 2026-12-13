@@ -325,3 +325,40 @@ const Rapport = (() => {
   }
   return { render };
 })();
+
+/* ---------- weekrapport per e-mail (instelling bij Afspraken) ----------
+   De mail zelf maakt en verstuurt de serverfunctie (functions/weekmail.js), elke zondag om 18.00 uur. */
+(function () {
+  const _par = App.vParents;
+  App.vParents = function (m) {
+    _par.call(this, m);
+    if (!this.parentOk) return;
+    const pane = m.querySelector('[data-pane="regels"]') || m; if (!pane) return;
+    const s = Store.data.settings, wm = s.weekmail || {}, user = typeof Cloud !== 'undefined' && Cloud.user;
+    const el = h(`<div class="panel wm-panel"><h3>Weekrapport per e-mail</h3>
+      ${user ? `<p class="muted">Elke zondag om 18.00 uur een korte samenvatting van de week in je mailbox: hoeveel er geoefend is, hoe het ging per vak, sterke punten en werkpunten.</p>
+        <label class="toggle"><input type="checkbox" id="wmaan" ${wm.aan ? 'checked' : ''}> <span>Stuur het weekrapport naar <b>${esc(user.email || '')}</b></span></label>
+        <div class="row"><button class="btn" id="wmtest">${Ico.mini('bericht')} Stuur nu een proefmail</button></div>
+        <p class="muted">Afmelden kan altijd hier, of met de link onderaan elke mail.</p>`
+      : `<p class="muted">Het weekrapport per e-mail werkt met een Slimzy-account. Maak een account aan of log in om het aan te zetten.</p>`}</div>`);
+    pane.appendChild(el);
+    if (!user) return;
+    $('#wmaan', el).onchange = e => {
+      s.weekmail = e.target.checked ? { aan: true, sinds: Date.now() } : { aan: false };
+      Store.save(); Sound.click();
+      toast(e.target.checked ? 'Je krijgt elke zondag het weekrapport' : 'Het weekrapport staat uit');
+    };
+    $('#wmtest', el).onclick = async e => {
+      const b = e.currentTarget; if (b.disabled) return; b.disabled = true;
+      try {
+        if (Cloud.pending) await Cloud.flush();
+        const pid = ((window.SLIMZY_CONFIG || {}).firebase || {}).projectId, tok = await Cloud.user.getIdToken();
+        const r = await fetch(`https://europe-west1-${pid}.cloudfunctions.net/weekmailTest`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ data: {} }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) toast(`Proefmail verstuurd naar ${(j.result || {}).to || 'je e-mailadres'}`, 4000);
+        else toast(r.status === 429 || /RESOURCE_EXHAUSTED/.test(JSON.stringify(j)) ? 'Wacht een minuutje en probeer het opnieuw' : 'De mailfunctie staat nog niet online', 4000);
+      } catch (x) { toast('De mailfunctie staat nog niet online', 4000); }
+      setTimeout(() => { b.disabled = false; }, 4000);
+    };
+  };
+})();

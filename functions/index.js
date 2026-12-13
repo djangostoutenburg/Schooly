@@ -87,3 +87,9 @@ exports.pushBetaling = onDocumentCreated({ document: 'facturen/{nr}', region: RE
   const d = (e.data && e.data.data()) || {};
   await stuur('betaling', `Betaling ontvangen: ${euro(d.bedrag)}`, `${d.email || 'Een klant'} · factuur ${d.nummer || e.params.nr}`, 'facturen');
 });
+
+/* ---------- weekrapport per e-mail voor ouders (zie weekmail.js) ---------- */
+const wm = require('./weekmail');
+exports.weekmail = wm.weekmail;
+exports.weekmailTest = wm.weekmailTest;
+exports.weekmailUit = wm.weekmailUit;

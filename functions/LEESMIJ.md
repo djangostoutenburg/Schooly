@@ -35,3 +35,41 @@ Daarna:
 
 Je krijgt dan een bericht bij een nieuwe betaling (factuur), een nieuw account, een melding, een opzegging en een review.
 Per apparaat kies je zelf welke.
+
+# Weekrapport per e-mail (vanaf je eigen maildomein)
+
+Ouders kunnen in het ouderportaal (tabblad **Afspraken**) het weekrapport aanzetten. Elke zondag om 18.00 uur
+stuurt de functie `weekmail` dan per account één mail met een samenvatting van de week voor elk kind.
+Ouders kunnen zich met één klik afmelden (link onderaan de mail, en de afmeldknop van Gmail en Apple Mail).
+De mail gaat alleen naar het e-mailadres van het account, en alleen als de proefperiode loopt of er betaald is.
+
+De mail wordt verstuurd via **Resend** (resend.com), vanaf je eigen domein. Gratis tot 3.000 mails per maand.
+
+## Eenmalig instellen
+
+1. **Kies een apart subdomein voor mail**, bijvoorbeeld `mail.slimzy.nl`. Zo blijft je gewone mail (bijvoorbeeld
+   info@slimzy.nl) los van de automatische mails: gaat er ooit iets mis met de rapportmails, dan heeft je gewone mail daar geen last van.
+2. Maak een account op **resend.com** > **Domains** > **Add domain** > vul `mail.slimzy.nl` in en kies regio **Ireland (eu-west-1)**.
+3. Resend laat een paar **DNS-records** zien (een MX- en TXT-record voor SPF en een TXT-record voor DKIM).
+   Zet die bij je domeinbeheerder (bijvoorbeeld TransIP, Antagonist of Strato) onder DNS-instellingen. Voeg ook dit record toe:
+   - Type `TXT`, naam `_dmarc.mail`, waarde `v=DMARC1; p=none; rua=mailto:jouw-adres@slimzy.nl`
+   Na een paar minuten tot een paar uur staat het domein in Resend op **Verified**.
+4. Resend > **API Keys** > **Create API key** (rechten: *Sending access*, domein: `mail.slimzy.nl`). Kopieer de sleutel.
+5. Zet de sleutel als geheim in Firebase (in een terminal, in de map van Slimzy):
+   `firebase functions:secrets:set MAIL_KEY` en plak de sleutel.
+6. Installeer de onderdelen en zet alles online: `cd functions && npm install && cd ..` en daarna
+   `firebase deploy --only functions`
+   De eerste keer vraagt Firebase om twee instellingen:
+   - `MAIL_VAN`: de afzender, bijvoorbeeld `Slimzy <weekrapport@mail.slimzy.nl>` (het domein moet in Resend op Verified staan);
+   - `APP_URL`: het adres van de app, bijvoorbeeld `https://djangostoutenburg.github.io/Schooly/` (met / aan het eind).
+   Die worden bewaard in `functions/.env.<project>`; later aanpassen kan daar.
+7. Test het: open het ouderportaal met je eigen account > **Afspraken** > **Stuur nu een proefmail**.
+
+Tip: wordt een domein later gewijzigd, pas dan `MAIL_VAN` aan en deploy opnieuw.
+Hoeveel mails er de laatste zondag zijn verstuurd, staat in Firestore in `geheim/weekmail_log`.
+
+## Nieuwe onderwerpen
+
+De mail gebruikt `functions/onderwerpen.json` voor de namen van onderwerpen en vakken.
+Komen er onderwerpen bij in de app, maak dit bestand dan opnieuw (vraag Claude: "werk functions/onderwerpen.json bij").
+Een onderwerp dat er nog niet in staat, wordt in de mail overgeslagen.
