@@ -81,3 +81,14 @@ Hoeveel mails er de laatste zondag zijn verstuurd, staat in Firestore in `geheim
 De mail gebruikt `functions/onderwerpen.json` voor de namen van onderwerpen en vakken.
 Komen er onderwerpen bij in de app, maak dit bestand dan opnieuw (vraag Claude: "werk functions/onderwerpen.json bij").
 Een onderwerp dat er nog niet in staat, wordt in de mail overgeslagen.
+
+## Pushberichten voor spelers en ouders (herinnering.js)
+De app vraagt eerst aan het kind (op het beginscherm, na de eerste keer oefenen) of Slimzy een seintje mag sturen.
+De keuze staat in het account: `app_data/<uid>` -> `settings.push = { keuze: 'ja' | 'nee', apparaten: [...] }`.
+Bij `nee` sturen we nooit iets en vraagt de app het ook niet opnieuw. Ouders kunnen het aan- en uitzetten bij Ouderportaal > Afspraken.
+
+- `pushSleutelApp`: geeft de openbare sleutel (dezelfde VAPID-sleutels als de beheer-pushberichten).
+- `pushTestApp`: stuurt een proefbericht naar de eigen apparaten.
+- `herinnering`: elke dag om 17.00 uur (Europe/Amsterdam) een seintje, alleen als een kind die dag nog niet heeft geoefend.
+
+Installeren: `firebase deploy --only functions`. Op de iPhone/iPad werken pushberichten alleen als Slimzy op het beginscherm staat (iOS 16.4 of nieuwer).

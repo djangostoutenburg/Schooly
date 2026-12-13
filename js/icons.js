@@ -161,7 +161,7 @@
     robot: `${P('M32 4 V12', 'none', 'stroke-width="3"')}${C(32, 4, 3, '#ff5a5f')}${R(12, 12, 40, 30, 8, '#b8c2cc')}${C(24, 26, 5, '#7df9ff')}${C(40, 26, 5, '#7df9ff')}${R(24, 34, 16, 4, 2, O, N)}${R(18, 44, 28, 16, 4, '#a4b0be')}${R(6, 20, 6, 14, 3, '#a4b0be')}${R(52, 20, 6, 14, 3, '#a4b0be')}`,
     salto: `${C(32, 14, 8, '#ffc8a0')}${P('M32 22 V40 M32 26 L18 18 M32 26 L46 18 M32 40 L22 56 M32 40 L42 56', 'none', 'stroke="#a259ff" stroke-width="5"')}${P('M8 40 A26 26 0 0 0 56 40', 'none', 'stroke="#ffb020" stroke-width="3" stroke-dasharray="4 5"')}`,
     /* doorstroomtoets */
-    lezen: PIC.boek, taal: '', rekenen: ''
+    lezen: PIC.boek, bel: PIC.bel, taal: '', rekenen: ''
   };
   ICO.taal = ICO.potlood; ICO.rekenen = ICO.cijfers;
   window.Ico = {};

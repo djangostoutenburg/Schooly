@@ -100,6 +100,7 @@ const Legal = (() => {
           '<b>Om Slimzy te laten werken</b>: inloggen, de voortgang bewaren en op al je apparaten tonen, en oefeningen aanpassen aan het niveau. Grondslag: uitvoering van de overeenkomst.',
           '<b>Voor het ouderportaal</b>: zodat jij ziet waar je kind mee oefent en wat nog lastig is. Grondslag: uitvoering van de overeenkomst.',
           '<b>Voor het weekrapport per e-mail</b>: alleen als je dit zelf aanzet in het ouderportaal, sturen we elke zondag een samenvatting van de voortgang van je kinderen naar het e-mailadres van je account. Grondslag: toestemming. Afmelden kan altijd, in het ouderportaal of met de link in de mail.',
+          '<b>Voor pushberichten</b>: alleen als jij of je kind daar ja op zegt, bewaren we in je account een adres van het apparaat (een push-abonnement) om een korte herinnering te sturen. Zeg je nee, dan sturen we niets. Grondslag: toestemming. Uitzetten kan altijd in het ouderportaal of bij de instellingen van je telefoon.',
           '<b>Voor beoordelingen</b>: als je zelf een beoordeling schrijft, tonen we je naam, rol, sterren en tekst op de website, pas nadat we die hebben goedgekeurd. Grondslag: toestemming. Je kunt je beoordeling altijd laten verwijderen.',
           '<b>Voor veiligheid en misbruik</b>: om de app te beveiligen en misbruik te voorkomen. Grondslag: gerechtvaardigd belang.'
         ]) + `<p>Wij maken geen reclameprofielen, gebruiken de gegevens niet voor reclame en verkopen ze nooit door. Er vindt geen geautomatiseerde besluitvorming plaats met rechtsgevolgen.</p>`),

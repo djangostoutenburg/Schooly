@@ -93,3 +93,9 @@ const wm = require('./weekmail');
 exports.weekmail = wm.weekmail;
 exports.weekmailTest = wm.weekmailTest;
 exports.weekmailUit = wm.weekmailUit;
+
+/* pushberichten voor spelers en ouders (alleen met toestemming, zie herinnering.js) */
+const hr = require('./herinnering')(sleutels);
+exports.pushSleutelApp = hr.pushSleutelApp;
+exports.pushTestApp = hr.pushTestApp;
+exports.herinnering = hr.herinnering;

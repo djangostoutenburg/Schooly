@@ -4918,3 +4918,10 @@ body.gk-on .coach { display: none; }
 }
 .wm-panel .toggle { margin: 6px 0; } .wm-panel .row { margin-top: 10px; }
 .wm-panel .toggle b { overflow-wrap: anywhere; }
+
+/* ---------- pushberichten: de vraag vooraf ---------- */
+.push-vraag h3 { margin: 4px 0 6px; text-align: center; line-height: 1.25; }
+.push-vraag > p { text-align: center; }
+.push-vraag .klein { font-size: .82rem; margin: 10px 0 0; }
+.push-voorbeeld { display: flex; gap: 10px; align-items: center; text-align: left; background: #f4f1ff; border: 2px solid #e4ddff; border-radius: 16px; padding: 10px 12px; margin: 12px 0 14px; font-size: .9rem; line-height: 1.3; }
+.push-voorbeeld svg { width: 28px; height: 28px; flex: none; }

@@ -1,6 +1,6 @@
 /* Slimzy service worker: werkt ook offline */
-const CACHE = 'slimzy-v207';
-const FILES = ['./', './index.html', './css/style.css', './js/config.js', './js/verhuis.js', './js/vendor/firebase.js', './js/vendor/peerjs.min.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js', './js/util.js', './js/icons.js', './js/stem.js', './js/stem-worker.js', './js/content.js', './js/art.js', './js/ill.js', './js/topics.js', './js/vragenbank.js', './js/hulp.js', './js/quiz.js', './js/world.js', './js/games.js', './js/schrijven.js', './js/app.js', './js/figuur.js', './js/landing.js', './js/juridisch.js', './js/beheer.js', './js/account.js', './js/reviews.js', './js/slim.js', './js/doorstroom.js', './js/dst-extra.js', './js/winkel.js', './js/plan.js', './js/rapport.js', './js/avontuur.js', './js/topodata.js', './js/topo.js', './js/stad.js', './js/intro.js', './js/spraak.js', './js/klas.js', './js/juf.js', './js/samen.js', './js/speelhuis.js', './js/kleuter.js', './js/cadeau.js', './js/demo.js', './js/grotekaart.js', './icon.svg', './img/kind-tablet.jpg', './img/kind-tablet.webp', './img/kind-tablet-720.webp', './img/kind-tablet-480.webp', './img/kind-tablet-720.jpg', './img/klas-tablet.jpg', './img/klas-tablet-640.jpg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './manifest.json', './beheer.html', './manifest-beheer.json', './icons/beheer-192.png', './icons/beheer-512.png', './icons/beheer-apple.png'];
+const CACHE = 'slimzy-v208';
+const FILES = ['./', './index.html', './css/style.css', './js/config.js', './js/verhuis.js', './js/vendor/firebase.js', './js/vendor/peerjs.min.js', './js/vendor/qrcode.js', './js/vendor/jsqr.js', './js/util.js', './js/icons.js', './js/stem.js', './js/stem-worker.js', './js/content.js', './js/art.js', './js/ill.js', './js/topics.js', './js/vragenbank.js', './js/hulp.js', './js/quiz.js', './js/world.js', './js/games.js', './js/schrijven.js', './js/app.js', './js/figuur.js', './js/landing.js', './js/juridisch.js', './js/beheer.js', './js/account.js', './js/reviews.js', './js/slim.js', './js/doorstroom.js', './js/dst-extra.js', './js/winkel.js', './js/plan.js', './js/rapport.js', './js/meldingen.js', './js/avontuur.js', './js/topodata.js', './js/topo.js', './js/stad.js', './js/intro.js', './js/spraak.js', './js/klas.js', './js/juf.js', './js/samen.js', './js/speelhuis.js', './js/kleuter.js', './js/cadeau.js', './js/demo.js', './js/grotekaart.js', './icon.svg', './img/kind-tablet.jpg', './img/kind-tablet.webp', './img/kind-tablet-720.webp', './img/kind-tablet-480.webp', './img/kind-tablet-720.jpg', './img/klas-tablet.jpg', './img/klas-tablet-640.jpg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './manifest.json', './beheer.html', './manifest-beheer.json', './icons/beheer-192.png', './icons/beheer-512.png', './icons/beheer-apple.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 /* alleen oude versies van de app zelf opruimen: de Slimzy-stem (schooly-stemmen-v1) moet blijven staan */
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && /^slimzy-v\d+$/.test(k)).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -25,14 +25,25 @@ function isolate(r) {
   h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp');
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
 }
-/* pushberichten voor de beheerder (verstuurd door de serverfunctie in functions/index.js) */
+/* pushberichten: voor de beheerder (met "tab") en voor spelers/ouders (met "url"), verstuurd door de serverfuncties in functions/ */
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Slimzy (Beheer)', { body: d.body || '', icon: 'icons/beheer-192.png', badge: 'icons/beheer-192.png', tag: d.tag || undefined, data: { tab: d.tab || 'overzicht' } }));
+  const beheer = !d.url && (d.tab || !d.title), icon = beheer ? 'icons/beheer-192.png' : 'icons/icon-192.png';
+  e.waitUntil(self.registration.showNotification(d.title || (beheer ? 'Slimzy (Beheer)' : 'Slimzy'), { body: d.body || '', icon, badge: icon, tag: d.tag || undefined, data: beheer ? { tab: d.tab || 'overzicht' } : { url: d.url || './#/home' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL('beheer.html?tab=' + encodeURIComponent((e.notification.data && e.notification.data.tab) || 'overzicht') + '#/beheer', self.registration.scope).href;
+  const dt = e.notification.data || {};
+  if (dt.url) {
+    const url = new URL(dt.url, self.registration.scope).href;
+    e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+      const w = ws.find(c => !/beheer\.html/.test(c.url));
+      if (w) return w.focus().catch(() => w);
+      return clients.openWindow(url);
+    }));
+    return;
+  }
+  const url = new URL('beheer.html?tab=' + encodeURIComponent(dt.tab || 'overzicht') + '#/beheer', self.registration.scope).href;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     const w = ws.find(c => /beheer\.html/.test(c.url));
     if (w) return w.navigate(url).then(c => (c || w).focus()).catch(() => w.focus());
