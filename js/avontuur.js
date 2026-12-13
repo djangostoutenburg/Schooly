@@ -198,5 +198,7 @@ const Avontuur = (() => {
     if (a === 'speel') return vSpeel(m, b);
     return vMap(m);
   };
-  return { st, TOTAAL, W };
+  /* voor de grote kaart: waar het avontuur nu is */
+  const info = p => { const a = st(p), klaar = a.done >= TOTAAL, h = klaar ? null : hoofdstuk(a.done); return { klaar, kan: kanVandaag(a), nr: a.done + 1, titel: h ? h.titel : '', s: h ? h.w.s : '', wereld: h ? h.w.naam : '' }; };
+  return { st, TOTAAL, W, info };
 })();
