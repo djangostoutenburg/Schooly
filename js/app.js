@@ -876,6 +876,7 @@ const App = {
           <p class="muted">Een online plek om te ontspannen met vrienden. Speeltijd kost munten die je kind verdient met oefenen (5 minuten voor 20 munten). Er is een scheldfilter: wie scheldt, mag 24 uur niet naar binnen. Telefoonnummers, adressen en links worden tegengehouden. Alleen wie de code van een huis heeft, kan binnenkomen.</p>
           <label class="toggle"><input type="checkbox" id="shon" ${Store.data.settings.speelhuis !== false ? 'checked' : ''}> Speelhuis aan</label>
           <label class="toggle"><input type="checkbox" id="shchaton" ${Store.data.settings.speelhuisChat !== false ? 'checked' : ''}> Chatten in het Speelhuis</label>
+          <label class="toggle"><input type="checkbox" id="shruilon" ${Store.data.settings.speelhuisRuil !== false ? 'checked' : ''}> Cadeautjes geven en ruilen met vrienden <span class="muted">(hooguit 3 cadeautjes, 5 ruilen en 50 munten per dag)</span></label>
           ${p.huis && p.huis.ban > Date.now() ? `<p class="muted"><b>${esc(p.name)}</b> mag tot ${new Date(p.huis.ban).toLocaleString('nl-NL', { weekday: 'long', hour: '2-digit', minute: '2-digit' })} niet in het Speelhuis, omdat er werd gescholden.</p>` : ''}</div>` : ''}
         ${typeof Klas !== 'undefined' && Klas.allowed() ? `<div class="set-sec"><h4>${Ico.mini('bord')} Klas</h4>
           <label class="toggle"><input type="checkbox" id="steach" ${Klas.teaches() ? 'checked' : ''}> Ik geef les (juf of meester)</label>
@@ -897,6 +898,7 @@ const App = {
     let g = p.group;
     if ($('#shon', m)) $('#shon', m).onchange = e => { Store.data.settings.speelhuis = e.target.checked; Store.save(); Sound.click(); };
     if ($('#shchaton', m)) $('#shchaton', m).onchange = e => { Store.data.settings.speelhuisChat = e.target.checked; Store.save(); Sound.click(); };
+    if ($('#shruilon', m)) $('#shruilon', m).onchange = e => { Store.data.settings.speelhuisRuil = e.target.checked; Store.save(); Sound.click(); };
     if ($('#steach', m)) $('#steach', m).onchange = e => { Store.data.settings.teacher = e.target.checked; Store.save(); Sound.click(); toast(e.target.checked ? 'Lesmodus staat aan. Je vindt hem bij Klas.' : 'Lesmodus staat uit. In Klas kun je nu alleen meedoen.'); };
     $('#ssound', m).onchange = e => { Store.data.settings.sound = e.target.checked; Store.data.settings.haptic = e.target.checked; Store.save(); if (e.target.checked) Sound.good(); };
     $('#svoice', m).onclick = e => this.soundTest(e.currentTarget, $('#sndtest', m));

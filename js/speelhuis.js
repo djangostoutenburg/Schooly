@@ -1322,7 +1322,7 @@ const Speelhuis = (() => {
     document.addEventListener('keydown', esc_);
     $('#shsx', box).onclick = close;
     const card = (f, I) => { const F = FURNI[f], poor = p.coins < F.price;
-      return `<button class="sh-item ${poor ? 'poor' : ''}" data-f="${f}">${I[f] ? `<em class="sh-have">${I[f]} in opslag</em>` : ''}
+      return `<button class="sh-item ${poor ? 'poor' : ''}" data-f="${f}">${I[f] ? `<em class="sh-have">${I[f]} in opslag</em>` : ''}${HOOK.fcard ? HOOK.fcard(f) : ''}
         <span class="sh-iprev">${furniPic(f)}</span><span class="sh-itxt"><b>${esc(F.name)}</b><small>${F.wall ? 'Aan de muur' : F.rug ? 'Vloerkleed' : `${F.w} bij ${F.d} vakjes`}${F.base.use ? ' · te gebruiken' : ''}</small></span>
         <span class="sh-iprice"><i>${Art.icons.munt}</i>${F.price}</span></button>`; };
     const mine = () => houseRooms(p);
@@ -1407,6 +1407,9 @@ const Speelhuis = (() => {
      Vrienden houden een verbinding met elkaar open; zo zie je meteen wie er online is en in welk huis.
      Berichten: hi (wie ben je + status), st (status), req/ja/nee (vriendverzoek), inv (uitnodiging). */
   const ME = 'slimzy-mij-', CODE = /^\d{5}$/;
+  /* uitbreidingen (js/ruilen.js): eigen berichten (t begint met '_'), knoppen bij een vriend en panelen op de startpagina */
+  const HOOK = { msg: [], hi: [], row: [], lobby: [], fcard: null };
+  const hookRun = (list, ...a) => list.forEach(fn => { try { fn(...a); } catch (e) { console.warn(e); } });
   const myCode = p => { const h = H(p); if (!CODE.test(h.code || '')) { h.code = String(rnd(10000, 99999)); Store.save(); } return h.code; };
   const friends = p => (p.vrienden = Array.isArray(p.vrienden) ? p.vrienden : []);
   const friendOf = code => Store.profile && friends(Store.profile).find(f => f.code === code);
@@ -1461,6 +1464,7 @@ const Speelhuis = (() => {
     }
     const code = c._code; if (!code) return;
     const fr = friendOf(code);
+    if (typeof d.t === 'string' && d.t[0] === '_') { if (fr && f.conns.get(code) === c) hookRun(HOOK.msg, code, d, fr); return; }
     if (d.t === 'hi' || d.t === 'st') {
       if (!fr) return;
       const was = f.st.has(code);
@@ -1468,7 +1472,7 @@ const Speelhuis = (() => {
       else if (f.conns.get(code) !== c) return;
       f.st.set(code, { huis: CODE.test(d.huis || '') ? d.huis : '', bij: CODE.test(d.bij || '') ? d.bij : '' });
       if (!was && location.hash.startsWith('#/speelhuis')) toast(`${fr.name} is online`);
-      paintFriends(); return;
+      paintFriends(); if (d.t === 'hi') hookRun(HOOK.hi, code, fr); return;
     }
     if (d.t === 'req') {
       if (fr) { send(c, { t: 'ja', name: me().name, look: me().look }); return; }
@@ -1534,7 +1538,7 @@ const Speelhuis = (() => {
       let btn = '';
       if (s && !h && mode === 'huis') btn = `<button class="btn small play sh-finv" data-c="${f.code}">${Ico.mini('bericht')}Uitnodigen</button>`;
       else if (s && mode === 'start' && (s.huis || s.bij)) btn = `<button class="btn small play sh-fgo" data-h="${s.huis || s.bij}">${Ico.mini('huis')}Ga erheen</button>`;
-      return `<div class="sh-fr ${s ? 'on' : ''}">${headOf(f.look, 44)}<i class="sh-dot"></i><span class="sh-ft"><b>${esc(f.name)}</b><small>${txt}</small></span>${btn}${mode === 'start' ? `<button class="sh-fdel" data-c="${f.code}" aria-label="${esc(f.name)} weghalen als vriend">${Art.icons.kruis}</button>` : ''}</div>`;
+      return `<div class="sh-fr ${s ? 'on' : ''}">${headOf(f.look, 44)}<i class="sh-dot"></i><span class="sh-ft"><b>${esc(f.name)}</b><small>${txt}</small></span>${btn}${HOOK.row.map(fn => { try { return fn(f, s, mode); } catch (e) { return ''; } }).join('')}${mode === 'start' ? `<button class="sh-fdel" data-c="${f.code}" aria-label="${esc(f.name)} weghalen als vriend">${Art.icons.kruis}</button>` : ''}</div>`;
     }).join('');
   }
   function paintFriends() {
@@ -1671,7 +1675,7 @@ const Speelhuis = (() => {
       ${furniPanel(p)}
       ${roomsPanel(p)}
       <div class="panel sh-rules"><h3>${Ico.mini('slot')}Regels in het Speelhuis</h3><ul><li>Wees aardig. <b>Schelden mag niet</b>: dan word je eruit gezet en mag je <b>een dag</b> niet meer naar binnen.</li><li>Deel nooit je telefoonnummer, adres of andere gegevens.</li><li>Alleen wie jouw code heeft, kan binnenkomen. Geef je code alleen aan vrienden die je kent, en word alleen vrienden met kinderen die je echt kent.</li></ul></div></div>`;
-    presence(); paintFriends(); pinAll(m);
+    presence(); paintFriends(); pinAll(m); hookRun(HOOK.lobby, m, p);
     $('#shfshop', m).onclick = () => { Sound.click(); shopModal(() => App.route()); };
     fitHero(m); requestAnimationFrame(() => fitHero(m));
     /* de plaat bovenaan: de poppetjes dansen even en staan daarna stil (zuinig); tik erop en ze dansen weer */
@@ -1809,5 +1813,10 @@ const Speelhuis = (() => {
     vStart.call(this, m, a); enter(bi || (from === 'speelhuis' ? 'enter-fade' : 'enter-fwd'));
   };
 
-  return { isBad, isPrivate, get room() { return G; }, get view() { return V; }, leave, ROOMS, FURNI, furniPic, dayFurni, roomOf: room, roomPic, dayId, todayCard, remember };
+  const vriend = {
+    friends: () => Store.profile ? friends(Store.profile) : [], friendOf, on, inv, headOf, modal, choose, paintFriends,
+    online: code => !!(F && F.st.get(code) && F.conns.get(code) && F.conns.get(code).open),
+    send: (code, msg) => { const c = F && F.conns.get(code); if (!c || !c.open) return false; send(c, msg); return true; }
+  };
+  return { hook: HOOK, vriend, isBad, isPrivate, get room() { return G; }, get view() { return V; }, leave, ROOMS, FURNI, furniPic, dayFurni, roomOf: room, roomPic, dayId, todayCard, remember };
 })();
