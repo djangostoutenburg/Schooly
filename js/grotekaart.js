@@ -1,15 +1,14 @@
 /* Slimzy – de grote kaart: een schateiland in de zee.
    Tik op de kaart op het beginscherm: dan opent een kaart over het hele scherm. Elke wereld is een eigen eiland;
    een wit stippelpad loopt van onder naar boven over de eilanden en via houten bruggetjes naar het volgende eiland.
-   Elke ronde knop is een les: tik erop en je speelt hem. Bij elke knop staan je sterren; lessen die nog dicht zijn
-   hebben een slotje. Je figuur staat bij de les die je nu doet. Op de eilanden staan palmen en een bouwwerk per wereld,
-   in de zee varen schepen en zwemt een walvis. Scrollen met je vinger, inzoomen door te knijpen of met + en -. */
+   Het pad slingert in rijen heen en weer over elk eiland. Elke ronde knop is een les: tik erop en je speelt hem.
+   Bij elke knop staan je sterren; lessen die nog dicht zijn hebben een slotje. Je figuur staat boven de les die je nu doet.
+   Op de eilanden staan palmen en een bouwwerk per wereld, in de zee varen schepen en zwemt een walvis.
+   Alleen een klein kruisje bovenin. Scrollen met je vinger, inzoomen door te knijpen. */
 const GroteKaart = (() => {
-  const STEP = 134, HEAD = 250, BOTTOM = 150, TOP = 250, MINZ = .6, MAXZ = 2.2, GAP = 58;
+  const MINZ = .6, MAXZ = 2.2;
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   const GROOT = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
-  const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
-  const MIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg>';
   const SLOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><rect x="5.5" y="10.5" width="13" height="10" rx="3" fill="#fff"/><circle cx="12" cy="15.5" r="1.8" fill="#9a93b8"/></svg>';
   const STER = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" fill="${c}" stroke="#2d2550" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 
@@ -73,21 +72,31 @@ const GroteKaart = (() => {
   /* vaste "willekeur", zodat de kaart er elke keer hetzelfde uitziet */
   const rng = seed => () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
 
-  /* alle lessen per wereld, met plek op de kaart (y van boven) */
+  /* alle lessen per wereld. Het pad slingert in rijen van drie heen en weer over het eiland (y van boven) */
+  const ROW = 210, GAPW = 405, BOT = 295;
   function bouw(p, W) {
-    const mid = W / 2 + (W < 700 ? 18 : 0), A = Math.min(220, W * .25), worlds = [];
-    let yb = BOTTOM;
+    const mid = W / 2, D = Math.round(Math.min(190, Math.max(80, W * .22))), worlds = [];
+    let yb = BOT, c = 0, dir = 1, last = BOT;
     SUBJECTS.forEach((s, wi) => {
       const ts = topicsFor(s.id, p.group), open = App.openTopics(ts, p);
       const nu = ts.find(t => open.has(t.id) && (p.stars[t.id] || 0) < 1) || ts.find(t => open.has(t.id) && (p.stars[t.id] || 0) < 3);
-      const y0 = yb, nodes = ts.map((t, k) => ({ t, k, s, st: p.stars[t.id] || 0, dicht: !open.has(t.id), nu: nu && nu.id === t.id, prev: open.prev[t.id] || '',
-        x: mid + A * Math.sin(k * .95 + wi * 1.7), yb: y0 + 40 + k * STEP }));
-      yb = y0 + 40 + Math.max(1, ts.length) * STEP + HEAD;
-      worlds.push({ s, nodes, y0, y1: yb, got: ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0), max: ts.length * 3 });
+      if (wi > 0) { yb = last + GAPW; if (c === 1) c = 0; dir = c === 2 ? -1 : 1; }
+      const nodes = [];
+      ts.forEach((t, k) => {
+        if (k > 0) { const nc = c + dir; if (nc < 0 || nc > 2) { dir = -dir; yb += ROW; } else c = nc; }
+        nodes.push({ t, k, s, st: p.stars[t.id] || 0, dicht: !open.has(t.id), nu: nu && nu.id === t.id, prev: open.prev[t.id] || '', x: mid + (c - 1) * D, yb });
+      });
+      last = yb;
+      worlds.push({ s, nodes, end: yb, got: ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0), max: ts.length * 3 });
     });
-    const H = yb + TOP;
-    worlds.forEach(w => { w.top = H - w.y1; w.h = w.y1 - w.y0; w.nodes.forEach(n => n.y = H - n.yb); });
-    return { worlds, H, mid, A, spY: TOP + 130 - GAP - 80 };
+    const H = last + 480;
+    worlds.forEach((w, i) => {
+      w.nodes.forEach(n => n.y = H - n.yb);
+      const bot = i === 0 ? 6 : worlds[i - 1].end + 220;
+      w.yT = H - (w.end + 110); w.yB = H - bot;
+      w.bordTop = H - (i === 0 ? 128 : bot + 20) - 72;
+    });
+    return { worlds, H, mid, D, spY: H - (last + 300) };
   }
   /* een vloeiende lijn door alle punten (open, of rond voor een eiland) */
   function lijn(P, dicht) {
@@ -101,7 +110,7 @@ const GroteKaart = (() => {
     return d + (dicht ? 'Z' : '');
   }
   /* punten langs dezelfde lijn, om te weten waar het pad loopt */
-  function punten(P, stap = 10) {
+  function punten(P, stap = 12) {
     const out = [];
     for (let i = 0; i < P.length - 1; i++) {
       const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
@@ -114,37 +123,28 @@ const GroteKaart = (() => {
     return out;
   }
 
-  function opdrachten(p) {
-    const dagKlaar = p.daily === today(), av = typeof Avontuur !== 'undefined' && Avontuur.info ? Avontuur.info(p) : null, L = [];
-    L.push({ ic: dagKlaar ? Art.icons.ster : Art.icons.cadeau, t: 'Dagopdracht', href: dagKlaar ? '' : '#/daily', badge: dagKlaar ? 'ok' : '!', c: '#ffb020' });
-    if (av) L.push({ ic: Ico.kompas, t: 'Avontuur', href: '#/avontuur', badge: !av.klaar && av.kan ? '!' : '', c: '#ff7a59' });
-    if (p.mistakes.length) L.push({ ic: Ico.herhaal, t: 'Fouten', href: '#/review', badge: String(Math.min(99, p.mistakes.length)), c: '#a259ff' });
-    L.push({ ic: Art.icons.spellen, t: 'Spellen', href: '#/games', badge: '', c: '#e84393' });
-    return L;
-  }
-
   function teken(p, W) {
-    const K = bouw(p, W), { worlds, H, mid, A, spY } = K, r = rng(7);
-    const all = worlds.flatMap(w => w.nodes), pts = [[mid, H - 40], ...all.map(n => [n.x, n.y]), [mid, spY]];
+    const K = bouw(p, W), { worlds, H, mid, D, spY } = K, r = rng(7);
+    const all = worlds.flatMap(w => w.nodes), pts = [[mid, H - 40]];
+    /* in een bocht aan de rand loopt het pad met een boog om de naam van de les heen */
+    all.forEach((n, i) => { const v = all[i - 1]; if (v && v.s === n.s && Math.abs(v.x - n.x) < 1) pts.push([n.x + (n.x > mid ? 1 : -1) * 54, (v.y + n.y) / 2]); pts.push([n.x, n.y]); });
+    pts.push([mid, spY]);
     const ik = all.find(n => n.nu) || null;
-    /* waar loopt het pad op hoogte y? */
+    /* punten van het pad, op hoogte gesorteerd: om te kijken of iets op het pad staat */
     const pp = punten(pts).sort((a, b) => a[1] - b[1]);
-    const padX = y => {
-      if (y <= pp[0][1]) return pp[0][0]; if (y >= pp[pp.length - 1][1]) return pp[pp.length - 1][0];
-      let lo = 0, hi = pp.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pp[m][1] < y) lo = m; else hi = m; }
-      const a = pp[lo], b = pp[hi], f = (y - a[1]) / Math.max(.001, b[1] - a[1]); return a[0] + (b[0] - a[0]) * f;
-    };
-    /* de eilanden: een klein eiland met Spellen bovenaan, daaronder een per wereld */
-    const HW = Math.max(104, Math.min(250, W * .25));
-    const isl = [{ yT: spY - 80, yB: spY + 80, HW: Math.min(HW, 104) }];
-    for (let i = worlds.length - 1; i >= 0; i--) isl.push({ w: worlds[i], yT: worlds[i].top + 130 + GAP, yB: i === 0 ? H - 6 : worlds[i - 1].top + 130 - GAP, HW });
+    const eerste = y => { let lo = 0, hi = pp.length; while (lo < hi) { const m = (lo + hi) >> 1; if (pp[m][1] < y) lo = m + 1; else hi = m; } return lo; };
+    const bijPad = (x1, x2, y1, y2, c) => { for (let i = eerste(y1 - c); i < pp.length && pp[i][1] <= y2 + c; i++) if (pp[i][0] > x1 - c && pp[i][0] < x2 + c) return true; return false; };
+
+    /* de eilanden: een klein eiland met Spellen bovenaan, daaronder een breed eiland per wereld, met baaien en kapen */
+    const FULL = D + 74;
+    const isl = [{ yT: spY - 80, yB: spY + 80, F: 96, b: .4, in: [mid, spY] }];
+    for (let i = worlds.length - 1; i >= 0; i--) { const w = worlds[i], ns = w.nodes; isl.push({ w, yT: w.yT, yB: w.yB, F: FULL, b: 1, in: ns.length ? [ns[0].x, ns[0].y] : [mid, w.yB], uit: ns.length ? [ns[ns.length - 1].x, ns[ns.length - 1].y] : [mid, w.yT] }); }
     isl.forEach((I, k) => {
-      const len = I.yB - I.yT, n = Math.max(6, Math.ceil(len / 18)); I.rows = []; I.dy = len / n;
+      const len = I.yB - I.yT, n = Math.max(8, Math.ceil(len / 16)); I.rows = []; I.dy = len / n;
       for (let j = 0; j <= n; j++) {
-        const y = I.yT + j * I.dy, t = j / n, e = Math.pow(Math.max(0, Math.sin(Math.PI * t)), .28), px = padX(y), wg = Math.min(1, Math.min(y - I.yT, I.yB - y) / 140);
-        const cx = px + (mid - px) * .5 * wg, hw = I.HW * e;
-        const wl = 1 + .1 * Math.sin(y * .011 + k * 2) + .06 * Math.sin(y * .037 + k), wr = 1 + .1 * Math.sin(y * .013 + k * 3 + 1) + .06 * Math.sin(y * .029 + k * 5);
-        I.rows.push({ y, l: cx - hw * wl, r: cx + hw * wr });
+        const y = I.yT + j * I.dy, e = Math.pow(Math.min(1, Math.min(y - I.yT, I.yB - y) / 95), .5);
+        const bl = (22 + 16 * Math.sin(y * .0075 + k * 1.9) + 9 * Math.sin(y * .021 + k * 3.1)) * I.b, br = (22 + 16 * Math.sin(y * .0068 + k * 2.7 + 2) + 9 * Math.sin(y * .019 + k * 1.3 + 1)) * I.b;
+        I.rows.push({ y, l: mid - (I.F + bl) * e, r: mid + (I.F + br) * e });
       }
       const rand = I.rows.map(o => [o.l, o.y]).concat(I.rows.slice(1, -1).reverse().map(o => [o.r, o.y]));
       I.d = lijn(rand, true);
@@ -154,25 +154,22 @@ const GroteKaart = (() => {
     const inZee = (x, y) => !isl.some(I => y > I.yT - 34 && y < I.yB + 34 && (o => x > o.l - 36 && x < o.r + 36)(rij(I, y)));
 
     /* plekken die vrij moeten blijven: knoppen, namen, bordjes, start en einde */
-    const vrij = [];
+    const vrij = [], LW = D - 8;
     all.forEach(n => {
-      vrij.push([n.x - 48, n.y - 80, n.x + 48, n.y + 46]);
-      const lw = Math.min(128, n.t.name.length * 6.4 + 20), links = n.x > mid;
-      if (n.nu) vrij.push([n.x - lw / 2, n.y + 40, n.x + lw / 2, n.y + 74]);
-      else vrij.push(links ? [n.x - 46 - lw, n.y - 20, n.x - 40, n.y + 20] : [n.x + 40, n.y - 20, n.x + 46 + lw, n.y + 20]);
+      const lw = Math.min(LW, n.t.name.length * 6.4 + 20);
+      vrij.push([n.x - 42, n.y - 68, n.x + 42, n.y + 40], [n.x - lw / 2, n.y + 36, n.x + lw / 2, n.y + (n.t.name.length * 6.4 + 20 > LW ? 90 : 72)]);
     });
-    if (ik) vrij.push(ik.x > mid ? [ik.x - 100, ik.y - 70, ik.x - 20, ik.y + 20] : [ik.x + 20, ik.y - 70, ik.x + 100, ik.y + 20]);
-    worlds.forEach(w => vrij.push([W / 2 - 120, w.top + 205, W / 2 + 120, w.top + 300]));
+    if (ik) vrij.push([ik.x - 34, ik.y - 124, ik.x + 34, ik.y - 40]);
+    worlds.forEach(w => vrij.push([W / 2 - 120, w.bordTop - 8, W / 2 + 120, w.bordTop + 86]));
     vrij.push([mid - 56, H - 130, mid + 56, H], [mid - 62, spY - 62, mid + 62, spY + 78]);
     const botst = (a, c) => vrij.some(b => a[0] < b[2] + c && a[2] > b[0] - c && a[1] < b[3] + c && a[3] > b[1] - c);
-    const bijPad = (x1, x2, y1, y2, c) => { for (let k = 0; k <= 4; k++) { const y = y1 + (y2 - y1) * k / 4; if (y < spY || y > H - 40) continue; const px = padX(y); if (px > x1 - c && px < x2 + c) return true; } return false; };
     const items = [];
     const zet = (kind, s, y0, y1, land, pogingen = 70) => {
       const hr = kind === 'wolk' ? .7 : 1;
       for (let t = 0; t < pogingen; t++) {
         const y = y0 + r() * Math.max(1, y1 - y0 - s * hr), x = land ? 6 + r() * (W - 12 - s) : -s * .25 + r() * (W - s * .5);
         const lichaam = [x + s * .14, y + s * hr * .3, x + s * .86, y + s * hr * .96];
-        if (botst(lichaam, land ? 4 : 8) || bijPad(lichaam[0], lichaam[2], lichaam[1], lichaam[3], land ? 22 : 34)) continue;
+        if (botst(lichaam, land ? 4 : 8) || bijPad(lichaam[0], lichaam[2], lichaam[1], lichaam[3], land ? 20 : 34)) continue;
         const ok = land ? opGras(x + s * .2, y + s * .95) && opGras(x + s * .8, y + s * .95) && opGras(x + s * .5, y + s * .45)
           : [[.15, .3], [.85, .3], [.15, .95], [.85, .95], [.5, .6]].every(([a, b]) => inZee(x + s * a, y + s * hr * b));
         if (!ok) continue;
@@ -183,68 +180,66 @@ const GroteKaart = (() => {
     /* op elk eiland: eerst het bouwwerk van de wereld, dan palmen, struiken en bloemen */
     let li = 0;
     isl.forEach(I => {
-      if (I.w && BOUWWERK[I.w.s.id]) zet(BOUWWERK[I.w.s.id], Math.min(104, Math.max(80, HW * .78)), I.yT + 40, I.yB - 20, true, 160);
       if (!I.w) { zet('kist', 44, I.yT, I.yB, true, 60); zet('palm', 62, I.yT, I.yB, true, 60); return; }
-      const n = Math.round((I.yB - I.yT) / 62 * (W > 700 ? 1.6 : 1));
-      for (let k = 0; k < n; k++) { const [kind, s] = LAND[li++ % LAND.length], band = (I.yB - I.yT) / n; zet(kind, s, I.yT + band * k - 30, I.yT + band * (k + 1) + 30, true); }
+      if (BOUWWERK[I.w.s.id]) zet(BOUWWERK[I.w.s.id], W > 700 ? 104 : 84, I.yT + 30, I.yB - 20, true, 300);
+      const n = Math.round((I.yB - I.yT) / 46 * (W > 700 ? 1.5 : 1));
+      for (let k = 0; k < n; k++) { const [kind, s] = LAND[li++ % LAND.length], band = (I.yB - I.yT) / n; zet(kind, W > 700 ? s : Math.round(s * .9), I.yT + band * k - 40, I.yT + band * (k + 1) + 40, true); }
     });
     /* in de zee: schepen, eilandjes, een walvis; bovenaan wolken en een kompas */
     zet('kompas', 70, 90, 300, false, 80);
     let zi = 0;
-    for (let y = 120; y < H - 160; y += W > 700 ? 170 : 240) { for (let k = 0; k < (W > 700 ? 3 : 1); k++) { const [kind, s] = ZEE[zi % ZEE.length]; if (zet(kind, s, y, y + 300, false)) zi++; else zi++; } }
+    for (let y = 120; y < H - 160; y += W > 700 ? 170 : 200) { for (let k = 0; k < (W > 700 ? 3 : 1); k++) { const [kind, s] = ZEE[zi++ % ZEE.length]; zet(kind, s, y, y + 300, false); } }
     const wolken = [[-34, -18, 150], [W * .42, 6, 120], [W - 120, -26, 160], [-50, H - 96, 170], [W - 130, H - 84, 170]];
     if (W > 700) wolken.push([W * .2, 30, 110], [W * .7, 24, 130]);
     const wolk = ([x, y, s]) => `<i class="gk2-sc gk2-wolk" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${s}px;height:${(s * .7).toFixed(0)}px">${tekening('wolk')}</i>`;
     const tek = items.sort((a, b) => (a.y + a.s * a.hr) - (b.y + b.s * b.hr)).map(it => `<i class="gk2-sc ${['vis', 'schildpad', 'walvis', 'schip', 'bootje'].includes(it.kind) ? 'dobber' : ''}" style="left:${it.x.toFixed(0)}px;top:${it.y.toFixed(0)}px;width:${it.s}px;height:${(it.s * it.hr).toFixed(0)}px">${tekening(it.kind)}</i>`).join('');
 
-    /* bruggetjes tussen de eilanden */
-    const brug = (y1, y2) => {
-      const y = (y1 + y2) / 2, len = y2 - y1 + 34, x = padX(y), ang = -Math.atan2(padX(y + 40) - padX(y - 40), 80) * 180 / Math.PI;
+    /* bruggetjes tussen de eilanden, van de laatste les van het ene eiland naar de eerste van het volgende */
+    const brug = (boven, onder) => {
+      const A = onder.uit, B = boven.in, y = (boven.yB + onder.yT) / 2, f = (A[1] - y) / Math.max(1, A[1] - B[1]), x = A[0] + (B[0] - A[0]) * f;
+      const ang = -Math.atan2(A[0] - B[0], A[1] - B[1]), len = (onder.yT - boven.yB + 40) / Math.cos(ang);
       let plank = ''; for (let v = -len / 2; v < len / 2 - 6; v += 11) plank += `<rect x="-17" y="${v.toFixed(1)}" width="34" height="8.5" rx="2"/>`;
-      return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})">
+      const h2 = (len / 2 + 4).toFixed(1);
+      return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(ang * 180 / Math.PI).toFixed(1)})">
         <rect x="-20" y="${(-len / 2 + 6).toFixed(1)}" width="40" height="${len.toFixed(1)}" rx="6" fill="rgba(20,60,110,.2)"/>
         <g fill="#c98a4b" stroke="${O}" stroke-width="1.8">${plank}</g>
-        <path d="M-20 ${-len / 2 - 4} V${len / 2 + 4} M20 ${-len / 2 - 4} V${len / 2 + 4}" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="M-20 ${-len / 2 - 4} V${len / 2 + 4} M20 ${-len / 2 - 4} V${len / 2 + 4}" stroke="#8a5a2b" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M-20 -${h2} V${h2} M20 -${h2} V${h2}" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="M-20 -${h2} V${h2} M20 -${h2} V${h2}" stroke="#8a5a2b" stroke-width="3.5" stroke-linecap="round"/>
         ${[-1, 1].flatMap(a => [-1, 1].map(b => `<circle cx="${a * 20}" cy="${(b * (len / 2 + 2)).toFixed(1)}" r="5" fill="#8a5a2b" stroke="${O}" stroke-width="2"/>`)).join('')}</g>`;
     };
-    const bruggen = isl.slice(1).map((I, k) => brug(isl[k].yB, I.yT)).join('');
+    const bruggen = isl.slice(1).map((I, k) => brug(isl[k], I)).join('');
     const eilanden = isl.map(I => `<path d="${I.d}" fill="#8fe7f3" stroke="#8fe7f3" stroke-width="74"/>`).join('') + isl.map(I => `<path d="${I.d}" fill="none" stroke="#c6f5fb" stroke-width="46"/>`).join('')
       + isl.map(I => `<path d="${I.d}" fill="url(#gk2gras)" stroke="#ffe28f" stroke-width="30"/>`).join('');
 
-    const bord = w => `<div class="gk2-bord" style="top:${w.top + 215}px;--c:${w.s.color};--d:${shade(w.s.color, -45)}"><i>${Art.icons[w.s.id]}</i><span><b>${esc(w.s.name)}</b><small>${STER('#ffd32a')}${w.got} / ${w.max}</small></span></div>`;
+    const bord = w => `<div class="gk2-bord" style="top:${w.bordTop}px;--c:${w.s.color};--d:${shade(w.s.color, -45)}"><i>${Art.icons[w.s.id]}</i><span><b>${esc(w.s.name)}</b><small>${STER('#ffd32a')}${w.got} / ${w.max}</small></span></div>`;
     const knop = n => {
-      const kl = n.dicht ? '#b7b2cc' : n.s.color, links = n.x > mid;
+      const kl = n.dicht ? '#b7b2cc' : n.s.color;
       return `<a class="gk2-n ${n.dicht ? 'dicht' : ''} ${n.st === 3 ? 'goud' : ''} ${n.nu ? 'nu' : ''}" ${n.dicht ? `data-prev="${esc(n.prev)}" role="button"` : `href="#/play/${n.t.id}"`} draggable="false"
           style="left:${n.x.toFixed(1)}px;top:${n.y.toFixed(1)}px;--c:${kl};--l:${shade(kl, 60)};--d:${shade(kl, -60)}" aria-label="${esc(n.t.name)}${n.dicht ? ', nog dicht' : `, ${n.st} van 3 sterren`}">
           <span class="gk2-st">${[0, 1, 2].map(i => `<i class="s${i}">${STER(i < n.st ? '#ffd32a' : '#ffffff')}</i>`).join('')}</span>
           <span class="gk2-b">${n.dicht ? SLOT : `<b>${n.k + 1}</b>`}</span>
-          <span class="gk2-naam ${n.nu ? 'o' : links ? 'l' : 'r'}">${esc(n.t.name)}</span></a>`;
+          <span class="gk2-naam o" style="max-width:${LW}px">${esc(n.t.name)}</span></a>`;
     };
     const d = lijn(pts);
     const html = `<svg class="gk2-pad" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
-        <defs><radialGradient id="gk2gras" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#a8ea6c"/><stop offset=".75" stop-color="#7fd64c"/><stop offset="1" stop-color="#5fbf3a"/></radialGradient></defs>
+        <defs><radialGradient id="gk2gras" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#a8ea6c"/><stop offset=".75" stop-color="#7fd64c"/><stop offset="1" stop-color="#5fbf3a"/></radialGradient>
+          <clipPath id="gk2land">${isl.map(I => `<path d="${I.d}"/>`).join('')}</clipPath></defs>
         ${eilanden}
-        <path d="${d}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="20" stroke-linecap="round"/>
-        <path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="15 12" stroke-linecap="round"/>
+        <g clip-path="url(#gk2land)"><path d="${d}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="20" stroke-linecap="round"/>
+        <path d="${d}" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="15 12" stroke-linecap="round"/></g>
         ${bruggen}</svg>
       ${tek}${wolken.map(wolk).join('')}${worlds.map(bord).join('')}
       <div class="gk2-start" style="left:${mid}px;top:${H - 40}px">${Art.owl('happy', 70)}<span>Start</span></div>
       <a class="gk2-eind" href="#/games" draggable="false" style="left:${mid}px;top:${spY}px"><i>${Art.icons.spellen}</i><span>Spellen</span></a>
       ${all.map(knop).join('')}
-      ${ik ? `<div class="gk2-ik ${ik.x > mid ? 'l' : 'r'}" style="left:${ik.x.toFixed(1)}px;top:${ik.y.toFixed(1)}px">${Art.kid(p.look, 54)}</div>` : ''}`;
+      ${ik ? `<div class="gk2-ik o" style="left:${ik.x.toFixed(1)}px;top:${(ik.y - 70).toFixed(1)}px">${Art.kid(p.look, 54)}</div>` : ''}`;
     return { html, H, ik };
   }
 
   function open() {
     const p = Store.profile; if (!p || S) return;
-    const tot = SUBJECTS.reduce((a, s) => a + topicsFor(s.id, p.group).reduce((b, t) => b + (p.stars[t.id] || 0), 0), 0);
-    const max = SUBJECTS.reduce((a, s) => a + topicsFor(s.id, p.group).length * 3, 0);
     const ov = h(`<div class="gk2" role="dialog" aria-modal="true" aria-label="Kaart">
       <div class="gk2-scroll"><div class="gk2-sizer"><div class="gk2-map"></div></div></div>
-      <div class="gk2-hud"><button class="gk2-sterren" aria-label="Naar je les"><i>${STER('#ffd32a')}</i><b>${tot}</b><small>/ ${max}</small></button>
-        <button class="gk2-x" aria-label="Kaart sluiten">${X}</button></div>
-      <nav class="gk2-side" aria-label="Opdrachten">${opdrachten(p).map(o => `<${o.href ? `a href="${o.href}"` : 'span'} class="gk2-op" style="--c:${o.c}" draggable="false"><span class="gk2-opi">${o.ic}${o.badge ? `<em class="${o.badge === 'ok' ? 'ok' : ''}">${o.badge === 'ok' ? Ico.mini('vink') : o.badge}</em>` : ''}</span><small>${o.t}</small></${o.href ? 'a' : 'span'}>`).join('')}</nav>
-      <div class="gk2-zoom"><button data-z="in" aria-label="Inzoomen">${PLUS}</button><button data-z="uit" aria-label="Uitzoomen">${MIN}</button></div></div>`);
+      <button class="gk2-x" aria-label="Kaart sluiten">${X}</button></div>`);
     document.body.appendChild(ov); document.body.classList.add('gk-on');
     const sc = $('.gk2-scroll', ov), sizer = $('.gk2-sizer', ov), map = $('.gk2-map', ov);
     S = { ov, sc, sizer, map, z: 1, W: 0, H: 0 };
@@ -256,7 +251,6 @@ const GroteKaart = (() => {
       const w = S.W * S.z, hh = S.H * S.z;
       sizer.style.width = Math.max(w, sc.clientWidth) + 'px'; sizer.style.height = hh + 'px';
       map.style.transform = `translate(${Math.max(0, (sc.clientWidth - w) / 2)}px, 0) scale(${S.z})`;
-      $$('[data-z]', ov).forEach(b => b.disabled = b.dataset.z === 'in' ? S.z >= MAXZ - .01 : S.z <= MINZ + .01);
     }
     /* zoomen rond een punt op het scherm: wat onder je vingers staat, blijft daar staan */
     function zoom(nz, cx, cy) {
@@ -282,7 +276,6 @@ const GroteKaart = (() => {
     sc.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
     ['gesturestart', 'gesturechange'].forEach(n => ov.addEventListener(n, e => e.preventDefault()));
     sc.addEventListener('wheel', e => { if (!e.ctrlKey || !S) return; e.preventDefault(); zoom(S.z * Math.exp(-e.deltaY * .01), e.clientX, e.clientY); }, { passive: false });
-    $$('[data-z]', ov).forEach(b => b.onclick = () => { Sound.click(); zoom(S.z * (b.dataset.z === 'in' ? 1.35 : 1 / 1.35)); });
 
     /* tikken op een les, een opdracht of het einde */
     ov.addEventListener('click', e => {
@@ -294,7 +287,6 @@ const GroteKaart = (() => {
     });
     ov.addEventListener('dragstart', e => e.preventDefault());
     $('.gk2-x', ov).onclick = e => { e.stopPropagation(); Sound.click(); close(); };
-    $('.gk2-sterren', ov).onclick = () => { Sound.click(); naarIk(true); };
     S.key = e => { if (e.key === 'Escape') close(); };
     let rt; S.res = () => { clearTimeout(rt); rt = setTimeout(() => { if (!S) return; const f = sc.scrollTop / Math.max(1, S.H * S.z); render(); sc.scrollTop = f * S.H * S.z; }, 150); };
     S.hash = () => close();

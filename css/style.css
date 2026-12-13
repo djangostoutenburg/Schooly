@@ -4727,3 +4727,9 @@ body.gk-on { overflow: hidden; }
 @keyframes gk2dobber { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-5px) rotate(2deg); } }
 .gk2-wolk { z-index: 4; filter: drop-shadow(0 6px 0 rgba(20, 60, 110, .12)); }
 @media (prefers-reduced-motion: reduce) { .gk2-sc.dobber { animation: none; } }
+.gk2 > .gk2-x { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; z-index: 5; }
+.gk2-n.nu .gk2-st { display: none; }
+.gk2-n.nu .gk2-naam.o { top: 50px; }
+.gk2-ik.o { --tx: -27px; }
+.gk2-naam.o { padding: 3px 7px; font-size: .68rem; overflow-wrap: normal; word-break: normal; -webkit-hyphens: auto; hyphens: auto; }
+body.gk-on #toast { z-index: 500; }
