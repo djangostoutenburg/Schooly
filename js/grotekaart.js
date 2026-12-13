@@ -1,168 +1,188 @@
-/* Slimzy – de grote kaart.
-   Tik op de kaart op het beginscherm: dan opent hij schermvullend. Je kunt inzoomen en uitzoomen
-   (knijpen met twee vingers, dubbeltikken, scrollen met de muis of de knoppen) en slepen.
-   Op de kaart staan de opdrachten van vandaag: de dagopdracht, het avontuur en fouten oefenen.
-   Zoom je verder in, dan zie je per eiland ook de volgende les. Onderaan staan de opdrachten nog een keer op een rij. */
+/* Slimzy – de grote kaart (in de stijl van een levelkaart).
+   Tik op de kaart op het beginscherm: dan opent een kaart over het hele scherm. Een kronkelend pad loopt
+   van onder naar boven door de vijf werelden (een per vak). Elke ronde knop is een les: tik erop en je speelt hem.
+   Bij elke knop staan je sterren; lessen die nog dicht zijn hebben een slotje. Je figuur staat bij de les die je nu doet.
+   Aan de zijkant staan de opdrachten van vandaag. Scrollen met je vinger, inzoomen door te knijpen of met + en -. */
 const GroteKaart = (() => {
-  /* eilanden op de kaart (zelfde plek als in Art.map): midden x, y en de halve hoogte */
-  const ISL = { rekenen: [200, 175, 100, 160], taal: [505, 145, 92, 150], spelling: [812, 185, 98, 158], engels: [190, 470, 92, 150], wereld: [505, 480, 98, 158], spellen: [818, 468, 100, 160] };
-  const MW = 1000, MH = 650, MIN = 1, MAX = 4.5;
-  const X = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const STEP = 134, HEAD = 190, BOTTOM = 150, TOP = 230, MINZ = .6, MAXZ = 2.2;
+  const X = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   const GROOT = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
-  const HEEL = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#2d2550" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="2" fill="#5fd0ff"/></svg>';
+  const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
+  const MIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></svg>';
+  const SLOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><rect x="5.5" y="10.5" width="13" height="10" rx="3" fill="#fff"/><circle cx="12" cy="15.5" r="1.8" fill="#9a93b8"/></svg>';
+  const STER = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z" fill="${c}" stroke="#2d2550" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+  /* versiering per wereld (plaatjes uit Pic) en de kleuren van de achtergrond */
+  const DECO = { rekenen: ['ballon', 'boom', 'appel', 'zon', 'peer', 'ster'], taal: ['boek', 'boom', 'vlinder', 'uil', 'tulp', 'muis'], spelling: ['kikker', 'tulp', 'slak', 'vlinder', 'eend', 'roos'],
+    engels: ['trein', 'vliegtuig', 'boot', 'kroon', 'sleutel', 'auto'], wereld: ['vis', 'boot', 'schildpad', 'zon', 'regenboog', 'olifant'] };
+  const BG = { rekenen: ['#ffe9de', '#ffd2bf'], taal: ['#e3efff', '#c9defd'], spelling: ['#f1e6ff', '#e0cdff'], engels: ['#dcf7ef', '#bdeedf'], wereld: ['#fff3d1', '#ffe3a1'] };
   let S = null;
 
-  /* de volgende les per vak: de eerste open les zonder ster, anders een die nog geen 3 sterren heeft */
-  function volgende(sid, p) {
-    if (typeof topicsFor !== 'function') return null;
-    const ts = topicsFor(sid, p.group), open = App.openTopics(ts, p);
-    return ts.find(t => open.has(t.id) && (p.stars[t.id] || 0) < 1 && App.inGroup(t, p)) || ts.find(t => open.has(t.id) && (p.stars[t.id] || 0) < 3 && App.inGroup(t, p)) || null;
-  }
+  const shade = (hex, amt) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, v + amt)); return '#' + ((f(n >> 16) << 16) | (f((n >> 8) & 255) << 8) | f(n & 255)).toString(16).padStart(6, '0'); };
+  /* vaste "willekeur", zodat de kaart er elke keer hetzelfde uitziet */
+  const rng = seed => () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
 
-  /* alles wat er vandaag te doen is */
-  function opdrachten(p) {
-    const d = p.days[today()] || { q: 0 }, goal = 30, dagKlaar = p.daily === today();
-    const av = typeof Avontuur !== 'undefined' && Avontuur.info ? Avontuur.info(p) : null;
-    const L = [];
-    L.push({ k: 'daily', ic: dagKlaar ? Art.icons.ster : Art.icons.cadeau, t: dagKlaar ? 'Dagopdracht klaar!' : 'Dagopdracht', s: dagKlaar ? 'Morgen wacht er een nieuwe' : '8 vragen · +30 munten', href: dagKlaar ? '' : '#/daily', klaar: dagKlaar, x: 505, y: 352, c: '#ffb020' });
-    if (av) L.push({ k: 'avontuur', ic: Ico.kompas, t: av.klaar ? 'Avontuur gered!' : `Avontuur: hoofdstuk ${av.nr}`, s: av.klaar ? 'Begin een nieuwe ronde' : av.kan ? av.titel : `Morgen verder: ${av.titel}`, href: '#/avontuur', klaar: !av.klaar && !av.kan,
-      x: ISL[av.s] ? ISL[av.s][0] - ISL[av.s][3] * .72 : 505, y: ISL[av.s] ? ISL[av.s][1] + ISL[av.s][2] * .15 : 60, c: '#ff7a59' });
-    if (p.mistakes.length) L.push({ k: 'review', ic: Ico.herhaal, t: 'Fouten oefenen', s: `${p.mistakes.length} ${p.mistakes.length === 1 ? 'vraag' : 'vragen'} om nog eens te proberen`, href: '#/review', x: 62, y: 318, c: '#a259ff' });
-    L.push({ k: 'doel', ic: Ico.doel, t: 'Dagdoel', s: `${Math.min(d.q, goal)} van ${goal} vragen`, pct: Math.min(100, d.q / goal * 100), klaar: d.q >= goal, href: '', c: '#22c55e' });
-    return L;
-  }
-
-  /* pinnen op de kaart: de opdrachten, en bij inzoomen de volgende les per eiland */
-  function pinnen(p) {
-    const L = opdrachten(p).filter(o => o.x !== undefined).map(o => ({ ...o, soort: 'taak' }));
-    SUBJECTS.forEach(s => {
-      const i = ISL[s.id], t = i && volgende(s.id, p); if (!t) return;
-      const st = p.stars[t.id] || 0;
-      L.push({ soort: 'les', k: 'les-' + s.id, ic: Art.icons[s.id], t: t.name, s: st ? `${st} van 3 sterren` : 'Volgende les', href: '#/play/' + t.id, x: i[0] + i[3] * .55, y: i[1] - i[2] * .62, c: s.color });
+  /* alle lessen per wereld, met plek op de kaart (y van boven) */
+  function bouw(p, W) {
+    const mid = W / 2 + (W < 700 ? 18 : 0), A = Math.min(130, W * .25), worlds = [];
+    let yb = BOTTOM;
+    SUBJECTS.forEach((s, wi) => {
+      const ts = topicsFor(s.id, p.group), open = App.openTopics(ts, p);
+      const nu = ts.find(t => open.has(t.id) && (p.stars[t.id] || 0) < 1) || ts.find(t => open.has(t.id) && (p.stars[t.id] || 0) < 3);
+      const y0 = yb, nodes = ts.map((t, k) => ({ t, k, s, st: p.stars[t.id] || 0, dicht: !open.has(t.id), nu: nu && nu.id === t.id, prev: open.prev[t.id] || '',
+        x: mid + A * Math.sin(k * .95 + wi * 1.7), yb: y0 + 40 + k * STEP }));
+      yb = y0 + 40 + Math.max(1, ts.length) * STEP + HEAD;
+      worlds.push({ s, nodes, y0, y1: yb, got: ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0), max: ts.length * 3 });
     });
+    const H = yb + TOP;
+    worlds.forEach(w => { w.top = H - w.y1; w.h = w.y1 - w.y0; w.nodes.forEach(n => n.y = H - n.yb); });
+    return { worlds, H, mid, A };
+  }
+  /* een vloeiende lijn door alle punten */
+  function lijn(P) {
+    if (P.length < 2) return '';
+    let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+    for (let i = 0; i < P.length - 1; i++) {
+      const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+      d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function opdrachten(p) {
+    const dagKlaar = p.daily === today(), av = typeof Avontuur !== 'undefined' && Avontuur.info ? Avontuur.info(p) : null, L = [];
+    L.push({ ic: dagKlaar ? Art.icons.ster : Art.icons.cadeau, t: 'Dagopdracht', href: dagKlaar ? '' : '#/daily', badge: dagKlaar ? 'ok' : '!', c: '#ffb020' });
+    if (av) L.push({ ic: Ico.kompas, t: 'Avontuur', href: '#/avontuur', badge: !av.klaar && av.kan ? '!' : '', c: '#ff7a59' });
+    if (p.mistakes.length) L.push({ ic: Ico.herhaal, t: 'Fouten', href: '#/review', badge: String(Math.min(99, p.mistakes.length)), c: '#a259ff' });
+    L.push({ ic: Art.icons.spellen, t: 'Spellen', href: '#/games', badge: '', c: '#e84393' });
     return L;
   }
-  const pin = o => `<a draggable="false" class="gk-pin ${o.soort === 'les' ? 'gk-les' : 'gk-taak'} ${o.klaar ? 'klaar' : ''}" ${o.href ? `href="${o.href}"` : 'role="img"'} data-k="${o.k}" style="left:${o.x / MW * 100}%;top:${o.y / MH * 100}%;--c:${o.c}" aria-label="${esc(o.t + '. ' + o.s)}">
-      <span class="gk-pi"><i>${o.ic}</i>${o.klaar ? `<em>${Ico.mini('vink')}</em>` : ''}</span><span class="gk-pt"><b>${esc(o.t)}</b><small>${esc(o.s)}</small></span></a>`;
-  const kaartje = o => `<${o.href ? `a href="${o.href}"` : 'div'} class="gk-card ${o.klaar ? 'klaar' : ''}" style="--c:${o.c}" data-k="${o.k}"><span class="gk-ci">${o.ic}</span>
-      <span class="gk-ct"><b>${esc(o.t)}</b><small>${esc(o.s)}</small>${o.pct !== undefined ? `<span class="gk-bar"><span style="width:${o.pct}%"></span></span>` : ''}</span>${o.href ? '<span class="gk-go">Start</span>' : ''}</${o.href ? 'a' : 'div'}>`;
 
-  function open(app) {
+  function teken(p, W) {
+    const K = bouw(p, W), { worlds, H, mid, A } = K, r = rng(7);
+    const all = worlds.flatMap(w => w.nodes), pts = [[mid, H - 40], ...all.map(n => [n.x, n.y]), [mid, 120]];
+    const ik = all.find(n => n.nu) || null;
+    const banden = worlds.map(w => {
+      const [a, b] = BG[w.s.id] || ['#eeeeff', '#ddddff'];
+      return `<div class="gk2-band" style="top:${w.top}px;height:${w.h + 2}px;background:radial-gradient(rgba(255,255,255,.55) 2px, transparent 3px) 0 0/30px 30px, linear-gradient(${a}, ${b})"><svg class="gk2-golf" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 V18 C 60 0 120 0 200 16 C 280 32 340 30 400 12 V40Z" fill="${a}"/></svg></div>`;
+    }).join('');
+    /* versiering langs de randen, niet op het pad */
+    const deco = worlds.map(w => {
+      const L = DECO[w.s.id] || [], out = [], n = Math.max(4, Math.round(w.h / 140)), ruimte = mid - A - 30;
+      for (let i = 0; i < n; i++) {
+        const y = w.top + 110 + (w.h - 200) * (i + .5) / n + (r() - .5) * 50, links = (i + (r() < .25 ? 1 : 0)) % 2 === 0;
+        const sz = Math.round(Math.min(96, Math.max(58, ruimte * 1.05)) * (.8 + r() * .35)), x = links ? -sz * .22 + r() * Math.max(0, ruimte - sz * .6) : W - sz * .78 - r() * Math.max(0, ruimte - sz * .6);
+        out.push(`<i class="gk2-deco" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${sz.toFixed(0)}px;height:${sz.toFixed(0)}px;--r:${((r() - .5) * 18).toFixed(1)}deg">${Pic(L[i % L.length])}</i>`);
+      }
+      return out.join('');
+    }).join('');
+    const bord = w => `<div class="gk2-bord" style="top:${w.top + 30}px;--c:${w.s.color};--d:${shade(w.s.color, -45)}"><i>${Art.icons[w.s.id]}</i><span><b>${esc(w.s.name)}</b><small>${STER('#ffd32a')}${w.got} / ${w.max}</small></span></div>`;
+    const knop = n => {
+      const kl = n.dicht ? '#b7b2cc' : n.s.color, links = n.x > mid;
+      return `<a class="gk2-n ${n.dicht ? 'dicht' : ''} ${n.st === 3 ? 'goud' : ''} ${n.nu ? 'nu' : ''}" ${n.dicht ? `data-prev="${esc(n.prev)}" role="button"` : `href="#/play/${n.t.id}"`} draggable="false"
+          style="left:${n.x.toFixed(1)}px;top:${n.y.toFixed(1)}px;--c:${kl};--l:${shade(kl, 60)};--d:${shade(kl, -60)}" aria-label="${esc(n.t.name)}${n.dicht ? ', nog dicht' : `, ${n.st} van 3 sterren`}">
+          <span class="gk2-st">${[0, 1, 2].map(i => `<i class="s${i}">${STER(i < n.st ? '#ffd32a' : '#ffffff')}</i>`).join('')}</span>
+          <span class="gk2-b">${n.dicht ? SLOT : `<b>${n.k + 1}</b>`}</span>
+          <span class="gk2-naam ${n.nu ? 'o' : links ? 'l' : 'r'}">${esc(n.t.name)}</span></a>`;
+    };
+    const d = lijn(pts);
+    const html = `${banden}
+      <svg class="gk2-pad" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+        <path d="${d}" fill="none" stroke="rgba(45,37,80,.14)" stroke-width="46" stroke-linecap="round" transform="translate(0 7)"/>
+        <path d="${d}" fill="none" stroke="#fff" stroke-width="42" stroke-linecap="round"/>
+        <path d="${d}" fill="none" stroke="#fde3a7" stroke-width="31" stroke-linecap="round"/>
+        <path d="${d}" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="1 17" stroke-linecap="round" opacity=".95"/></svg>
+      ${deco}${worlds.map(bord).join('')}
+      <div class="gk2-start" style="left:${mid}px;top:${H - 40}px">${Art.owl('happy', 70)}<span>Start</span></div>
+      <a class="gk2-eind" href="#/games" draggable="false" style="left:${mid}px;top:120px"><i>${Art.icons.spellen}</i><span>Spellen</span></a>
+      ${all.map(knop).join('')}
+      ${ik ? `<div class="gk2-ik ${ik.x > mid ? 'l' : 'r'}" style="left:${ik.x.toFixed(1)}px;top:${ik.y.toFixed(1)}px">${Art.kid(p.look, 54)}</div>` : ''}`;
+    return { html, H, ik };
+  }
+
+  function open() {
     const p = Store.profile; if (!p || S) return;
-    const stars = Object.fromEntries(SUBJECTS.map(s => { const ts = topicsFor(s.id, p.group); return [s.id, [ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0), ts.length * 3]]; }));
-    const tot = Object.values(stars).reduce((a, [g]) => a + g, 0), max = Object.values(stars).reduce((a, [, m]) => a + m, 0);
-    const eerst = !localStorage.getItem('slimzy_gk_hint');
-    const ov = h(`<div class="gk" role="dialog" aria-modal="true" aria-label="Grote kaart">
-      <div class="gk-view"><div class="gk-layer">${Art.map(stars, p.look)}<div class="gk-pins">${pinnen(p).map(pin).join('')}</div></div></div>
-      <header class="gk-top"><button class="gk-x" aria-label="Kaart sluiten">${X}</button><div class="gk-tt"><b>Slimzy-land</b><small><i>${Ico.mini('ster')}</i>${tot} van ${max} sterren</small></div></header>
-      <div class="gk-zoom" role="group" aria-label="Zoomen"><button data-z="in" aria-label="Inzoomen">${Ico.zoomin}</button><button data-z="fit" aria-label="Hele kaart">${HEEL}</button><button data-z="uit" aria-label="Uitzoomen">${Ico.zoomuit}</button></div>
-      ${eerst ? '<p class="gk-hint">Knijp met twee vingers om in te zoomen. Zoom in om bij elk eiland je volgende les te zien.</p>' : ''}
-      <section class="gk-tasks" aria-label="Opdrachten van vandaag"><h2>Vandaag</h2><div class="gk-row">${opdrachten(p).map(kaartje).join('')}</div></section></div>`);
+    const tot = SUBJECTS.reduce((a, s) => a + topicsFor(s.id, p.group).reduce((b, t) => b + (p.stars[t.id] || 0), 0), 0);
+    const max = SUBJECTS.reduce((a, s) => a + topicsFor(s.id, p.group).length * 3, 0);
+    const ov = h(`<div class="gk2" role="dialog" aria-modal="true" aria-label="Kaart">
+      <div class="gk2-scroll"><div class="gk2-sizer"><div class="gk2-map"></div></div></div>
+      <div class="gk2-hud"><button class="gk2-sterren" aria-label="Naar je les"><i>${STER('#ffd32a')}</i><b>${tot}</b><small>/ ${max}</small></button>
+        <button class="gk2-x" aria-label="Kaart sluiten">${X}</button></div>
+      <nav class="gk2-side" aria-label="Opdrachten">${opdrachten(p).map(o => `<${o.href ? `a href="${o.href}"` : 'span'} class="gk2-op" style="--c:${o.c}" draggable="false"><span class="gk2-opi">${o.ic}${o.badge ? `<em class="${o.badge === 'ok' ? 'ok' : ''}">${o.badge === 'ok' ? Ico.mini('vink') : o.badge}</em>` : ''}</span><small>${o.t}</small></${o.href ? 'a' : 'span'}>`).join('')}</nav>
+      <div class="gk2-zoom"><button data-z="in" aria-label="Inzoomen">${PLUS}</button><button data-z="uit" aria-label="Uitzoomen">${MIN}</button></div></div>`);
     document.body.appendChild(ov); document.body.classList.add('gk-on');
-    const view = $('.gk-view', ov), layer = $('.gk-layer', ov);
-    S = { ov, view, layer, s: 1, x: 0, y: 0, bw: 0, bh: 0, ptr: new Map(), moved: false, last: 0 };
-    if (eerst) localStorage.setItem('slimzy_gk_hint', '1');
-
-    /* maten: op schaal 1 past de hele kaart tussen de balk boven en de opdrachten onder */
-    const pads = () => ({ t: $('.gk-top', ov).offsetHeight + 8, b: $('.gk-tasks', ov).offsetHeight + 8 });
-    function measure() {
-      const vw = view.clientWidth, vh = view.clientHeight, P = pads(), ah = Math.max(160, vh - P.t - P.b);
-      S.bw = Math.min(vw - 16, ah * MW / MH, 1500); S.bh = S.bw * MH / MW;
-      layer.style.width = S.bw + 'px'; layer.style.height = S.bh + 'px';
+    const sc = $('.gk2-scroll', ov), sizer = $('.gk2-sizer', ov), map = $('.gk2-map', ov);
+    S = { ov, sc, sizer, map, z: 1, W: 0, H: 0 };
+    function render() {
+      S.W = sc.clientWidth; const r = teken(p, S.W); S.H = r.H; S.ik = r.ik;
+      map.innerHTML = r.html; map.style.width = S.W + 'px'; map.style.height = S.H + 'px'; size();
     }
-    function clamp() {
-      const vw = view.clientWidth, vh = view.clientHeight, P = pads(), lw = S.bw * S.s, lh = S.bh * S.s;
-      S.x = lw <= vw ? (vw - lw) / 2 : Math.min(0, Math.max(vw - lw, S.x));
-      const top = P.t, bot = vh - P.b;
-      S.y = lh <= bot - top ? top + (bot - top - lh) / 2 : Math.min(top, Math.max(bot - lh, S.y));
+    function size() {
+      const w = S.W * S.z, hh = S.H * S.z;
+      sizer.style.width = Math.max(w, sc.clientWidth) + 'px'; sizer.style.height = hh + 'px';
+      map.style.transform = `translate(${Math.max(0, (sc.clientWidth - w) / 2)}px, 0) scale(${S.z})`;
+      $$('[data-z]', ov).forEach(b => b.disabled = b.dataset.z === 'in' ? S.z >= MAXZ - .01 : S.z <= MINZ + .01);
     }
-    function apply(anim) {
-      clamp();
-      layer.classList.toggle('anim', !!anim);
-      layer.style.transform = `translate(${S.x}px, ${S.y}px) scale(${S.s})`;
-      layer.style.setProperty('--inv', (1 / S.s).toFixed(4));
-      layer.classList.toggle('gk-detail', S.bw * S.s >= 760); layer.classList.toggle('gk-klein', S.bw * S.s < 700);
-      $$('[data-z]', ov).forEach(b => b.disabled = b.dataset.z === 'in' ? S.s >= MAX - .01 : b.dataset.z === 'uit' ? S.s <= MIN + .01 : S.s <= MIN + .01);
+    /* zoomen rond een punt op het scherm: wat onder je vingers staat, blijft daar staan */
+    function zoom(nz, cx, cy) {
+      nz = Math.min(MAXZ, Math.max(MINZ, nz)); if (Math.abs(nz - S.z) < .001) return;
+      const r = sc.getBoundingClientRect(); cx = cx === undefined ? r.width / 2 : cx - r.left; cy = cy === undefined ? r.height / 2 : cy - r.top;
+      const off = z => Math.max(0, (sc.clientWidth - S.W * z) / 2);
+      const mx = (sc.scrollLeft + cx - off(S.z)) / S.z, my = (sc.scrollTop + cy) / S.z;
+      S.z = nz; size();
+      sc.scrollLeft = mx * nz + off(nz) - cx; sc.scrollTop = my * nz - cy;
     }
-    /* zoomen rond een punt op het scherm */
-    function zoomAt(ns, px, py, anim) {
-      ns = Math.min(MAX, Math.max(MIN, ns));
-      const r = view.getBoundingClientRect(), vx = px - r.left, vy = py - r.top;
-      S.x = vx - (vx - S.x) * ns / S.s; S.y = vy - (vy - S.y) * ns / S.s; S.s = ns; apply(anim);
-    }
-    const midden = () => { const r = view.getBoundingClientRect(), P = pads(); return [r.left + r.width / 2, r.top + P.t + (r.height - P.t - P.b) / 2]; };
-    measure(); S.s = 1; apply();
-    /* op een smalle telefoon meteen wat dichterbij: dan zijn de eilanden goed te zien */
-    if (view.clientWidth < 600) { const [cx, cy] = midden(); zoomAt(1.5, cx, cy); }
+    const naarIk = smooth => { const y = S.ik ? S.ik.y : S.H - 300; sc.scrollTo({ top: y * S.z - sc.clientHeight * .55, left: S.ik ? S.ik.x * S.z - sc.clientWidth / 2 : 0, behavior: smooth ? 'smooth' : 'auto' }); };
+    render(); naarIk(false);
     requestAnimationFrame(() => ov.classList.add('in'));
 
-    /* slepen, knijpen en tikken */
-    const dist = () => { const [a, b] = [...S.ptr.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-    const mid = () => { const [a, b] = [...S.ptr.values()]; return [(a.x + b.x) / 2, (a.y + b.y) / 2]; };
-    view.addEventListener('pointerdown', e => {
+    /* knijpen om te zoomen (twee vingers); met één vinger scroll je gewoon */
+    let pinch = null;
+    sc.addEventListener('touchstart', e => { if (e.touches.length === 2) { const [a, b] = e.touches; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: S.z }; } }, { passive: true });
+    sc.addEventListener('touchmove', e => {
+      if (e.touches.length !== 2 || !pinch || !S) return; e.preventDefault();
+      const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      zoom(pinch.z * d / pinch.d, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    }, { passive: false });
+    sc.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
+    ['gesturestart', 'gesturechange'].forEach(n => ov.addEventListener(n, e => e.preventDefault()));
+    sc.addEventListener('wheel', e => { if (!e.ctrlKey || !S) return; e.preventDefault(); zoom(S.z * Math.exp(-e.deltaY * .01), e.clientX, e.clientY); }, { passive: false });
+    $$('[data-z]', ov).forEach(b => b.onclick = () => { Sound.click(); zoom(S.z * (b.dataset.z === 'in' ? 1.35 : 1 / 1.35)); });
+
+    /* tikken op een les, een opdracht of het einde */
+    ov.addEventListener('click', e => {
       if (!S) return;
-      if (e.button > 0) return;
-      S.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
-      if (S.ptr.size === 1) S.moved = false;
-      if (S.ptr.size === 2) { S.d0 = dist(); S.s0 = S.s; S.moved = true; }
+      const a = e.target.closest('a[href]');
+      if (a && ov.contains(a)) { e.preventDefault(); Sound.click(); return go(a.getAttribute('href')); }
+      const d = e.target.closest('.gk2-n.dicht');
+      if (d) { if (Sound.bad) Sound.bad(); toast(d.dataset.prev ? `Haal eerst een ster bij "${d.dataset.prev}"` : 'Deze les is nog dicht', 2600); d.classList.remove('wiebel'); void d.offsetWidth; d.classList.add('wiebel'); }
     });
-    view.addEventListener('pointermove', e => {
-      if (!S) return;
-      const q = S.ptr.get(e.pointerId); if (!q) return;
-      const dx = e.clientX - q.x, dy = e.clientY - q.y; q.x = e.clientX; q.y = e.clientY;
-      if (S.ptr.size === 2) { const [mx, my] = mid(); zoomAt(S.s0 * dist() / S.d0, mx, my); return; }
-      if (!S.moved && Math.hypot(e.clientX - q.x0, e.clientY - q.y0) < 8) return;
-      if (!S.moved) { S.moved = true; try { view.setPointerCapture(e.pointerId); } catch (x) { } }
-      S.x += dx; S.y += dy; apply();
-    });
-    const up = e => { if (!S) return; S.ptr.delete(e.pointerId); if (S.ptr.size === 1) { const q = [...S.ptr.values()][0]; q.x0 = q.x; q.y0 = q.y; } };
-    view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up); view.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') up(e); });
-    view.addEventListener('wheel', e => { e.preventDefault(); if (!S) return; zoomAt(S.s * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0022)), e.clientX, e.clientY); }, { passive: false });
-    /* tikken: op een pin of eiland ga je erheen, dubbeltik zoomt in */
-    view.addEventListener('click', e => {
-      if (!S) return;
-      if (S.moved) { e.preventDefault(); e.stopPropagation(); return; }
-      const now = Date.now(), dbl = now - S.last < 300; S.last = now;
-      const pinA = e.target.closest('.gk-pin[href]'), isl = e.target.closest('.isl');
-      if (pinA) { e.preventDefault(); Sound.click(); return go(pinA.getAttribute('href')); }
-      if (dbl) { clearTimeout(S.tik); return zoomAt(S.s * 1.8, e.clientX, e.clientY, true); }
-      if (isl) { clearTimeout(S.tik); S.tik = setTimeout(() => { Sound.click(); go(isl.dataset.go); }, 260); }
-    }, true);
-    view.addEventListener('dblclick', e => e.preventDefault());
-    view.addEventListener('dragstart', e => e.preventDefault());
-    ov.addEventListener('gesturestart', e => e.preventDefault());
-    $$('[data-z]', ov).forEach(b => b.onclick = () => {
-      Sound.click(); const [cx, cy] = midden();
-      if (b.dataset.z === 'fit') { S.s = 1; apply(true); } else zoomAt(S.s * (b.dataset.z === 'in' ? 1.6 : 1 / 1.6), cx, cy, true);
-    });
-    $('.gk-x', ov).onclick = () => { Sound.click(); close(); };
-    $$('.gk-tasks a', ov).forEach(a => a.onclick = e => { e.preventDefault(); Sound.click(); go(a.getAttribute('href')); });
-    S.key = e => { if (e.key === 'Escape') close(); if (e.key === '+' || e.key === '=') { const [cx, cy] = midden(); zoomAt(S.s * 1.4, cx, cy, true); } if (e.key === '-') { const [cx, cy] = midden(); zoomAt(S.s / 1.4, cx, cy, true); } };
-    S.res = () => { const f = S.s; measure(); S.s = f; apply(); };
+    ov.addEventListener('dragstart', e => e.preventDefault());
+    $('.gk2-x', ov).onclick = e => { e.stopPropagation(); Sound.click(); close(); };
+    $('.gk2-sterren', ov).onclick = () => { Sound.click(); naarIk(true); };
+    S.key = e => { if (e.key === 'Escape') close(); };
+    let rt; S.res = () => { clearTimeout(rt); rt = setTimeout(() => { if (!S) return; const f = sc.scrollTop / Math.max(1, S.H * S.z); render(); sc.scrollTop = f * S.H * S.z; }, 150); };
     S.hash = () => close();
     addEventListener('keydown', S.key); addEventListener('resize', S.res); addEventListener('hashchange', S.hash);
-    setTimeout(() => $('.gk-x', ov).focus({ preventScroll: true }), 50);
-    const hint = $('.gk-hint', ov); if (hint) setTimeout(() => hint.classList.add('weg'), 5000);
   }
   function go(href) { close(); if (href) App.go(href); }
   function close() {
     if (!S) return; const { ov } = S;
     removeEventListener('keydown', S.key); removeEventListener('resize', S.res); removeEventListener('hashchange', S.hash);
-    clearTimeout(S.tik); S = null; document.body.classList.remove('gk-on');
-    ov.classList.remove('in'); ov.classList.add('uit'); setTimeout(() => ov.remove(), 220);
+    S = null; document.body.classList.remove('gk-on');
+    ov.classList.remove('in'); ov.classList.add('uit'); setTimeout(() => ov.remove(), 260);
   }
 
-  /* op het beginscherm: tik op de kaart (of op de knop Groot) en hij gaat open */
+  /* op het beginscherm: tik op de kaart (of op de knop) en de grote kaart gaat open */
   const _home = App.vHome;
   App.vHome = function (m) {
     const r = _home.apply(this, arguments), w = $('.map-wrap', m); if (!w || !Store.profile) return r;
-    w.insertAdjacentHTML('beforeend', `<button class="map-groot" aria-label="Kaart groot maken">${GROOT}<span>Groot</span></button>`);
+    w.insertAdjacentHTML('beforeend', `<button class="map-groot" aria-label="Grote kaart openen">${GROOT}<span>Kaart</span></button>`);
     w.classList.add('map-tik');
     const touch = matchMedia('(pointer: coarse)').matches;
     w.addEventListener('click', e => {
-      /* met de muis ga je op een eiland meteen naar het vak; met je vinger opent eerst de grote kaart */
+      /* met de muis ga je op een eiland meteen naar het vak; met je vinger opent de grote kaart */
       if (!touch && e.target.closest('.isl') && !e.target.closest('.map-groot')) return;
-      e.preventDefault(); e.stopPropagation(); Sound.click(); open(this);
+      e.preventDefault(); e.stopPropagation(); Sound.click(); open();
     }, true);
     const old = this.cleanup;
     this.cleanup = () => { if (old) old(); close(); };
