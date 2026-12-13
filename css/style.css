@@ -4744,3 +4744,4 @@ body.gk-on #toast { z-index: 500; }
 .gk2-naam.o { top: 40px; background: rgba(255, 255, 255, .96); box-shadow: 0 2px 0 rgba(60, 40, 10, .25); }
 .gk2-n.nu .gk2-naam.o { top: 46px; }
 .gk2-n.dicht .gk2-naam { opacity: .85; }
+body.gk-on .coach { display: none; }

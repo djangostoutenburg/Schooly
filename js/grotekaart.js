@@ -77,31 +77,33 @@ const GroteKaart = (() => {
   /* vaste "willekeur", zodat de kaart er elke keer hetzelfde uitziet */
   const rng = seed => () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
 
-  /* alle lessen per wereld. Het pad slingert in rijen van drie heen en weer over het eiland (y van boven) */
-  const ROW = 210, GAPW = 405, BOT = 295;
+  /* alle lessen per wereld. Elke wereld is een rond eiland; het pad kronkelt erover in grote bochten (y van boven) */
+  const TOPB = 150, GAPI = 170, BOTB = 200;
   function bouw(p, W) {
-    const mid = W / 2, D = Math.round(Math.min(190, Math.max(80, W * .22))), worlds = [];
-    let yb = BOT, c = 0, dir = 1, last = BOT;
-    SUBJECTS.forEach((s, wi) => {
+    const A0 = Math.min(250, W * .28);
+    const ws = SUBJECTS.map((s, wi) => {
       const ts = topicsFor(s.id, p.group), open = App.openTopics(ts, p);
       const nu = ts.find(t => open.has(t.id) && (p.stars[t.id] || 0) < 1) || ts.find(t => open.has(t.id) && (p.stars[t.id] || 0) < 3);
-      if (wi > 0) { yb = last + GAPW; if (c === 1) c = 0; dir = c === 2 ? -1 : 1; }
-      const nodes = [];
-      ts.forEach((t, k) => {
-        if (k > 0) { const nc = c + dir; if (nc < 0 || nc > 2) { dir = -dir; yb += ROW; } else c = nc; }
-        nodes.push({ t, k, s, st: p.stars[t.id] || 0, dicht: !open.has(t.id), nu: nu && nu.id === t.id, prev: open.prev[t.id] || '', x: mid + (c - 1) * D, yb });
-      });
-      last = yb;
-      worlds.push({ s, nodes, end: yb, got: ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0), max: ts.length * 3 });
+      return { s, wi, ts, open, nu, h: Math.max(1, ts.length) * 74 + 210, got: ts.reduce((a, t) => a + (p.stars[t.id] || 0), 0), max: ts.length * 3 };
     });
-    const H = last + 480;
-    worlds.forEach((w, i) => {
-      w.nodes.forEach(n => n.y = H - n.yb);
-      const bot = i === 0 ? 6 : worlds[i - 1].end + 220;
-      w.yT = H - (w.end + 110); w.yB = H - bot;
-      w.bordTop = H - (i === 0 ? 128 : bot + 20) - 72;
-    });
-    return { worlds, H, mid, D, spY: H - (last + 300) };
+    const H = TOPB + 170 + GAPI + ws.reduce((a, w) => a + w.h, 0) + (ws.length - 1) * GAPI + BOTB;
+    let y = TOPB + 170 + GAPI;
+    for (let i = ws.length - 1; i >= 0; i--) {
+      const w = ws[i], kant = i % 2 ? 1 : -1, n = w.ts.length;
+      w.yT = y; w.yB = y + w.h; y = w.yB + GAPI;
+      const cx0 = W / 2 + kant * Math.max(0, (W - 2 * (A0 + 150)) / 2) * .8, p0 = w.yB - 75, p1 = w.yT + 75, K = Math.max(2, Math.round(n / 2.6)), fase = i * 1.3;
+      w.cx = yy => cx0 + 34 * Math.sin(yy * .004 + fase);
+      w.amp = yy => { const t = Math.max(0, Math.min(1, (p0 - yy) / (p0 - p1))); return A0 * Math.pow(4 * t * (1 - t), .4); };
+      /* de kronkelende lijn over het eiland, en de lessen op gelijke afstand ervan */
+      const P = [], L = [0], N = 400;
+      for (let j = 0; j <= N; j++) { const t = j / N, yy = p0 + (p1 - p0) * t; P.push([w.cx(yy) + w.amp(yy) * Math.sin(Math.PI * K * t) * kant, yy]); if (j) L.push(L[j - 1] + Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1])); }
+      let j = 0;
+      w.nodes = w.ts.map((t, k) => { const doel = L[N] * (k + .5) / n; while (j < N && L[j] < doel) j++;
+        return { t, k, s: w.s, st: p.stars[t.id] || 0, dicht: !w.open.has(t.id), nu: w.nu && w.nu.id === t.id, prev: w.open.prev[t.id] || '', x: P[j][0], y: P[j][1] }; });
+      w.start = [w.cx(w.yB - 40), w.yB - 40];
+      w.bord = { x: W / 2 - kant * Math.min(230, W * .3), top: w.yB + ((i === 0 ? BOTB : GAPI) - 72) / 2 };
+    }
+    return { worlds: ws, H, spX: W / 2, spY: TOPB + 85 };
   }
   /* een vloeiende lijn door alle punten (open, of rond voor een eiland) */
   function lijn(P, dicht) {
@@ -129,27 +131,24 @@ const GroteKaart = (() => {
   }
 
   function teken(p, W) {
-    const K = bouw(p, W), { worlds, H, mid, D, spY } = K, r = rng(7);
-    const all = worlds.flatMap(w => w.nodes), pts = [[mid, H - 40]];
-    /* in een bocht aan de rand loopt het pad met een boog om de naam van de les heen */
-    all.forEach((n, i) => { const v = all[i - 1]; if (v && v.s === n.s && Math.abs(v.x - n.x) < 1) pts.push([n.x + (n.x > mid ? 1 : -1) * 54, (v.y + n.y) / 2]); pts.push([n.x, n.y]); });
-    pts.push([mid, spY]);
+    const K = bouw(p, W), { worlds, H, spX, spY } = K, r = rng(7);
+    const all = worlds.flatMap(w => w.nodes), start = worlds[0].start, pts = [start, ...all.map(n => [n.x, n.y]), [spX, spY]];
     const ik = all.find(n => n.nu) || null;
     /* punten van het pad, op hoogte gesorteerd: om te kijken of iets op het pad staat */
     const pp = punten(pts).sort((a, b) => a[1] - b[1]);
     const eerste = y => { let lo = 0, hi = pp.length; while (lo < hi) { const m = (lo + hi) >> 1; if (pp[m][1] < y) lo = m + 1; else hi = m; } return lo; };
     const bijPad = (x1, x2, y1, y2, c) => { for (let i = eerste(y1 - c); i < pp.length && pp[i][1] <= y2 + c; i++) if (pp[i][0] > x1 - c && pp[i][0] < x2 + c) return true; return false; };
 
-    /* de eilanden: een klein eiland met Spellen bovenaan, daaronder een breed eiland per wereld, met baaien en kapen */
-    const FULL = D + 74 + (W > 700 ? 90 : 0);
-    const isl = [{ yT: spY - 80, yB: spY + 80, F: 96, b: .4, in: [mid, spY] }];
-    for (let i = worlds.length - 1; i >= 0; i--) { const w = worlds[i], ns = w.nodes; isl.push({ w, yT: w.yT, yB: w.yB, F: FULL, b: 1, in: ns.length ? [ns[0].x, ns[0].y] : [mid, w.yB], uit: ns.length ? [ns[ns.length - 1].x, ns[ns.length - 1].y] : [mid, w.yT] }); }
+    /* de eilanden: een klein eiland met Spellen bovenaan, daaronder een rond eiland per wereld, met baaien en kapen */
+    const isl = [{ yT: spY - 80, yB: spY + 80, F: 96, b: .4, cx: () => spX, amp: () => 0, in: [spX, spY] }];
+    for (let i = worlds.length - 1; i >= 0; i--) { const w = worlds[i], ns = w.nodes; isl.push({ w, yT: w.yT, yB: w.yB, F: 92, b: 1.5, cx: w.cx, amp: w.amp, in: ns.length ? [ns[0].x, ns[0].y] : w.start, uit: ns.length ? [ns[ns.length - 1].x, ns[ns.length - 1].y] : [w.cx(w.yT), w.yT] }); }
     isl.forEach((I, k) => {
-      const len = I.yB - I.yT, n = Math.max(8, Math.ceil(len / 16)); I.rows = []; I.dy = len / n;
+      const len = I.yB - I.yT, n = Math.max(10, Math.ceil(len / 14)); I.rows = []; I.dy = len / n;
       for (let j = 0; j <= n; j++) {
-        const y = I.yT + j * I.dy, e = Math.pow(Math.min(1, Math.min(y - I.yT, I.yB - y) / 95), .5);
-        const bl = (22 + 16 * Math.sin(y * .0075 + k * 1.9) + 9 * Math.sin(y * .021 + k * 3.1)) * I.b, br = (22 + 16 * Math.sin(y * .0068 + k * 2.7 + 2) + 9 * Math.sin(y * .019 + k * 1.3 + 1)) * I.b;
-        I.rows.push({ y, l: mid - (I.F + bl) * e, r: mid + (I.F + br) * e });
+        const y = I.yT + j * I.dy, e = Math.pow(Math.min(1, Math.min(y - I.yT, I.yB - y) / 110), .55);
+        const bl = (22 + 18 * Math.sin(y * .0062 + k * 1.9) + 12 * Math.sin(y * .019 + k * 3.1)) * I.b, br = (22 + 18 * Math.sin(y * .0057 + k * 2.7 + 2) + 12 * Math.sin(y * .017 + k * 1.3 + 1)) * I.b;
+        const c = I.cx(y), a = I.amp(y);
+        I.rows.push({ y, l: c - (a + I.F + bl) * e, r: c + (a + I.F + br) * e });
       }
       const rand = I.rows.map(o => [o.l, o.y]).concat(I.rows.slice(1, -1).reverse().map(o => [o.r, o.y]));
       I.d = lijn(rand, true);
@@ -159,14 +158,14 @@ const GroteKaart = (() => {
     const inZee = (x, y) => !isl.some(I => y > I.yT - 34 && y < I.yB + 34 && (o => x > o.l - 36 && x < o.r + 36)(rij(I, y)));
 
     /* plekken die vrij moeten blijven: knoppen, namen, bordjes, start en einde */
-    const vrij = [], LW = D - 8;
+    const vrij = [], LW = 116;
     all.forEach(n => {
       const lw = Math.min(LW, n.t.name.length * 6.4 + 20);
       vrij.push([n.x - 48, n.y - 60, n.x + 48, n.y + 36], [n.x - lw / 2, n.y + 36, n.x + lw / 2, n.y + (n.t.name.length * 6.4 + 20 > LW ? 90 : 72)]);
     });
     if (ik) vrij.push([ik.x - 34, ik.y - 124, ik.x + 34, ik.y - 40]);
-    worlds.forEach(w => vrij.push([W / 2 - 120, w.bordTop - 8, W / 2 + 120, w.bordTop + 86]));
-    vrij.push([mid - 56, H - 130, mid + 56, H], [mid - 62, spY - 62, mid + 62, spY + 78]);
+    worlds.forEach(w => vrij.push([w.bord.x - 120, w.bord.top - 8, w.bord.x + 120, w.bord.top + 86]));
+    vrij.push([start[0] - 50, start[1] - 80, start[0] + 50, start[1] + 30], [spX - 62, spY - 62, spX + 62, spY + 78]);
     const botst = (a, c) => vrij.some(b => a[0] < b[2] + c && a[2] > b[0] - c && a[1] < b[3] + c && a[3] > b[1] - c);
     const items = [];
     const zet = (kind, s, y0, y1, land, pogingen = 70) => {
@@ -203,7 +202,7 @@ const GroteKaart = (() => {
     zet('kompas', 70, 90, 300, false, 80);
     let zi = 0;
     for (let y = 120; y < H - 160; y += W > 700 ? 170 : 200) { for (let k = 0; k < (W > 700 ? 3 : 1); k++) { const [kind, s] = ZEE[zi++ % ZEE.length]; zet(kind, s, y, y + 300, false); } }
-    const wolken = [[-34, -18, 150], [W * .42, 6, 120], [W - 120, -26, 160], [-50, H - 96, 170], [W - 130, H - 84, 170]];
+    const wolken = [[-34, -18, 150], [W * .42, 6, 120], [W - 120, -26, 160]];
     if (W > 700) wolken.push([W * .2, 30, 110], [W * .7, 24, 130]);
     const wolk = ([x, y, s]) => `<i class="gk2-sc gk2-wolk" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${s}px;height:${(s * .7).toFixed(0)}px">${tekening('wolk')}</i>`;
     const DOBBER = ['vis', 'schildpad', 'walvis', 'schip', 'bootje'];
@@ -235,7 +234,7 @@ const GroteKaart = (() => {
     /* open plekjes van zand onder elke les */
     const plekjes = all.map(n => `<ellipse cx="${n.x.toFixed(1)}" cy="${(n.y + 10).toFixed(1)}" rx="${n.nu ? 50 : 44}" ry="${n.nu ? 30 : 26}" fill="#ecd49a" stroke="#c9a35e" stroke-width="3"/>`).join('');
 
-    const bord = w => `<div class="gk2-bord" style="top:${w.bordTop}px;--c:${w.s.color};--d:${shade(w.s.color, -45)}"><i>${Art.icons[w.s.id]}</i><span><b>${esc(w.s.name)}</b><small>${STER('#ffd32a')}${w.got} / ${w.max}</small></span></div>`;
+    const bord = w => `<div class="gk2-bord" style="left:${w.bord.x.toFixed(0)}px;top:${w.bord.top.toFixed(0)}px;--c:${w.s.color};--d:${shade(w.s.color, -45)}"><i>${Art.icons[w.s.id]}</i><span><b>${esc(w.s.name)}</b><small>${STER('#ffd32a')}${w.got} / ${w.max}</small></span></div>`;
     const knop = n => {
       const kl = n.dicht ? '#b7b2cc' : n.s.color;
       return `<a class="gk2-n ${n.dicht ? 'dicht' : ''} ${n.st === 3 ? 'goud' : ''} ${n.nu ? 'nu' : ''}" ${n.dicht ? `data-prev="${esc(n.prev)}" role="button"` : `href="#/play/${n.t.id}"`} draggable="false"
@@ -256,23 +255,24 @@ const GroteKaart = (() => {
         <path d="${d}" fill="none" stroke="#fff6d8" stroke-width="3" stroke-dasharray="1 21" stroke-linecap="round" transform="translate(5 -2)"/></g>
         ${plekjes}${bruggen}${inSvg}</svg>
       ${tek}${wolken.map(wolk).join('')}${worlds.map(bord).join('')}
-      <div class="gk2-start" style="left:${mid}px;top:${H - 40}px">${Art.owl('happy', 70)}<span>Start</span></div>
-      <a class="gk2-eind" href="#/games" draggable="false" style="left:${mid}px;top:${spY}px"><i>${Art.icons.spellen}</i><span>Spellen</span></a>
+      <div class="gk2-start" style="left:${start[0].toFixed(0)}px;top:${start[1].toFixed(0)}px">${Art.owl('happy', 70)}<span>Start</span></div>
+      <a class="gk2-eind" href="#/games" draggable="false" style="left:${spX}px;top:${spY}px"><i>${Art.icons.spellen}</i><span>Spellen</span></a>
       ${all.map(knop).join('')}
       ${ik ? `<div class="gk2-ik o" style="left:${ik.x.toFixed(1)}px;top:${(ik.y - 70).toFixed(1)}px">${Art.kid(p.look, 54)}</div>` : ''}`;
     return { html, H, ik };
   }
 
-  function open() {
+  function open(herstel) {
     const p = Store.profile; if (!p || S) return;
     const ov = h(`<div class="gk2" role="dialog" aria-modal="true" aria-label="Kaart">
       <div class="gk2-scroll"><div class="gk2-sizer"><div class="gk2-map"></div></div></div>
       <button class="gk2-x" aria-label="Kaart sluiten">${X}</button></div>`);
     document.body.appendChild(ov); document.body.classList.add('gk-on');
     const sc = $('.gk2-scroll', ov), sizer = $('.gk2-sizer', ov), map = $('.gk2-map', ov);
-    S = { ov, sc, sizer, map, z: 1, W: 0, H: 0 };
+    S = { ov, sc, sizer, map, z: 1, W: 0, H: 0, minz: MINZ };
     function render() {
-      S.W = sc.clientWidth; const r = teken(p, S.W); S.H = r.H; S.ik = r.ik;
+      /* de kaart is minstens zo breed als het eiland; op een telefoon schuif je ook opzij, of zoom je uit tot alles past */
+      S.W = Math.max(sc.clientWidth, 760); S.minz = Math.min(MINZ, sc.clientWidth / S.W); const r = teken(p, S.W); S.H = r.H; S.ik = r.ik;
       map.innerHTML = r.html; map.style.width = S.W + 'px'; map.style.height = S.H + 'px'; size();
     }
     function size() {
@@ -282,7 +282,7 @@ const GroteKaart = (() => {
     }
     /* zoomen rond een punt op het scherm: wat onder je vingers staat, blijft daar staan */
     function zoom(nz, cx, cy) {
-      nz = Math.min(MAXZ, Math.max(MINZ, nz)); if (Math.abs(nz - S.z) < .001) return;
+      nz = Math.min(MAXZ, Math.max(S.minz, nz)); if (Math.abs(nz - S.z) < .001) return;
       const r = sc.getBoundingClientRect(); cx = cx === undefined ? r.width / 2 : cx - r.left; cy = cy === undefined ? r.height / 2 : cy - r.top;
       const off = z => Math.max(0, (sc.clientWidth - S.W * z) / 2);
       const mx = (sc.scrollLeft + cx - off(S.z)) / S.z, my = (sc.scrollTop + cy) / S.z;
@@ -290,7 +290,9 @@ const GroteKaart = (() => {
       sc.scrollLeft = mx * nz + off(nz) - cx; sc.scrollTop = my * nz - cy;
     }
     const naarIk = smooth => { const y = S.ik ? S.ik.y : S.H - 300; sc.scrollTo({ top: y * S.z - sc.clientHeight * .55, left: S.ik ? S.ik.x * S.z - sc.clientWidth / 2 : 0, behavior: smooth ? 'smooth' : 'auto' }); };
-    render(); naarIk(false);
+    render();
+    if (herstel && herstel.z) { S.z = Math.min(MAXZ, Math.max(S.minz, herstel.z)); size(); sc.scrollTop = herstel.top; sc.scrollLeft = herstel.left; }
+    else { if (sc.clientWidth < S.W) { S.z = .85; size(); } naarIk(false); }
     requestAnimationFrame(() => ov.classList.add('in'));
 
     /* knijpen om te zoomen (twee vingers); met één vinger scroll je gewoon */
@@ -320,7 +322,13 @@ const GroteKaart = (() => {
     S.hash = () => close();
     addEventListener('keydown', S.key); addEventListener('resize', S.res); addEventListener('hashchange', S.hash);
   }
-  function go(href) { close(); if (href) App.go(href); }
+  /* uit de kaart naar een les: onthoud waar je was, dan kom je na de les weer terug op de kaart */
+  const TERUG = 'slimzy-kaart-terug';
+  function go(href) {
+    if (S) try { sessionStorage.setItem(TERUG, JSON.stringify({ t: Date.now(), top: S.sc.scrollTop, left: S.sc.scrollLeft, z: S.z })); } catch (e) { }
+    close(); if (href) App.go(href);
+  }
+  const terug = () => { try { const v = JSON.parse(sessionStorage.getItem(TERUG) || 'null'); return v && Date.now() - v.t < 3 * 3600e3 ? v : null; } catch (e) { return null; } };
   function close() {
     if (!S) return; const { ov } = S;
     removeEventListener('keydown', S.key); removeEventListener('resize', S.res); removeEventListener('hashchange', S.hash);
@@ -334,6 +342,8 @@ const GroteKaart = (() => {
     const r = _home.apply(this, arguments), w = $('.map-wrap', m); if (!w || !Store.profile) return r;
     w.insertAdjacentHTML('beforeend', `<button class="map-groot" aria-label="Grote kaart openen">${GROOT}<span>Kaart</span></button>`);
     w.classList.add('map-tik');
+    const st = terug();
+    if (st) { try { sessionStorage.removeItem(TERUG); } catch (e) { } setTimeout(() => { if (location.hash.startsWith('#/home') || !location.hash || location.hash === '#/') open(st); }, 0); }
     const touch = matchMedia('(pointer: coarse)').matches;
     w.addEventListener('click', e => {
       /* met de muis ga je op een eiland meteen naar het vak; met je vinger opent de grote kaart */
@@ -344,5 +354,8 @@ const GroteKaart = (() => {
     this.cleanup = () => { if (old) old(); close(); };
     return r;
   };
+  /* terug uit een les die je op de kaart koos: niet naar het vak, maar weer naar de kaart */
+  const _vak = App.vSubject;
+  App.vSubject = function () { if (terug()) return this.go('#/home'); return _vak.apply(this, arguments); };
   return { open, close };
 })();
