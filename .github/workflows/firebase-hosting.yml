@@ -1,0 +1,18 @@
+# Zet Slimzy bij elke push automatisch online op https://slimzy.web.app (Firebase Hosting).
+# Nodig: een geheim FIREBASE_SERVICE_ACCOUNT in GitHub (zie ACCOUNTS.md, "Slimzy op slimzy.web.app").
+name: Firebase Hosting
+on:
+  push:
+    branches: [claude/school-learning-app-games-95ngje]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: slimzy-6313e
+          channelId: live

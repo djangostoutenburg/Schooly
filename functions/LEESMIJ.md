@@ -69,7 +69,7 @@ Heb je later een domein, zet dan `MAIL_VAN` in `functions/.env.<project>` op je 
    `firebase deploy --only functions`
    De eerste keer vraagt Firebase om twee instellingen:
    - `MAIL_VAN`: de afzender, bijvoorbeeld `Slimzy <weekrapport@mail.slimzy.nl>` (het domein moet in Resend op Verified staan);
-   - `APP_URL`: het adres van de app, bijvoorbeeld `https://djangostoutenburg.github.io/Schooly/` (met / aan het eind).
+   - `APP_URL`: het adres van de app, bijvoorbeeld `https://slimzy.web.app/` (met / aan het eind).
    Die worden bewaard in `functions/.env.<project>`; later aanpassen kan daar.
 7. Test het: open het ouderportaal met je eigen account > **Afspraken** > **Stuur nu een proefmail**.
 

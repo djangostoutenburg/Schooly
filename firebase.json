@@ -1,4 +1,13 @@
 {
   "firestore": { "rules": "firestore.rules" },
-  "functions": { "source": "functions" }
+  "functions": { "source": "functions" },
+  "hosting": {
+    "site": "slimzy",
+    "public": ".",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "functions/**", "tools/**", "docs/**", "**/*.md", "firestore.rules", "lg-*.png"],
+    "headers": [
+      { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+      { "source": "**/*.@(html|js|css|json)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+    ]
+  }
 }

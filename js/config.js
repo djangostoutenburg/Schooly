@@ -17,7 +17,7 @@ window.SLIMZY_CONFIG = {
   /* klasmodus: juf of meester geeft les, leerlingen doen mee met een QR-code. Zet op false om hem overal uit te zetten. */
   klas: true,
   /* het openbare adres van Slimzy: hier wijst de QR-code van de klas naartoe */
-  publicUrl: 'https://djangostoutenburg.github.io/Schooly/',
+  publicUrl: 'https://slimzy.web.app/',
   price: '4,99',
   /* jaarabonnement: je betaalt dit aantal maanden en krijgt een heel jaar (10 = 2 maanden gratis) */
   jaarMaanden: 10,

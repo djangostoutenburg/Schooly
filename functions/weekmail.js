@@ -12,7 +12,7 @@ const WIJ = require('./onderwerpen.json');
 const REGIO = 'europe-west1';
 const MAIL_KEY = defineSecret('MAIL_KEY');
 const MAIL_VAN = defineString('MAIL_VAN', { default: 'Slimzy <onboarding@resend.dev>', description: 'Afzender van het weekrapport. Zonder eigen domein: Slimzy <onboarding@resend.dev> (alleen om te testen). Met eigen domein: bijvoorbeeld Slimzy <weekrapport@mail.jouwdomein.nl>' });
-const APP_URL = defineString('APP_URL', { default: 'https://djangostoutenburg.github.io/Schooly/', description: 'Adres van de app (voor de knop in de mail)' });
+const APP_URL = defineString('APP_URL', { default: 'https://slimzy.web.app/', description: 'Adres van de app (voor de knop in de mail)' });
 
 /* ---------- hulpjes ---------- */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

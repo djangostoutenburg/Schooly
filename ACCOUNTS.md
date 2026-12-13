@@ -10,7 +10,7 @@ De koppeling staat in `js/config.js` (project `slimzy-6313e`). Laat je `firebase
 1. **Inloggen met e-mail aanzetten**
    Ga naar **Build → Authentication → Aan de slag**. Kies bij **Sign-in method** de methode **E-mail/wachtwoord**, zet de eerste schakelaar aan en klik op **Opslaan**.
 2. **Website toestaan**
-   Ga in Authentication naar **Settings → Authorized domains** en voeg `djangostoutenburg.github.io` toe.
+   Ga in Authentication naar **Settings → Authorized domains** en voeg `djangostoutenburg.github.io` en `slimzy.web.app` toe.
 3. **Database maken**
    Ga naar **Build → Firestore Database → Database maken**. Kies een locatie in Europa (bijvoorbeeld `eur3` of `europe-west4`) en start in **productiemodus**.
 4. **Regels plaatsen**
@@ -37,3 +37,17 @@ De koppeling staat in `js/config.js` (project `slimzy-6313e`). Laat je `firebase
 - Alleen op een tablet of computer (vanaf 768 pixels breed), en alleen met een account.
 - Sets met eigen opgaven staan in het account (`app_data`, onder `klas` → `slimzy-klas-sets`).
 - Geef je een set als huiswerk, dan komen de opgaven in `opgaven/<code>` (code begint met Z, 12 tekens). Iedereen met de code kan ze ophalen, niemand kan de lijst van alle opgaven opvragen.
+
+## Slimzy op slimzy.web.app (Firebase Hosting)
+
+Bij elke push zet GitHub de app automatisch op https://slimzy.web.app (`.github/workflows/firebase-hosting.yml`).
+Daarvoor is eenmalig een sleutel nodig:
+
+1. Firebase-console > tandwiel > **Projectinstellingen** > **Serviceaccounts** > **Nieuwe privésleutel genereren**. Er wordt een JSON-bestand gedownload.
+2. GitHub > de repository **Schooly** > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**.
+   Naam: `FIREBASE_SERVICE_ACCOUNT`. Waarde: de hele inhoud van het JSON-bestand. Opslaan. Gooi het bestand daarna weg.
+3. GitHub > **Actions** > **Firebase Hosting** > **Run workflow** (of push iets). Na 1 à 2 minuten staat de app op slimzy.web.app.
+4. Firebase-console > **Authentication** > **Settings** > **Authorized domains**: zorg dat `slimzy.web.app` erbij staat, anders werkt inloggen daar niet.
+
+Let op: wie Slimzy zonder account gebruikt, heeft de voortgang alleen in de browser op het oude adres (github.io).
+Op slimzy.web.app begint die opnieuw. Met een account staat alles in de cloud en werkt het op beide adressen.
