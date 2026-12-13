@@ -98,8 +98,17 @@ const App = {
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         navigator.serviceWorker.register('sw.js').catch(() => { });
         /* de service worker zet 'cross-origin isolation' aan (snellere stem): die werkt pas na één keer herladen */
+        const had = !!navigator.serviceWorker.controller; let nieuw = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (had) nieuw = true;
           try { if (!self.crossOriginIsolated && !sessionStorage.getItem('slimzy-coi')) { sessionStorage.setItem('slimzy-coi', '1'); if (!Speech.busy) location.reload(); } } catch (e) { }
+        });
+        /* blijft de app op de achtergrond open staan (iPhone), dan bij terugkomen kijken of er een nieuwe versie is
+           en die laden, behalve midden in een oefening of spel */
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState !== 'visible') return;
+          if (nieuw && !document.querySelector('.quiz, .game-wrap, .gk2') && !/^#\/(play|game|toets|doorstroom)/.test(location.hash)) { nieuw = false; location.reload(); return; }
+          navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => { });
         });
       }
     } catch (e) { }
