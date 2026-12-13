@@ -6,6 +6,7 @@
     "public": ".",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "functions/**", "tools/**", "docs/**", "**/*.md", "firestore.rules", "lg-*.png"],
     "headers": [
+      { "source": "/verhuis-ok.json", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }, { "key": "Cache-Control", "value": "no-store" }] },
       { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "**/*.@(html|js|css|json)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
     ]

@@ -49,5 +49,6 @@ Daarvoor is eenmalig een sleutel nodig:
 3. GitHub > **Actions** > **Firebase Hosting** > **Run workflow** (of push iets). Na 1 à 2 minuten staat de app op slimzy.web.app.
 4. Firebase-console > **Authentication** > **Settings** > **Authorized domains**: zorg dat `slimzy.web.app` erbij staat, anders werkt inloggen daar niet.
 
-Let op: wie Slimzy zonder account gebruikt, heeft de voortgang alleen in de browser op het oude adres (github.io).
-Op slimzy.web.app begint die opnieuw. Met een account staat alles in de cloud en werkt het op beide adressen.
+Verhuizing: zodra slimzy.web.app online staat (het bestand `verhuis-ok.json` is daar te vinden), stuurt het oude adres
+(djangostoutenburg.github.io/Schooly) iedereen automatisch door (`js/verhuis.js`). De voortgang van spelers zonder account
+gaat daarbij mee. Met een account staat alles toch al online. GitHub Pages moet daarom aan blijven staan: het doet alleen nog het doorsturen.
